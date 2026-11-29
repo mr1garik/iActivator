@@ -377,6 +377,13 @@ class Handler(BaseHTTPRequestHandler):
         return res
 
     def _fail(self, e: Exception, serial: str, what: str):
+        hint = core.device_state_hint(e)
+        if hint is not None:
+            # An expected device state (booting / restore mode / not trusted), not a
+            # crash: show a calm hint without the scary traceback, and don't raise an
+            # error toast over it.
+            STATE.log(f"⚠ {t(what)}: {hint}", serial, "warn")
+            return self._send(200, {"error": hint})
         STATE.log(f"❌ {t(what)}: {core.short_error(e)}", serial)
         applog.exception(e, serial)
         return self._send(200, {"error": core.short_error(e)})

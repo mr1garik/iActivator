@@ -154,6 +154,22 @@ def short_error(e: Optional[BaseException]) -> str:
     return text[:300]
 
 
+def device_state_hint(e: BaseException) -> Optional[str]:
+    """A calm, actionable message for the *expected* device states that otherwise
+    surface as a cryptic response dict or a traceback — the iPhone still booting or
+    in restore mode, or not trusted yet. Returns None for a real error, which is
+    then reported as usual."""
+    text = str(e).lower()
+    if "com.apple.mobile.restored" in text or "incorrect mode returned" in text:
+        return t("iPhone в режиме восстановления или ещё загружается. Дождитесь, пока он "
+                 "полностью загрузится (экран «Привет» или рабочий стол), и подключите снова.")
+    if ("is not paired" in text or "does not allow reading this value" in text
+            or ("pairing" in text and ("denied" in text or "dialog" in text))):
+        return t("iPhone не сопряжён с этим компьютером. Разблокируйте экран и при запросе "
+                 "нажмите «Доверять этому компьютеру», затем подключите снова.")
+    return None
+
+
 async def _close_quietly(lockdown) -> None:
     try:
         await lockdown.close()
@@ -320,10 +336,15 @@ async def get_device_details(serial: str) -> dict:
             if raw:
                 info["battery"] = _battery_info(raw)
         except Exception:
-            # Diagnostics may refuse on locked or unactivated devices; fall back to the charge level.
-            level = await lockdown.get_value("com.apple.mobile.battery", "BatteryCurrentCapacity")
-            if level is not None:
-                info["battery"] = {"level": level}
+            # Diagnostics may refuse on locked or unactivated devices; fall back to the
+            # charge level. On a not-yet-trusted device even this read is prohibited —
+            # return what we already have instead of failing the whole read.
+            try:
+                level = await lockdown.get_value("com.apple.mobile.battery", "BatteryCurrentCapacity")
+                if level is not None:
+                    info["battery"] = {"level": level}
+            except Exception:
+                pass
         return info
 
 
