@@ -1,4 +1,4 @@
-## iActivator 3.0.7
+## iActivator 3.0.6
 
 **Download:** Windows — `iActivator-windows-setup.exe` (installer, recommended) or `iActivator-windows-portable.zip` (no installation). macOS — `iActivator-macos.zip`.
 
