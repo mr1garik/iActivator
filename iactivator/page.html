@@ -258,6 +258,82 @@
   #appleLoginForm .fld span { font-size:12px; color:var(--muted); }
   #appleLoginForm input { width:100%; }
 
+  /* ===== motion & visual polish — every animation honours the OS "reduce motion" setting ===== */
+  :root { --ease-out: cubic-bezier(.22,.61,.36,1); }
+  @property --p { syntax:'<number>'; inherits:false; initial-value:0; }
+  /* colour changes (theme switch, hover) glide instead of snapping */
+  body, aside, .card, .stat, .bar, nav a, .badge, select, input, textarea {
+    transition: background-color .25s ease, border-color .25s ease, color .2s ease; }
+  button { transition: background-color .2s, border-color .2s, color .2s, transform .08s ease, filter .15s; }
+  .bar { position:relative; }
+
+  /* battery-health ring in the device panel: a small arc indicator with the value beside it
+     (scoped under .info so it beats ".info span { display:block }") */
+  .info .bringwrap { display:inline-flex; align-items:center; gap:7px; }
+  .info .bring { --p:0; display:inline-block; width:18px; height:18px; border-radius:50%; position:relative; flex:none; margin:0;
+           background:conic-gradient(var(--rc, var(--good)) calc(var(--p)*1%), var(--line) 0); }
+  .info .bring::before { content:""; position:absolute; inset:2.5px; border-radius:50%; background:var(--card); }
+  .info .bring.good { --rc:var(--good); } .info .bring.warn { --rc:var(--warn); } .info .bring.bad { --rc:var(--danger); }
+
+  /* skeleton loaders (shown while History / Statistics fetch) */
+  .sk { position:relative; overflow:hidden; background:var(--field); border-radius:9px; }
+  .sk::after { content:""; position:absolute; inset:0; transform:translateX(-100%);
+    background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 8%, transparent), transparent); }
+  .sk-row { height:48px; margin:9px 0; } .sk-tile { height:62px; }
+
+  /* friendly empty states */
+  .empty-rich { display:flex; flex-direction:column; align-items:center; gap:9px; padding:34px 16px; color:var(--muted); text-align:center; }
+  .empty-rich svg { width:30px; height:30px; stroke-width:1.5; opacity:.55; }
+  .empty-rich span { max-width:420px; }
+
+  /* success celebration overlay */
+  .celebrate { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:60; }
+  .celebrate .ring { width:96px; height:96px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:color-mix(in srgb, var(--good) 22%, transparent); }
+  .celebrate svg { width:54px; height:54px; stroke:var(--good); stroke-width:3.2; fill:none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .page.on { animation: pageIn .28s var(--ease-out); }
+    @keyframes pageIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+
+    .info > div { animation: fadeUp .3s var(--ease-out) both; }
+    .info > div:nth-child(2){animation-delay:.03s} .info > div:nth-child(3){animation-delay:.06s}
+    .info > div:nth-child(4){animation-delay:.09s} .info > div:nth-child(5){animation-delay:.12s}
+    .info > div:nth-child(6){animation-delay:.15s} .info > div:nth-child(7){animation-delay:.18s} .info > div:nth-child(8){animation-delay:.21s}
+    .badge { animation: fadeUp .3s var(--ease-out) both; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    .info .bring { animation: fillRing .9s var(--ease-out) .05s both; }
+    @keyframes fillRing { from { --p:0; } }
+
+    .dot.on { animation: dotPulse 2.4s ease-in-out infinite; }
+    @keyframes dotPulse { 0%,100% { box-shadow:0 0 0 2px #30d15842; } 50% { box-shadow:0 0 0 6px #30d15800; } }
+
+    .sk::after { animation: shimmer 1.3s infinite; }
+    @keyframes shimmer { 100% { transform:translateX(100%); } }
+
+    .step.ok svg { animation: popCheck .42s cubic-bezier(.2,.8,.3,1.5); }
+    @keyframes popCheck { 0% { transform:scale(.3); opacity:.2; } 60% { transform:scale(1.18); } 100% { transform:scale(1); } }
+
+    .bar.busy::before { content:""; position:absolute; left:0; right:0; top:-1px; height:2px; border-radius:2px;
+      background:linear-gradient(90deg, transparent, var(--accent), transparent); background-size:45% 100%; background-repeat:no-repeat;
+      animation: barslide 1.4s linear infinite; }
+    @keyframes barslide { 0% { background-position:-45% 0; } 100% { background-position:145% 0; } }
+
+    button:active { transform:scale(.97); }
+
+    .statsvg rect { transform-box:fill-box; transform-origin:bottom; animation: barGrow .5s var(--ease-out) both; animation-delay:calc(var(--i,0)*7ms); }
+    @keyframes barGrow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+    .bat-trend path { stroke-dasharray:240; stroke-dashoffset:240; animation: draw .8s ease .1s forwards; }
+    @keyframes draw { to { stroke-dashoffset:0; } }
+
+    .celebrate .ring { animation: ringPop .5s cubic-bezier(.2,.8,.3,1.4) both, ringFade .45s ease .72s forwards; }
+    .celebrate svg path { stroke-dasharray:64; stroke-dashoffset:64; animation: drawCheck .45s ease .12s forwards; }
+    @keyframes ringPop { 0% { transform:scale(.3); opacity:0; } 60% { transform:scale(1.08); opacity:1; } 100% { transform:scale(1); } }
+    @keyframes ringFade { to { opacity:0; transform:scale(1.12); } }
+    @keyframes drawCheck { to { stroke-dashoffset:0; } }
+  }
+
   @media (max-width: 860px) {
     .grid, .results { grid-template-columns:1fr; }
     aside { width:62px; padding:14px 8px; } .brand div, nav a span, nav .count, .conn span { display:none; }
@@ -2637,6 +2713,10 @@ $("bugGithub").onclick = async () => {
 
 // ---------- statistics ----------
 async function loadStats() {
+  if (!$("statAct").children.length) {  // shimmer placeholders until the numbers arrive
+    $("statAct").innerHTML = skTiles(4); $("statCheck").innerHTML = skTiles(4);
+    $("statChart").innerHTML = `<div class="sk" style="height:150px"></div>`;
+  }
   let r;
   try { r = await api("/api/stats"); } catch { return; }
   const tile = (label, n) => `<div class="stat"><b>${n}</b><span>${T(label)}</span></div>`;
@@ -2646,15 +2726,15 @@ async function loadStats() {
   $("statChart").innerHTML = statChart(r.days);
 }
 function statChart(days) {
-  if (!days || !days.length) return `<div class="empty">${T("Пока нет данных")}</div>`;
+  if (!days || !days.length) return emptyRich("i-chart", T("Пока нет данных"));
   const max = Math.max(1, ...days.map(d => Math.max(d.act, d.check)));
   const W = 700, H = 150, pad = 18, bw = (W - pad * 2) / days.length;
   const y = v => H - pad - (v / max) * (H - pad * 2);
   let bars = "";
   days.forEach((d, i) => {
     const x = pad + i * bw, w = Math.max(1, bw / 2 - 1);
-    bars += `<rect x="${(x + 1).toFixed(1)}" y="${y(d.act).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.act)).toFixed(1)}" fill="var(--brand)"><title>${d.d}: ${T("Активации")} ${d.act}</title></rect>`;
-    bars += `<rect x="${(x + 1 + w).toFixed(1)}" y="${y(d.check).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.check)).toFixed(1)}" fill="var(--muted)"><title>${d.d}: ${T("Проверки")} ${d.check}</title></rect>`;
+    bars += `<rect style="--i:${i}" x="${(x + 1).toFixed(1)}" y="${y(d.act).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.act)).toFixed(1)}" fill="var(--brand)"><title>${d.d}: ${T("Активации")} ${d.act}</title></rect>`;
+    bars += `<rect style="--i:${i}" x="${(x + 1 + w).toFixed(1)}" y="${y(d.check).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.check)).toFixed(1)}" fill="var(--muted)"><title>${d.d}: ${T("Проверки")} ${d.check}</title></rect>`;
   });
   const labels = days.map((d, i) => (i % 5 === 0) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--muted)" text-anchor="middle">${d.d.slice(5)}</text>` : "").join("");
   return `<svg class="statsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
@@ -2688,7 +2768,7 @@ function renderLog(fresh) {
   }
   else box.innerHTML = logEntries.filter(logVisible).slice(-3000).map(logRow).join("");
   $("logEmpty").style.display = box.children.length ? "none" : "";
-  $("logEmpty").textContent = logEntries.length ? T("Нет записей по этому фильтру") : T("Журнал пуст");
+  $("logEmpty").innerHTML = logEntries.length ? `<span class="empty">${T("Нет записей по этому фильтру")}</span>` : emptyRich("i-list", T("Журнал пуст"));
   if (atEnd || !fresh) box.scrollTop = box.scrollHeight;
 }
 $("logLevel").onchange = () => renderLog();
@@ -2722,6 +2802,19 @@ async function api(path, body) {
 }
 const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dot = s => `<i class="st ${s}"></i>`;
+const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const skRows = n => Array.from({length:n}, () => `<tr><td colspan="4"><div class="sk sk-row"></div></td></tr>`).join("");
+const skTiles = n => Array.from({length:n}, () => `<div class="sk sk-tile"></div>`).join("");
+const emptyRich = (icon, msg) => `<div class="empty-rich"><svg><use href="#${icon}"/></svg><span>${msg}</span></div>`;
+// A short, tasteful "done" flourish over the window (only on a successful job, never on error).
+function celebrateSuccess() {
+  if (reduceMotion()) return;
+  const el = document.createElement("div");
+  el.className = "celebrate";
+  el.innerHTML = `<div class="ring"><svg viewBox="0 0 52 52"><path d="M14 27l8 7 16-18"/></svg></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
 
 // ---------- devices ----------
 function setConn(label) {
@@ -2833,8 +2926,9 @@ async function loadInfo(record) {
   const b = d.battery;
   if (b) {
     if (b.health != null) {
+      const h = Math.min(b.health, 100);
       const cls = b.health >= 85 ? "good" : b.health >= 80 ? "warn" : "bad";
-      items.push(["Ёмкость батареи", `<span class="${cls}">${Math.min(b.health, 100)}%</span>`
+      items.push(["Ёмкость батареи", `<span class="bringwrap"><span class="bring ${cls}" style="--p:${h}"></span>${h}%</span>`
         + (b.health > 100 ? ` <small class="empty">${T("новая батарея")}</small>` : "")]);
     }
     if (b.level != null) items.push(["Заряд", `${b.level}%${b.charging ? " ⚡" : ""}`]);
@@ -3150,6 +3244,7 @@ async function runCheck() {
 let hist = { devices: [] }, openRow = null;
 const RES = { ok:"ok", warn:"warn", error:"bad", info:"" };
 async function loadHistory() {
+  if (!$("histBody").children.length) $("histBody").innerHTML = skRows(4);  // shimmer while the first load lands
   try { hist = await api("/api/history"); } catch { return; }
   const st = hist.stats;
   $("sTotal").textContent = st.total; $("sToday").textContent = st.today;
@@ -3303,8 +3398,8 @@ function renderHistory() {
   document.querySelectorAll(".stat[data-filter]").forEach(b => b.classList.toggle("on", b.dataset.filter === `${period}|${result}` && (period !== "all" || result !== "all")));
   const more = list.length > HIST_LIMIT;
   $("histEmpty").style.display = list.length && !more ? "none" : "";
-  $("histEmpty").textContent = more ? `${T("Показаны последние")} ${HIST_LIMIT} ${T("из")} ${list.length}. ${T("Остальные можно найти через поиск.")}`
-    : hist.devices.length ? T("Ничего не найдено") : T("Пока пусто — устройства появятся здесь после подключения.");
+  $("histEmpty").innerHTML = more ? `<span class="empty">${T("Показаны последние")} ${HIST_LIMIT} ${T("из")} ${list.length}. ${T("Остальные можно найти через поиск.")}</span>`
+    : emptyRich("i-clock", hist.devices.length ? T("Ничего не найдено") : T("Пока пусто — устройства появятся здесь после подключения."));
   $("histBody").innerHTML = list.slice(0, HIST_LIMIT).map(d => {
     const key = d.id || d.serial;
     const last = d.events[d.events.length - 1];
@@ -3421,7 +3516,10 @@ async function pollLog() {
     renderQueue(res);
     for (const id of ["start", "wifiOnly", "erase"]) $(id).disabled = res.busy;
     $("bar").classList.toggle("busy", res.busy);
-    if (wasBusy && !res.busy) { pollDevices(true); loadHistory(); }  // job finished: refresh state
+    if (wasBusy && !res.busy) {  // job finished: refresh state, and celebrate a clean finish
+      if (!(res.steps || []).some(s => s.status === "error")) celebrateSuccess();
+      pollDevices(true); loadHistory();
+    }
     wasBusy = res.busy;
   } catch (e) { /* server stopped */ }
   setTimeout(pollLog, 700);
