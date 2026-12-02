@@ -46,6 +46,21 @@ class History(unittest.TestCase):
         history._reset_cache()  # like a restart
         self.assertEqual(history.summary()["devices"][0]["serial"], "S1")
 
+    def test_summary_snapshot_is_isolated_from_later_mutations(self):
+        # The window serialises summary() on another thread while the device thread may
+        # still be mutating battery_log / parts; the snapshot must not share those objects.
+        history.update_device({"conn_id": "U1", "serial": "S1",
+                               "battery": {"health": 95, "cycles": 100}})
+        history.record_parts("U1", {"battery": "BAT-1"})
+        snap = history.summary()["devices"][0]
+        # Mutate the live cache the way the device thread would.
+        history.update_device({"conn_id": "U1", "serial": "S1",
+                               "battery": {"health": 94, "cycles": 110}})
+        history.record_parts("U1", {"display": "DISP-9"})
+        # The earlier snapshot keeps its own copies.
+        self.assertEqual(len(snap["battery_log"]), 1)
+        self.assertEqual(list(snap["parts"]["serials"]), ["battery"])
+
     def test_the_file_is_not_re_read_for_every_event(self):
         history.add_event("U1", "Подключение", "info", "")
         (self.dir / "history.json").write_text("not json", encoding="utf-8")  # would wipe it if re-read

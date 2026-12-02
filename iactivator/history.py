@@ -231,11 +231,20 @@ def record_parts(device_id: str, serials: dict) -> None:
         _save(data)
 
 
+def _snapshot(d: dict) -> dict:
+    """A copy safe to serialise after the lock is released: the window turns it into
+    JSON on another thread while the device thread may still be appending. Event and
+    battery-log entries are never changed once added, so copying the lists (not the
+    entries) is enough; parts' serials dict is mutated in place, so copy it too."""
+    c = {**d, "events": list(d.get("events", [])), "battery_log": list(d.get("battery_log", []))}
+    if d.get("parts"):
+        c["parts"] = {**d["parts"], "serials": dict(d["parts"].get("serials", {}))}
+    return c
+
+
 def summary() -> dict:
     with _lock:
-        # A copy, because the window serialises it after the lock is released. Event entries
-        # are never changed once added, so copying each device and its event list is enough.
-        data = {k: {**d, "events": list(d.get("events", []))} for k, d in _load().items()}
+        data = {k: _snapshot(d) for k, d in _load().items()}
     today = datetime.now().strftime("%Y-%m-%d")
     devices = sorted(data.values(), key=lambda d: d.get("last_seen", ""), reverse=True)
     def did(d, action, result="ok"):
