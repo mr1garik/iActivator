@@ -11,7 +11,11 @@ jobs:
     strategy:
       fail-fast: false  # a missing macOS runner must not cancel the Windows build
       matrix:
-        os: [windows-latest, macos-latest]
+        # macOS pinned to the Intel runner (macos-13): GitHub's arm64 "macos-latest"
+        # runners are often unavailable ("job was not acquired by Runner of type hosted"),
+        # which blocks the release. The Intel build also runs on both Intel and Apple
+        # Silicon Macs (via Rosetta), so one build covers every Mac.
+        os: [windows-latest, macos-13]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
