@@ -7,16 +7,8 @@ on:
     tags: ["v*"]
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false  # a missing macOS runner must not cancel the Windows build
-      matrix:
-        # macOS pinned to the Intel runner (macos-13): GitHub's arm64 "macos-latest"
-        # runners are often unavailable ("job was not acquired by Runner of type hosted"),
-        # which blocks the release. The Intel build also runs on both Intel and Apple
-        # Silicon Macs (via Rosetta), so one build covers every Mac.
-        os: [windows-latest, macos-13]
-    runs-on: ${{ matrix.os }}
+  build-windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,11 +17,9 @@ jobs:
       - run: python -m pip install -r requirements.txt -c constraints.txt
       - name: Tests
         run: python -m unittest discover tests
-      - name: Build (Windows)
-        if: runner.os == 'Windows'
+      - name: Build
         run: python build.py
-      - name: Installer and portable zip (Windows)
-        if: runner.os == 'Windows'
+      - name: Installer and portable zip
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
@@ -37,24 +27,43 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\iActivator.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path dist\iActivator -DestinationPath dist\iActivator-windows-portable.zip
-      - name: Build (macOS)
-        if: runner.os == 'macOS'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iActivator-Windows
+          path: |
+            dist/iActivator-windows-setup.exe
+            dist/iActivator-windows-portable.zip
+
+  # macOS runs on the Intel runner (macos-13): its x86_64 build runs on both Intel and
+  # Apple Silicon Macs (via Rosetta). It is best-effort — GitHub's macOS runners are often
+  # scarce, so the release below does NOT wait for it (see "needs" there). When this build
+  # is slow or unavailable the draft keeps its previous macOS archive until the next run.
+  build-macos:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt -c constraints.txt
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: Build
         run: |
           python build.py
           cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: iActivator-${{ runner.os }}
-          path: |
-            dist/iActivator-windows-setup.exe
-            dist/iActivator-windows-portable.zip
-            dist/iActivator-macos.zip
+          name: iActivator-macOS
+          path: dist/iActivator-macos.zip
 
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
-  # Runs after both builds succeed.
+  # Depends only on the Windows build so a scarce macOS runner never blocks the release;
+  # the macOS archive is attached when its build has finished in time, otherwise the
+  # draft's existing macOS archive is kept (missing files do not fail the upload).
   release:
-    needs: build
+    needs: build-windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,6 +81,7 @@ jobs:
           draft: true
           # The text users see; without it GitHub shows the last commit message.
           body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: false
           files: |
             artifacts/iActivator-Windows/iActivator-windows-setup.exe
             artifacts/iActivator-Windows/iActivator-windows-portable.zip
