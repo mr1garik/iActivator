@@ -82,7 +82,8 @@ jobs:
           # The text users see; without it GitHub shows the last commit message.
           body_path: RELEASE_NOTES.md
           fail_on_unmatched_files: false
+          # ** so the match works regardless of the sub-directory the artifact unpacks into.
           files: |
-            artifacts/iActivator-Windows/iActivator-windows-setup.exe
-            artifacts/iActivator-Windows/iActivator-windows-portable.zip
-            artifacts/iActivator-macOS/iActivator-macos.zip
+            artifacts/**/iActivator-windows-setup.exe
+            artifacts/**/iActivator-windows-portable.zip
+            artifacts/**/iActivator-macos.zip
