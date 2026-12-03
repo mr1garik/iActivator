@@ -3643,6 +3643,7 @@ async function init() {
   await pollDevices(true);
   setInterval(() => pollDevices(false), 3000);
   document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", rememberForm));
+  try { addLog("Старт: интерфейс готов за " + (performance.now() / 1000).toFixed(1) + " с", "debug"); } catch {}
 }
 
 document.querySelectorAll("nav a").forEach(a => a.onclick = () => show(a.dataset.page));

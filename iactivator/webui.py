@@ -23,6 +23,10 @@ from pathlib import Path
 from . import __version__, applog, autostart, core, devicetext, documents, driver, history, i18n, notify, report, settings, single, tray, update
 from .i18n import t
 
+# Set by main.py before main() runs: the moment the process started, before the program's
+# modules (notably the device library) were imported. Used only for startup timing.
+PROCESS_START = None
+
 # The iPhone's language and region. Shown the same in every program language: each language
 # by its own name (endonym), each region by its English name. So the lists need no translation
 # and a Pole looking for Polish sees "Polski".
@@ -1078,7 +1082,6 @@ def main():
     except ImportError:
         webview = None
 
-    applog.cleanup()
     try:
         if autostart.repair():
             STATE.log("Автозапуск: путь к программе обновлён", level="debug")
@@ -1086,16 +1089,21 @@ def main():
         pass  # never block the start over the start-up entry
     i18n.set_lang(settings.load()["ui"].get("lang", "ru"))
     _start_auto_cleanup()
+    threading.Thread(target=applog.cleanup, daemon=True).start()  # off the startup path
     STATE.log(t("iActivator {v} запущен · {sys} · Python {py}", v=__version__,
                 sys=f"{platform.system()} {platform.release()}", py=platform.python_version()),
               level="debug")
+    if PROCESS_START is not None:  # how long loading the program's modules took (device library etc.)
+        STATE.log(t("Старт: загрузка модулей заняла {s} с", s=f"{time.monotonic() - PROCESS_START:.1f}"), level="debug")
 
     if webview is not None:
         global WINDOW
         threading.Thread(target=server.serve_forever, daemon=True).start()
         w, h, x, y, min_size = _window_geometry(webview)
+        _win_t = time.monotonic()
         WINDOW = webview.create_window(f"iActivator {__version__}", url, width=w, height=h,
                                        x=x, y=y, min_size=min_size)
+        STATE.log(t("Старт: окно создано за {s} с", s=f"{time.monotonic() - _win_t:.1f}"), level="debug")
         # Remember where the user left the window; write once on close, not on every drag.
         geom: dict = {}
         WINDOW.events.resized += lambda width, height: geom.update(w=width, h=height)
