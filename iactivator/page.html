@@ -3307,14 +3307,16 @@ async function runCheck() {
 let hist = { devices: [] }, openRow = null;
 const RES = { ok:"ok", warn:"warn", error:"bad", info:"" };
 async function loadHistory() {
-  if (!$("histBody").children.length) $("histBody").innerHTML = skRows(4);  // shimmer while the first load lands
+  // Light start: always refresh the cheap counters, but only build the big table + read
+  // file usage when the History tab is actually open (show() loads it on first open).
+  const active = $("p-history").classList.contains("on");
+  if (active && !$("histBody").children.length) $("histBody").innerHTML = skRows(4);  // shimmer while the first load lands
   try { hist = await api("/api/history"); } catch { return; }
   const st = hist.stats;
   $("sTotal").textContent = st.total; $("sToday").textContent = st.today;
   $("sActivated").textContent = st.activated; $("sFaulty").textContent = st.faulty;
   $("histCount").textContent = st.total || "";
-  renderHistory();
-  loadFilesUsage();
+  if (active) { renderHistory(); loadFilesUsage(); }
 }
 async function loadFilesUsage() {
   try {
@@ -3714,9 +3716,12 @@ async function init() {
   pollLog();
   loadHistory();
   await pollDevices(true);
-  // Poll USB every 3 s, but not while the window is hidden / minimised to the tray — that idle
-  // scanning + redraw was pure wasted CPU on weak machines. Refresh at once when it reappears.
-  setInterval(() => { if (!document.hidden) pollDevices(false); }, 3000);
+  // Poll USB, but not while the window is hidden / minimised to the tray — that idle scanning +
+  // redraw was pure wasted CPU on weak machines. Economy mode polls slower (6.5 s vs 3 s), and
+  // reading LITE each tick lets the toggle take effect live. Refresh at once when it reappears.
+  (function deviceLoop() {
+    setTimeout(() => { if (!document.hidden) pollDevices(false); deviceLoop(); }, LITE ? 6500 : 3000);
+  })();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pollDevices(false); });
   document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", rememberForm));
   try { addLog("Старт: интерфейс готов за " + (performance.now() / 1000).toFixed(1) + " с", "debug"); } catch {}
