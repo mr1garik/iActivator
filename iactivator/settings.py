@@ -79,6 +79,7 @@ def load() -> dict:
     data["ui"].setdefault("lang", system_lang())
     data["ui"].setdefault("notify", True)
     data["ui"].setdefault("lite", False)
+    data["ui"].setdefault("gpu_accel", False)
     data["ui"].setdefault("cleanup_days", 0)
     data["ui"].setdefault("shop", {"name": "", "phone": "", "address": "", "warranty_months": 0})
     data.setdefault("presets", {})
@@ -169,6 +170,8 @@ def save_ui(values: dict) -> None:
             data["ui"]["notify"] = values["notify"]
         if isinstance(values.get("lite"), bool):
             data["ui"]["lite"] = values["lite"]
+        if isinstance(values.get("gpu_accel"), bool):
+            data["ui"]["gpu_accel"] = values["gpu_accel"]
         if values.get("cleanup_days") in CLEANUP_DAYS:
             data["ui"]["cleanup_days"] = values["cleanup_days"]
         if isinstance(values.get("labels"), dict):

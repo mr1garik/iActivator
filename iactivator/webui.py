@@ -101,6 +101,7 @@ def _about() -> dict:
         "autostart_supported": autostart.supported(),
         "driver_supported": driver.supported(),
         "autostart": autostart.is_enabled(),
+        "windows": sys.platform == "win32",
     }
 
 
@@ -1055,12 +1056,21 @@ def _start_auto_cleanup() -> None:
 
 
 def main():
-    # Trim Edge WebView2 (Chromium) memory on Windows: no GPU process, smaller JS heap.
-    # Must be set before the WebView2 environment starts. Harmless on macOS (WebKit).
+    # Tune Edge WebView2 (Chromium) on Windows. Must be set before the WebView2 environment
+    # starts. Harmless on macOS (WebKit ignores it).
+    #   Default: software rendering (--disable-gpu) — smaller memory, and the safe path on old
+    #   or buggy Intel graphics drivers where hardware compositing glitches.
+    #   "gpu_accel" (Settings → Appearance): let the GPU do the drawing instead, forcing it on
+    #   even for chips Chromium blocklists. On a weak CPU (e.g. a 2nd-gen Core i5) this can off-
+    #   load the UI and remove stutter; if it shows artefacts the user turns it back off.
     if sys.platform == "win32":
         import os
-        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-                              "--disable-gpu --disable-dev-shm-usage --js-flags=--max-old-space-size=128")
+        mem = "--disable-dev-shm-usage --js-flags=--max-old-space-size=128"
+        if settings.load()["ui"].get("gpu_accel"):
+            args = f"--ignore-gpu-blocklist --enable-gpu-rasterization {mem}"
+        else:
+            args = f"--disable-gpu {mem}"
+        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", args)
 
     # Only one instance may run: a second launch (shortcut, autostart, updater,
     # or a double click while hidden in the tray) must raise the existing window

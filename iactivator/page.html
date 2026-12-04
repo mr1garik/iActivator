@@ -598,6 +598,9 @@
         </select></div>
       <label class="sw"><input type="checkbox" id="liteOn"><span class="t">Экономный режим
         <small>Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил</small></span></label>
+      <label class="sw" id="gpuRow" style="display:none"><input type="checkbox" id="gpuAccel"><span class="t">Аппаратное ускорение графики
+        <small>По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.</small></span></label>
+      <p class="hint" id="gpuNote" style="display:none;margin:-4px 0 0 52px">Перезапустите программу, чтобы применить.</p>
     </div>
     <div class="card">
       <h2>Уведомления и хранение</h2>
@@ -882,7 +885,15 @@ try {
 } catch {}
 // Economy mode: apply the remembered choice before first paint, so a weak PC never flashes the heavy UI
 let LITE = false;
-try { if (localStorage.getItem("lite") === "1") { LITE = true; document.documentElement.classList.add("lite"); } } catch {}
+function detectWeak() {  // old / low-end PC: few CPU threads AND little RAM (Chromium caps deviceMemory at 8)
+  try { return (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4; } catch { return false; }
+}
+try {
+  const st = localStorage.getItem("lite");
+  if (st === "1") LITE = true;
+  else if (st === null && detectWeak()) LITE = true;  // first run on a weak PC: start economical before first paint
+} catch {}
+if (LITE) document.documentElement.classList.add("lite");
 const T_EN = {
   // sidebar / nav
   "Активация": "Activation", "Диагностика": "Diagnostics", "История": "History",
@@ -1000,6 +1011,10 @@ const T_EN = {
   // settings
   "Экономный режим": "Economy mode",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Turns off animations, shadows and smooth transitions — for weak or old PCs (such as a 2nd-gen Core i5), so the interface stays responsive",
+  "Аппаратное ускорение графики": "Hardware graphics acceleration",
+  "По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.": "By default the CPU draws the interface — reliable on old graphics cards. If the picture stutters, turn this on: the GPU takes over drawing and relieves the CPU. If you see glitches, turn it back off.",
+  "Перезапустите программу, чтобы применить.": "Restart the program to apply.",
+  "Обнаружен слабый ПК — включён экономный режим": "Weak PC detected — economy mode turned on",
   "Оформление": "Appearance", "Тема": "Theme", "Как в системе": "System", "Светлая": "Light", "Тёмная": "Dark",
   "Язык программы": "App language", "Русский": "Русский", "Английский (English)": "English",
   "Запуск": "Startup", "Запускать вместе с Windows": "Launch with Windows",
@@ -1282,6 +1297,10 @@ const T_UK = {
   "Журнал пуст": "Журнал порожній", "Нет записей по этому фильтру": "Немає записів за цим фільтром",
   "Экономный режим": "Економний режим",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Вимикає анімації, тіні та плавні переходи — для слабких і старих ПК (наприклад, Core i5 2‑го покоління), щоб інтерфейс не гальмував",
+  "Аппаратное ускорение графики": "Апаратне прискорення графіки",
+  "По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.": "Типово інтерфейс малює процесор — це надійно на старих відеокартах. Якщо зображення смикається, увімкніть: малювання візьме на себе відеочип і розвантажить процесор. Якщо з’являться артефакти — вимкніть.",
+  "Перезапустите программу, чтобы применить.": "Перезапустіть програму, щоб застосувати.",
+  "Обнаружен слабый ПК — включён экономный режим": "Виявлено слабкий ПК — увімкнено економний режим",
   "Оформление": "Оформлення", "Тема": "Тема", "Как в системе": "Як у системі", "Светлая": "Світла", "Тёмная": "Темна",
   "Язык программы": "Мова програми", "Русский": "Русский",
   "Запуск": "Запуск", "Запускать вместе с Windows": "Запускати разом із Windows",
@@ -1489,6 +1508,10 @@ const T_PL = {
   "24 ч": "24 h",
   "Экономный режим": "Tryb oszczędny",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Wyłącza animacje, cienie i płynne przejścia — dla słabych i starych komputerów (np. Core i5 2. generacji), aby interfejs nie zwalniał",
+  "Аппаратное ускорение графики": "Sprzętowe przyspieszenie grafiki",
+  "По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.": "Domyślnie interfejs rysuje procesor — to niezawodne na starych kartach graficznych. Jeśli obraz się zacina, włącz: rysowaniem zajmie się układ graficzny i odciąży procesor. Jeśli pojawią się artefakty — wyłącz.",
+  "Перезапустите программу, чтобы применить.": "Uruchom program ponownie, aby zastosować.",
+  "Обнаружен слабый ПК — включён экономный режим": "Wykryto słaby komputer — włączono tryb oszczędny",
   "Оформление": "Wygląd",
   "Тема": "Motyw",
   "Язык программы": "Język programu",
@@ -1855,6 +1878,10 @@ const T_ES = {
   "24 ч": "24 h",
   "Экономный режим": "Modo económico",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Desactiva animaciones, sombras y transiciones suaves — para PC antiguos o poco potentes (por ejemplo, un Core i5 de 2.ª generación), para que la interfaz no se ralentice",
+  "Аппаратное ускорение графики": "Aceleración gráfica por hardware",
+  "По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.": "Por defecto, la CPU dibuja la interfaz — es fiable en tarjetas gráficas antiguas. Si la imagen se entrecorta, actívala: la GPU se encarga del dibujo y descarga la CPU. Si aparecen artefactos, desactívala.",
+  "Перезапустите программу, чтобы применить.": "Reinicia el programa para aplicar.",
+  "Обнаружен слабый ПК — включён экономный режим": "PC poco potente detectado — modo económico activado",
   "Оформление": "Apariencia",
   "Тема": "Tema",
   "Язык программы": "Idioma del programa",
@@ -2221,6 +2248,10 @@ const T_DE = {
   "24 ч": "24 h",
   "Экономный режим": "Sparmodus",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Schaltet Animationen, Schatten und weiche Übergänge ab — für schwache oder alte PCs (z. B. Core i5 der 2. Generation), damit die Oberfläche flüssig bleibt",
+  "Аппаратное ускорение графики": "Hardware-Grafikbeschleunigung",
+  "По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.": "Standardmäßig zeichnet der Prozessor die Oberfläche — das ist auf alten Grafikkarten zuverlässig. Wenn das Bild ruckelt, schalten Sie dies ein: Die GPU übernimmt das Zeichnen und entlastet den Prozessor. Treten Artefakte auf, schalten Sie es wieder aus.",
+  "Перезапустите программу, чтобы применить.": "Starten Sie das Programm neu, um es anzuwenden.",
+  "Обнаружен слабый ПК — включён экономный режим": "Schwacher PC erkannt — Sparmodus aktiviert",
   "Оформление": "Darstellung",
   "Тема": "Thema",
   "Язык программы": "Programmsprache",
@@ -3033,7 +3064,15 @@ function fillNets() {
 async function loadSettings(applyLast) {
   const s = await api("/api/settings", {});
   applyTheme(s.ui.theme);
-  applyLite(s.ui.lite === true);
+  if (localStorage.getItem("lite") === null) {          // first run on this machine: decide once, never override a later manual choice
+    const want = s.ui.lite === true || detectWeak();
+    applyLite(want);
+    api("/api/settings/ui", { lite: want });
+    if (want && s.ui.lite !== true) addLog(T("Обнаружен слабый ПК — включён экономный режим"), "debug");
+  } else {
+    applyLite(s.ui.lite === true);
+  }
+  $("gpuAccel").checked = s.ui.gpu_accel === true;
   $("notifyOn").checked = s.ui.notify !== false;
   LABELS = Object.assign({ enabled: false, size: "40x30", qr: "text", note: false, show: {}, field: "", footer: "" }, s.ui.labels || {});
   $("lblOn").checked = LABELS.enabled; $("lblSize").value = LABELS.size; $("lblQr").value = LABELS.qr;
@@ -3524,6 +3563,7 @@ $("histBody").onclick = async e => {
 };
 
 async function pollLog() {
+  if (document.hidden) { setTimeout(pollLog, 2000); return; }  // window hidden / in tray: don't fetch or re-render, just keep the loop alive
   try {
     const res = await api("/api/log?since=" + logNext);
     if (res.entries.length) {
@@ -3566,6 +3606,7 @@ function applyLite(on) {
   try { localStorage.setItem("lite", LITE ? "1" : "0"); } catch {}
 }
 $("liteOn").onchange = () => { applyLite($("liteOn").checked); api("/api/settings/ui", { lite: LITE }); };
+$("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAccel").checked }); $("gpuNote").style.display = ""; };
 $("exportBtn").onclick = async () => {
   $("exportBtn").disabled = true;
   try {
@@ -3626,6 +3667,7 @@ async function init() {
     $("driverHintLink").onclick = () => { show("settings"); checkDriver(); };
     renderDriver();
   }
+  if (a.windows) $("gpuRow").style.display = "";
   if (a.autostart_supported) {
     $("startupCard").style.display = "";
     $("autostart").checked = a.autostart;
@@ -3672,7 +3714,10 @@ async function init() {
   pollLog();
   loadHistory();
   await pollDevices(true);
-  setInterval(() => pollDevices(false), 3000);
+  // Poll USB every 3 s, but not while the window is hidden / minimised to the tray — that idle
+  // scanning + redraw was pure wasted CPU on weak machines. Refresh at once when it reappears.
+  setInterval(() => { if (!document.hidden) pollDevices(false); }, 3000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollDevices(false); });
   document.querySelectorAll("input, select").forEach(el => el.addEventListener("change", rememberForm));
   try { addLog("Старт: интерфейс готов за " + (performance.now() / 1000).toFixed(1) + " с", "debug"); } catch {}
 }
