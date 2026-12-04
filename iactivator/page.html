@@ -334,6 +334,14 @@
     @keyframes drawCheck { to { stroke-dashoffset:0; } }
   }
 
+  /* Economy mode (Settings → "Экономный режим"): for weak / old PCs such as a 2nd-gen Core i5.
+     Kills every animation, transition and shadow so the WebView repaints far less — the infinite
+     loops (status-dot pulse, busy bar, skeleton shimmer) were the main GPU/CPU drain on old iGPUs. */
+  html.lite *, html.lite *::before, html.lite *::after {
+    animation: none !important; transition: none !important;
+    box-shadow: none !important; scroll-behavior: auto !important; }
+  html.lite .bar.busy::before, html.lite .sk::after { display:none !important; }
+
   @media (max-width: 860px) {
     .grid, .results { grid-template-columns:1fr; }
     aside { width:62px; padding:14px 8px; } .brand div, nav a span, nav .count, .conn span { display:none; }
@@ -588,6 +596,8 @@
           <option value="es">Español</option>
           <option value="de">Deutsch</option>
         </select></div>
+      <label class="sw"><input type="checkbox" id="liteOn"><span class="t">Экономный режим
+        <small>Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил</small></span></label>
     </div>
     <div class="card">
       <h2>Уведомления и хранение</h2>
@@ -870,6 +880,9 @@ try {
   if (["ru", "en", "uk"].includes(sl)) LANG = sl;           // remembered choice
   else { const nl = (navigator.language || "").toLowerCase(); LANG = nl.startsWith("uk") ? "uk" : nl.startsWith("ru") ? "ru" : "en"; }  // first run: guess from the OS, backend settings confirm it
 } catch {}
+// Economy mode: apply the remembered choice before first paint, so a weak PC never flashes the heavy UI
+let LITE = false;
+try { if (localStorage.getItem("lite") === "1") { LITE = true; document.documentElement.classList.add("lite"); } } catch {}
 const T_EN = {
   // sidebar / nav
   "Активация": "Activation", "Диагностика": "Diagnostics", "История": "History",
@@ -985,6 +998,8 @@ const T_EN = {
   "Для отправки (без номеров)": "For sharing (no numbers)",
   "Журнал пуст": "Journal is empty", "Нет записей по этому фильтру": "No entries match this filter",
   // settings
+  "Экономный режим": "Economy mode",
+  "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Turns off animations, shadows and smooth transitions — for weak or old PCs (such as a 2nd-gen Core i5), so the interface stays responsive",
   "Оформление": "Appearance", "Тема": "Theme", "Как в системе": "System", "Светлая": "Light", "Тёмная": "Dark",
   "Язык программы": "App language", "Русский": "Русский", "Английский (English)": "English",
   "Запуск": "Startup", "Запускать вместе с Windows": "Launch with Windows",
@@ -1265,6 +1280,8 @@ const T_UK = {
     "Те саме, але серійні номери та IMEI приховано — можна без побоювань надіслати для перевірки",
   "Для отправки (без номеров)": "Для надсилання (без номерів)",
   "Журнал пуст": "Журнал порожній", "Нет записей по этому фильтру": "Немає записів за цим фільтром",
+  "Экономный режим": "Економний режим",
+  "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Вимикає анімації, тіні та плавні переходи — для слабких і старих ПК (наприклад, Core i5 2‑го покоління), щоб інтерфейс не гальмував",
   "Оформление": "Оформлення", "Тема": "Тема", "Как в системе": "Як у системі", "Светлая": "Світла", "Тёмная": "Темна",
   "Язык программы": "Мова програми", "Русский": "Русский",
   "Запуск": "Запуск", "Запускать вместе с Windows": "Запускати разом із Windows",
@@ -1470,6 +1487,8 @@ const T_PL = {
   "Пропустить экраны настройки": "Pomiń ekrany konfiguracji",
   "Все": "Wszystkie",
   "24 ч": "24 h",
+  "Экономный режим": "Tryb oszczędny",
+  "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Wyłącza animacje, cienie i płynne przejścia — dla słabych i starych komputerów (np. Core i5 2. generacji), aby interfejs nie zwalniał",
   "Оформление": "Wygląd",
   "Тема": "Motyw",
   "Язык программы": "Język programu",
@@ -1834,6 +1853,8 @@ const T_ES = {
   "Пропустить экраны настройки": "Omitir pantallas de configuración",
   "Все": "Todos",
   "24 ч": "24 h",
+  "Экономный режим": "Modo económico",
+  "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Desactiva animaciones, sombras y transiciones suaves — para PC antiguos o poco potentes (por ejemplo, un Core i5 de 2.ª generación), para que la interfaz no se ralentice",
   "Оформление": "Apariencia",
   "Тема": "Tema",
   "Язык программы": "Idioma del programa",
@@ -2198,6 +2219,8 @@ const T_DE = {
   "Пропустить экраны настройки": "Einrichtungsbildschirme überspringen",
   "Все": "Alle",
   "24 ч": "24 h",
+  "Экономный режим": "Sparmodus",
+  "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Schaltet Animationen, Schatten und weiche Übergänge ab — für schwache oder alte PCs (z. B. Core i5 der 2. Generation), damit die Oberfläche flüssig bleibt",
   "Оформление": "Darstellung",
   "Тема": "Thema",
   "Язык программы": "Programmsprache",
@@ -2802,7 +2825,7 @@ async function api(path, body) {
 }
 const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dot = s => `<i class="st ${s}"></i>`;
-const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotion = () => LITE || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 const skRows = n => Array.from({length:n}, () => `<tr><td colspan="4"><div class="sk sk-row"></div></td></tr>`).join("");
 const skTiles = n => Array.from({length:n}, () => `<div class="sk sk-tile"></div>`).join("");
 const emptyRich = (icon, msg) => `<div class="empty-rich"><svg><use href="#${icon}"/></svg><span>${msg}</span></div>`;
@@ -3010,6 +3033,7 @@ function fillNets() {
 async function loadSettings(applyLast) {
   const s = await api("/api/settings", {});
   applyTheme(s.ui.theme);
+  applyLite(s.ui.lite === true);
   $("notifyOn").checked = s.ui.notify !== false;
   LABELS = Object.assign({ enabled: false, size: "40x30", qr: "text", note: false, show: {}, field: "", footer: "" }, s.ui.labels || {});
   $("lblOn").checked = LABELS.enabled; $("lblSize").value = LABELS.size; $("lblQr").value = LABELS.qr;
@@ -3522,7 +3546,7 @@ async function pollLog() {
     }
     wasBusy = res.busy;
   } catch (e) { /* server stopped */ }
-  setTimeout(pollLog, 700);
+  setTimeout(pollLog, LITE ? 1500 : 700);
 }
 
 // ---------- settings page ----------
@@ -3535,6 +3559,13 @@ document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
   applyTheme(b.dataset.theme);
   api("/api/settings/ui", { theme: b.dataset.theme });
 });
+function applyLite(on) {
+  LITE = !!on;
+  document.documentElement.classList.toggle("lite", LITE);
+  $("liteOn").checked = LITE;
+  try { localStorage.setItem("lite", LITE ? "1" : "0"); } catch {}
+}
+$("liteOn").onchange = () => { applyLite($("liteOn").checked); api("/api/settings/ui", { lite: LITE }); };
 $("exportBtn").onclick = async () => {
   $("exportBtn").disabled = true;
   try {

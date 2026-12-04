@@ -7,6 +7,7 @@ The stuck-on-"Installing…" update was fixed in 3.0.4. If you are already on 3.
 
 ### What's new
 - **Opens faster on Windows.** The heavy device library now loads in the background instead of before the window, so the program's window appears right away; the first device read loads it just-in-time.
+- **New "Economy mode" for weak or old PCs.** Settings → Appearance has a switch that turns off all animations, shadows and smooth transitions and reads the journal less often, so the interface stays responsive on low-end machines (for example a 2nd-generation Core i5). Your choice is remembered.
 - **Clear messages instead of error dumps for two normal states.** An iPhone **in recovery mode or still booting**, and an iPhone **not yet trusted** ("Trust This Computer" not tapped), used to show a long technical error. Now they show a calm, plain hint that tells you what to do, and reading a not-yet-trusted iPhone no longer fails outright.
 - **Fixed a rare history glitch.** Opening the History page at the exact moment a phone was being read could occasionally fail to refresh; the list now always loads.
 - **No more duplicate copies in the tray.** Launching iActivator again while it was minimized to the tray (a shortcut, autostart, or a double click) used to start another copy and add another tray icon. Now the running window simply comes back to the front.

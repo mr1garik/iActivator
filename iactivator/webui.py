@@ -513,6 +513,8 @@ class Handler(BaseHTTPRequestHandler):
                 i18n.set_lang(d["lang"])
             if d.get("theme"):
                 STATE.log(t("Тема оформления: {theme}", theme=t(THEME_NAMES.get(d.get("theme"), d.get("theme")))), level="debug")
+            if isinstance(d.get("lite"), bool):
+                STATE.log(t("Экономный режим: {state}", state=t("включён") if d["lite"] else t("выключен")), level="debug")
             return self._send(200, settings.load())
         if self.path == "/api/settings/export":
             return self._send(200, _export(bool(d.get("secrets")), bool(d.get("history"))))
