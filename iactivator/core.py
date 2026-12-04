@@ -10,6 +10,7 @@ import json
 from contextlib import asynccontextmanager
 import plistlib
 import sys
+import threading
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,23 +21,60 @@ from .i18n import t as tr  # alias for functions that use a local named "t"
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
-from pymobiledevice3 import usbmux
-from pymobiledevice3.ca import create_keybag_file
 
+# Exceptions are light and appear in `except` clauses, so they load eagerly.
 from pymobiledevice3.exceptions import (
     CloudConfigurationAlreadyPresentError,
     MobileActivationException,
     ProfileError,
 )
-from pymobiledevice3.lockdown import LockdownClient, create_using_usbmux
-from pymobiledevice3.services.diagnostics import DiagnosticsService
-from pymobiledevice3.services.mobile_activation import (
-    ACTIVATION_DEFAULT_URL as ACTIVATION_URL,
-    ACTIVATION_DRM_HANDSHAKE_DEFAULT_URL as ACTIVATION_DRM_HANDSHAKE_URL,
-    DEFAULT_HEADERS as ACTIVATION_HEADERS,
-    MobileActivationService,
-)
-from pymobiledevice3.services.mobile_config import MobileConfigService
+
+# The heavy device modules (lockdown, the services, usbmux) are loaded on first use by
+# _ensure_backend(), not at import time, so the window can open before they load. On
+# Windows, loading them — and the antivirus scan of their files — is what made the program
+# slow to start. Until the first device operation these names stay None.
+usbmux = None
+create_using_usbmux = None
+create_keybag_file = None
+LockdownClient = None              # only used in (string) type hints
+DiagnosticsService = None
+MobileActivationService = None
+MobileConfigService = None
+ACTIVATION_URL = None
+ACTIVATION_DRM_HANDSHAKE_URL = None
+ACTIVATION_HEADERS = None
+_backend_lock = threading.Lock()
+
+
+def _ensure_backend() -> None:
+    """Load the heavy pymobiledevice3 device modules on first use. Thread-safe and
+    idempotent; fills only names that are still unset, so tests can substitute fakes and
+    a reset between tests is re-filled on the next call."""
+    global usbmux, create_using_usbmux, create_keybag_file, LockdownClient, DiagnosticsService
+    global MobileActivationService, MobileConfigService, ACTIVATION_URL, ACTIVATION_DRM_HANDSHAKE_URL, ACTIVATION_HEADERS
+    if all(v is not None for v in (usbmux, create_using_usbmux, create_keybag_file, LockdownClient,
+                                   DiagnosticsService, MobileActivationService, MobileConfigService,
+                                   ACTIVATION_URL, ACTIVATION_DRM_HANDSHAKE_URL, ACTIVATION_HEADERS)):
+        return
+    with _backend_lock:
+        from pymobiledevice3 import usbmux as _usbmux
+        from pymobiledevice3.ca import create_keybag_file as _ckf
+        from pymobiledevice3.lockdown import LockdownClient as _LC, create_using_usbmux as _cuu
+        from pymobiledevice3.services.diagnostics import DiagnosticsService as _DS
+        from pymobiledevice3.services.mobile_activation import (
+            ACTIVATION_DEFAULT_URL as _AURL, ACTIVATION_DRM_HANDSHAKE_DEFAULT_URL as _ADRM,
+            DEFAULT_HEADERS as _AH, MobileActivationService as _MAS)
+        from pymobiledevice3.services.mobile_config import MobileConfigService as _MCS
+        if usbmux is None: usbmux = _usbmux
+        if create_using_usbmux is None: create_using_usbmux = _cuu
+        if create_keybag_file is None: create_keybag_file = _ckf
+        if LockdownClient is None: LockdownClient = _LC
+        if DiagnosticsService is None: DiagnosticsService = _DS
+        if MobileActivationService is None: MobileActivationService = _MAS
+        if MobileConfigService is None: MobileConfigService = _MCS
+        if ACTIVATION_URL is None: ACTIVATION_URL = _AURL
+        if ACTIVATION_DRM_HANDSHAKE_URL is None: ACTIVATION_DRM_HANDSHAKE_URL = _ADRM
+        if ACTIVATION_HEADERS is None: ACTIVATION_HEADERS = _AH
 
 from .models import capacity_label, model_name
 
@@ -193,6 +231,7 @@ class _Connections:
         return asyncio.get_running_loop().time()
 
     async def take(self, serial: str):
+        _ensure_backend()
         entry = self._idle.pop(serial, None)
         if entry is not None:
             lockdown, since = entry
@@ -243,12 +282,14 @@ async def device(serial: str):
 
 
 async def connected_serials() -> list[str]:
+    _ensure_backend()
     serials = [d.serial for d in await usbmux.list_devices() if d.connection_type == "USB"]
     await CONNECTIONS.tidy(serials)  # polled every few seconds by the window
     return serials
 
 
 async def list_devices() -> list[DeviceInfo]:
+    _ensure_backend()
     result = []
     for dev in await usbmux.list_devices():
         if dev.connection_type != "USB":
@@ -667,6 +708,7 @@ class AppleIDActivation:
         self.done = False
 
     async def start(self) -> dict:
+        _ensure_backend()
         self.lockdown = await create_using_usbmux(serial=self.serial, autopair=True, pair_timeout=60)
         self.service = MobileActivationService(self.lockdown)
         if await self.service.state() != "Unactivated":
@@ -992,6 +1034,7 @@ class Activator:
         self.lockdown: Optional[LockdownClient] = None
 
     async def connect(self) -> LockdownClient:
+        _ensure_backend()
         if self.lockdown is not None:
             await self.lockdown.close()
         self.log("Подключение к устройству… (если появится «Доверять этому компьютеру?» — нажмите «Доверять»)")
@@ -1093,6 +1136,7 @@ class Activator:
         # transient reason — the Apple USB service or the device is not ready yet, or the
         # connection blips mid-handshake — so retry a couple of times (reconnecting first)
         # instead of failing. Activation Lock and other clear problems are not retried.
+        _ensure_backend()
         last_error: Optional[BaseException] = None
         for attempt in range(1, self.ACTIVATION_ATTEMPTS + 1):
             try:

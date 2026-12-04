@@ -6,6 +6,7 @@
 The stuck-on-"Installing…" update was fixed in 3.0.4. If you are already on 3.0.4 or later, the in-app update installs itself. If you are on 3.0.3 or older, the update that brings you up still uses the old updater and can stall, so **close the app, download `iActivator-windows-setup.exe` and run it once.** Your history and settings are kept. On macOS the in-app update works as usual.
 
 ### What's new
+- **Opens faster on Windows.** The heavy device library now loads in the background instead of before the window, so the program's window appears right away; the first device read loads it just-in-time.
 - **Clear messages instead of error dumps for two normal states.** An iPhone **in recovery mode or still booting**, and an iPhone **not yet trusted** ("Trust This Computer" not tapped), used to show a long technical error. Now they show a calm, plain hint that tells you what to do, and reading a not-yet-trusted iPhone no longer fails outright.
 - **Fixed a rare history glitch.** Opening the History page at the exact moment a phone was being read could occasionally fail to refresh; the list now always loads.
 - **No more duplicate copies in the tray.** Launching iActivator again while it was minimized to the tray (a shortcut, autostart, or a double click) used to start another copy and add another tray icon. Now the running window simply comes back to the front.

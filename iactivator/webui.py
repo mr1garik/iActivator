@@ -1074,6 +1074,10 @@ def main():
     if not single.acquire(_raise_existing):
         return  # another iActivator is already running; it was brought to the front
 
+    # Load the heavy device library in the background so it overlaps starting the window
+    # and the WebView2 runtime, instead of delaying the window's appearance.
+    threading.Thread(target=core._ensure_backend, daemon=True).start()
+
     port = _free_port()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
