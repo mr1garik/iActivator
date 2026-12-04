@@ -1098,7 +1098,7 @@ def main():
                 sys=f"{platform.system()} {platform.release()}", py=platform.python_version()),
               level="debug")
     if PROCESS_START is not None:  # how long loading the program's modules took (device library etc.)
-        STATE.log(t("Старт: загрузка модулей заняла {s} с", s=f"{time.monotonic() - PROCESS_START:.1f}"), level="debug")
+        STATE.log(t("Старт: загрузка модулей заняла {sec} с", sec=f"{time.monotonic() - PROCESS_START:.1f}"), level="debug")
 
     if webview is not None:
         global WINDOW
@@ -1107,7 +1107,7 @@ def main():
         _win_t = time.monotonic()
         WINDOW = webview.create_window(f"iActivator {__version__}", url, width=w, height=h,
                                        x=x, y=y, min_size=min_size)
-        STATE.log(t("Старт: окно создано за {s} с", s=f"{time.monotonic() - _win_t:.1f}"), level="debug")
+        STATE.log(t("Старт: окно создано за {sec} с", sec=f"{time.monotonic() - _win_t:.1f}"), level="debug")
         # Remember where the user left the window; write once on close, not on every drag.
         geom: dict = {}
         WINDOW.events.resized += lambda width, height: geom.update(w=width, h=height)
