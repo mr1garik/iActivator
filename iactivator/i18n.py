@@ -226,6 +226,8 @@ EN: dict[str, str] = {
     "Сеть «{ssid}» удалена": "Network “{ssid}” removed",
     "Автозапуск с Windows: {state}": "Launch with Windows: {state}",
     "Экономный режим: {state}": "Economy mode: {state}",
+    "Не удалось открыть встроенное окно (нужен компонент Edge WebView2) — открываю в браузере.":
+        "Could not open the built-in window (the Edge WebView2 component is needed) — opening in the browser.",
     "включён": "on", "выключен": "off",
     "Тема оформления: {theme}": "Theme: {theme}",
     "❌ Импорт настроек: {e}": "❌ Settings import: {e}",
@@ -669,6 +671,8 @@ UK: dict[str, str] = {
     "Сеть «{ssid}» удалена": "Мережу «{ssid}» видалено",
     "Автозапуск с Windows: {state}": "Автозапуск із Windows: {state}",
     "Экономный режим: {state}": "Економний режим: {state}",
+    "Не удалось открыть встроенное окно (нужен компонент Edge WebView2) — открываю в браузере.":
+        "Не вдалося відкрити вбудоване вікно (потрібен компонент Edge WebView2) — відкриваю в браузері.",
     "включён": "увімкнено", "выключен": "вимкнено",
     "Тема оформления: {theme}": "Тема оформлення: {theme}",
     "❌ Импорт настроек: {e}": "❌ Імпорт налаштувань: {e}",

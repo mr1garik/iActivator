@@ -1112,9 +1112,29 @@ def main():
     if PROCESS_START is not None:  # how long loading the program's modules took (device library etc.)
         STATE.log(t("Старт: загрузка модулей заняла {sec} с", sec=f"{time.monotonic() - PROCESS_START:.1f}"), level="debug")
 
-    if webview is not None:
-        global WINDOW
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    # Serve the page on a background thread so the main thread can run the native GUI loop
+    # (or, in the browser fallback, simply keep the process alive).
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def _run_in_browser(note: str = "") -> None:
+        """Last resort: show the page in the default browser. Used when pywebview is absent and —
+        important on old Windows — when the Edge WebView2 Runtime is missing or too old, so the
+        app stays usable instead of crashing with a traceback."""
+        if note:
+            STATE.log(note, level="warn")
+        print(f"iActivator открыт в браузере: {url}")
+        print("Не закрывайте это окно, пока работаете с программой. Выход: Ctrl+C.")
+        threading.Timer(0.5, lambda: open_url(url)).start()
+        try:
+            threading.Event().wait()  # block forever; the daemon server above keeps serving
+        except KeyboardInterrupt:
+            pass
+
+    if webview is None:
+        return _run_in_browser()
+
+    global WINDOW
+    try:
         w, h, x, y, min_size = _window_geometry(webview)
         _win_t = time.monotonic()
         WINDOW = webview.create_window(f"iActivator {__version__}", url, width=w, height=h,
@@ -1136,13 +1156,10 @@ def main():
             webview.start()
         else:
             webview.start(menu=tray.mac_menu(WINDOW))  # macOS menu bar
-        return
-
-    # Fallback without pywebview: open the page in the default browser.
-    print(f"iActivator открыт в браузере: {url}")
-    print("Не закрывайте это окно, пока работаете с программой. Выход: Ctrl+C.")
-    threading.Timer(0.5, lambda: open_url(url)).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+    except Exception as e:
+        # Creating or starting the native window failed. On Windows this is almost always a
+        # missing or too-old Edge WebView2 Runtime (seen on older Windows 10 installs). Don't
+        # crash — open the page in the default browser so the tech can keep working.
+        applog.exception(e)
+        WINDOW = None
+        _run_in_browser(t("Не удалось открыть встроенное окно (нужен компонент Edge WebView2) — открываю в браузере."))
