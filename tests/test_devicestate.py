@@ -39,13 +39,63 @@ class DeviceStateHint(unittest.TestCase):
     def test_explicit_not_paired(self):
         self.assertIsNotNone(core.device_state_hint(Exception("Device is not paired.")))
 
+    def test_transient_usbmux_rejection_is_recognised(self):
+        e = Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("не готов", hint.lower())
+        self.assertTrue(core._is_transient_usbmux(str(e)))
+
     def test_real_error_gets_no_hint(self):
         self.assertIsNone(core.device_state_hint(Exception("totally unexpected failure")))
+        self.assertFalse(core._is_transient_usbmux("totally unexpected failure"))
 
     def test_hint_is_translated(self):
         i18n.set_lang("en")
         hint = core.device_state_hint(Exception("Device is not paired."))
         self.assertIn("Trust This Computer", hint)
+
+
+class ConnectRetry(unittest.TestCase):
+    """take() retries the transient usbmux rejection and eventually connects."""
+
+    def _run(self, coro):
+        import asyncio
+        return asyncio.new_event_loop().run_until_complete(coro)
+
+    async def _nosleep(self, *_a, **_k):
+        return None
+
+    def test_retries_transient_then_succeeds(self):
+        from unittest.mock import patch
+        calls = {"n": 0}
+
+        async def flaky(**kw):
+            calls["n"] += 1
+            if calls["n"] < 3:  # fail twice, succeed on the third
+                raise Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
+            return "LOCKDOWN"
+
+        conns = core._Connections()
+        with patch.object(core, "_ensure_backend", lambda: None), \
+             patch.object(core, "create_using_usbmux", flaky, create=True), \
+             patch("asyncio.sleep", self._nosleep):
+            result = self._run(conns.take("SER"))
+        self.assertEqual(result, "LOCKDOWN")
+        self.assertEqual(calls["n"], 3)
+
+    def test_gives_up_and_raises_after_retries(self):
+        from unittest.mock import patch
+
+        async def always_fail(**kw):
+            raise Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
+
+        conns = core._Connections()
+        with patch.object(core, "_ensure_backend", lambda: None), \
+             patch.object(core, "create_using_usbmux", always_fail, create=True), \
+             patch("asyncio.sleep", self._nosleep):
+            with self.assertRaises(Exception):
+                self._run(conns.take("SER"))
 
 
 if __name__ == "__main__":

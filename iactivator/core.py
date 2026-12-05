@@ -205,7 +205,18 @@ def device_state_hint(e: BaseException) -> Optional[str]:
             or ("pairing" in text and ("denied" in text or "dialog" in text))):
         return t("iPhone не сопряжён с этим компьютером. Разблокируйте экран и при запросе "
                  "нажмите «Доверять этому компьютеру», затем подключите снова.")
+    if _is_transient_usbmux(text):
+        return t("iPhone только что подключён и ещё не готов. Подождите пару секунд или "
+                 "переподключите кабель.")
     return None
+
+
+def _is_transient_usbmux(text: str) -> bool:
+    """usbmuxd refuses a brand-new connection for a moment right after the iPhone is plugged
+    in ("rejected the Connect request … 'Number': 3"). It clears on its own within a second or
+    two, so it is retried, and if it still fails it gets a calm hint instead of a traceback."""
+    text = text.lower()
+    return "usbmuxd rejected the connect request" in text or "connectionfailed" in text
 
 
 async def _close_quietly(lockdown) -> None:
@@ -242,7 +253,19 @@ class _Connections:
                 except Exception:
                     pass  # unplugged, locked or replugged: open a new one below
             await _close_quietly(lockdown)
-        return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+        # usbmuxd can reject the very first connection for a moment after the iPhone is plugged
+        # in; it clears quickly, so retry a few times before giving up.
+        last: Optional[BaseException] = None
+        for attempt in range(4):
+            try:
+                return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+            except Exception as e:
+                last = e
+                if attempt < 3 and _is_transient_usbmux(str(e)):
+                    await asyncio.sleep(0.4 * (attempt + 1))
+                    continue
+                raise
+        raise last  # pragma: no cover - loop either returns or raises above
 
     async def give(self, serial: str, lockdown) -> None:
         old = self._idle.pop(serial, None)
