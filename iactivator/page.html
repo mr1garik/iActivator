@@ -258,6 +258,39 @@
   #appleLoginForm .fld span { font-size:12px; color:var(--muted); }
   #appleLoginForm input { width:100%; }
 
+  /* ===== Activation-Lock dialog: two ways to clear iCloud ===== */
+  .al-choices { display:flex; flex-direction:column; gap:8px; }
+  .al-choice { display:flex; gap:11px; align-items:flex-start; text-align:left; width:100%;
+    background:var(--field); border:1px solid var(--line); border-radius:12px; padding:11px 12px;
+    cursor:pointer; color:var(--text); font:inherit; transition:border-color .12s, background .12s; }
+  .al-choice:hover { border-color:var(--accent); }
+  .al-choice .al-ic { width:30px; height:30px; flex:none; border-radius:8px; display:grid; place-items:center;
+    background:var(--accent-soft); color:var(--accent-ink); }
+  .al-choice .al-ic svg { width:17px; height:17px; }
+  .al-choice b { display:block; font-size:13.5px; margin-bottom:1px; }
+  .al-choice small { display:block; color:var(--muted); font-size:11.5px; line-height:1.45; }
+  .al-steps { display:grid; grid-template-columns:22px 1fr; gap:8px 10px; margin:2px 0 6px; }
+  .al-steps .n { width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--on-accent);
+    display:grid; place-items:center; font-size:12px; font-weight:700; font-family:var(--mono); }
+  .al-steps .tx { font-size:13px; align-self:center; }
+  .al-steps .kbd { font-family:var(--mono); background:var(--field); border:1px solid var(--line);
+    border-radius:6px; padding:1px 6px; font-size:12px; }
+  .al-phonewrap { display:flex; gap:14px; align-items:center; margin:10px 0 2px; flex-wrap:wrap; }
+  .al-phone { width:120px; flex:none; aspect-ratio:120/246; border-radius:20px; border:2px solid var(--line);
+    background:linear-gradient(170deg,#2b2622,#423a33); position:relative; overflow:hidden; color:#fff; }
+  .al-phone .pn { position:absolute; top:7px; left:50%; transform:translateX(-50%); width:40px; height:6px;
+    background:#0006; border-radius:4px; }
+  .al-phone .pl { position:absolute; top:28px; left:0; right:0; text-align:center; }
+  .al-phone .pl .ring { width:28px; height:28px; margin:0 auto 6px; border-radius:50%; border:2px solid #fff9;
+    display:grid; place-items:center; font-size:13px; }
+  .al-phone .pl .tt { font-size:8.5px; font-weight:600; opacity:.95; }
+  .al-phone .pl .mg { font-size:7px; opacity:.8; padding:0 11px; margin-top:3px; line-height:1.4; }
+  .al-phone .lk { position:absolute; left:0; right:0; bottom:22px; text-align:center; }
+  .al-phone .lk b { display:inline-block; font-size:8px; font-weight:600; color:#ffd9c9;
+    border-bottom:1px dashed #ffd9c9; padding-bottom:1px; animation:alpulse 1.8s ease-in-out infinite; }
+  @keyframes alpulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+  .al-phonecap { flex:1; min-width:150px; font-size:11.5px; color:var(--muted); line-height:1.5; }
+
   /* ===== motion & visual polish — every animation honours the OS "reduce motion" setting ===== */
   :root { --ease-out: cubic-bezier(.22,.61,.36,1); }
   @property --p { syntax:'<number>'; inherits:false; initial-value:0; }
@@ -819,18 +852,57 @@
 
 <div class="modal" id="appleLogin">
   <div class="box" style="max-width:460px">
-    <h3 id="appleLoginTitle">Вход владельца Apple ID</h3>
-    <p class="sub" id="appleLoginDesc">Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.</p>
-    <div class="wifihint" style="margin:0 0 14px;align-items:flex-start">
-      <svg><use href="#i-alert"/></svg>
-      <span>Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.</span>
+    <h3 id="appleLoginTitle">Блокировка активации</h3>
+    <p class="sub" id="appleLoginDesc">iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.</p>
+
+    <div id="appleLoginChoices" class="al-choices">
+      <button type="button" class="al-choice" id="alPickApple">
+        <span class="al-ic"><svg><use href="#i-bolt"/></svg></span>
+        <span><b>Войти по Apple ID владельца — здесь</b>
+          <small>Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.</small></span>
+      </button>
+      <button type="button" class="al-choice" id="alPickPass">
+        <span class="al-ic"><svg><use href="#i-phone"/></svg></span>
+        <span><b>Снять по код-паролю — на экране iPhone</b>
+          <small>Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.</small></span>
+      </button>
     </div>
-    <p class="sub" style="margin:-6px 0 12px">Либо на самом iPhone нажмите «Разблокировать с помощью код-пароля?» и введите старый код-пароль устройства (iOS 15.2 и новее) — тогда Apple ID здесь не нужен.</p>
-    <form id="appleLoginForm" autocomplete="off"></form>
-    <div id="appleLoginErr" class="empty" style="color:var(--danger);margin-top:8px;display:none"></div>
+
+    <div id="appleLoginApple" style="display:none">
+      <div class="wifihint" style="margin:0 0 14px;align-items:flex-start">
+        <svg><use href="#i-alert"/></svg>
+        <span>Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.</span>
+      </div>
+      <form id="appleLoginForm" autocomplete="off"></form>
+      <div id="appleLoginErr" class="empty" style="color:var(--danger);margin-top:8px;display:none"></div>
+    </div>
+
+    <div id="appleLoginPass" style="display:none">
+      <div class="al-steps">
+        <div class="n">1</div><div class="tx">На экране блокировки активации самого iPhone нажмите ссылку внизу.</div>
+        <div class="n">2</div><div class="tx">Выберите «Разблокировать с помощью код-пароля?»</div>
+        <div class="n">3</div><div class="tx">Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.</div>
+      </div>
+      <div class="al-phonewrap">
+        <div class="al-phone" aria-hidden="true">
+          <div class="pn"></div>
+          <div class="pl"><div class="ring">🔒</div><div class="tt">Блокировка активации</div>
+            <div class="mg">Этот iPhone привязан к Apple ID владельца.</div></div>
+          <div class="lk"><b>Разблокировать с помощью код-пароля?</b></div>
+        </div>
+        <div class="al-phonecap">Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.</div>
+      </div>
+      <div class="wifihint" style="margin:10px 0 0;align-items:flex-start">
+        <svg><use href="#i-alert"/></svg>
+        <span>Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.</span>
+      </div>
+    </div>
+
     <div class="foot">
+      <button type="button" id="appleLoginBack" style="display:none">Назад</button>
       <button type="button" id="appleLoginCancel">Отмена</button>
-      <button type="button" class="primary" id="appleLoginSubmit"><svg><use href="#i-play"/></svg>Продолжить</button>
+      <button type="button" class="primary" id="appleLoginSubmit" style="display:none"><svg><use href="#i-play"/></svg>Продолжить</button>
+      <button type="button" class="primary" id="appleLoginDone" style="display:none"><svg><use href="#i-check"/></svg>Я снял на устройстве</button>
     </div>
   </div>
 </div>
@@ -975,6 +1047,23 @@ const T_EN = {
   "Поправьте строки перед печатью. Изменения только для этой наклейки — шаблон в Настройках не меняется.": "Adjust the lines before printing. The changes are for this sticker only — the template in Settings stays as it is.",
   "+ Строка": "+ Line", "Как в шаблоне": "As in the template", "Сделать PDF": "Make PDF", "Жирный": "Bold", "Убрать строку": "Remove line",
   "Вход владельца Apple ID": "Owner Apple ID sign-in",
+  "Блокировка активации": "Activation Lock",
+  "iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.": "This iPhone is tied to iCloud. There are two ways to clear it — choose the one that fits. This is not a bypass: Apple checks the details.",
+  "Войти по Apple ID владельца — здесь": "Sign in with the owner's Apple ID — here",
+  "Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.": "Enter the Apple ID and password right in the program. You need access to the two-factor code.",
+  "Снять по код-паролю — на экране iPhone": "Clear with the passcode — on the iPhone's screen",
+  "Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.": "If you know this phone's previous passcode (iOS 15.2 or newer). Entered on the device itself.",
+  "На экране блокировки активации самого iPhone нажмите ссылку внизу.": "On the Activation Lock screen of the iPhone itself, tap the link at the bottom.",
+  "Выберите «Разблокировать с помощью код-пароля?»": "Choose \"Unlock with Passcode?\"",
+  "Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.": "Enter this device's previous passcode — no Apple ID is needed here.",
+  "Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.": "The \"Unlock with Passcode?\" link appears at the bottom of the activation screen on an iPhone with iOS 15.2 or newer.",
+  "Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.": "You need this iPhone's previous passcode (the one the owner set before the erase). A random code won't work — it is proof that you are the legitimate user.",
+  "Снять по код-паролю на устройстве": "Clear with the passcode on the device",
+  "Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.": "You need this iPhone's previous passcode. Entered on the phone itself.",
+  "Этот iPhone привязан к Apple ID владельца.": "This iPhone is tied to the owner's Apple ID.",
+  "Разблокировать с помощью код-пароля?": "Unlock with Passcode?",
+  "Я снял на устройстве": "I cleared it on the device",
+  "Назад": "Back",
   "Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.": "Clear Activation Lock by signing in as the owner. This is not a bypass: Apple checks the details.",
   "Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.": "Enter only your own Apple ID, or the owner's with their permission. The details go only to Apple and are not saved anywhere.",
   "Продолжить": "Continue", "Войти в Apple ID владельца": "Sign in with the owner's Apple ID",
@@ -1263,6 +1352,23 @@ const T_UK = {
   "Поправьте строки перед печатью. Изменения только для этой наклейки — шаблон в Настройках не меняется.": "Виправте рядки перед друком. Зміни лише для цієї наліпки — шаблон у Налаштуваннях не змінюється.",
   "+ Строка": "+ Рядок", "Как в шаблоне": "Як у шаблоні", "Сделать PDF": "Зробити PDF", "Жирный": "Жирний", "Убрать строку": "Прибрати рядок",
   "Вход владельца Apple ID": "Вхід власника Apple ID",
+  "Блокировка активации": "Блокування активації",
+  "iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.": "iPhone прив'язаний до iCloud. Зняти можна двома способами — виберіть, що підходить. Це не обхід: Apple перевіряє дані.",
+  "Войти по Apple ID владельца — здесь": "Увійти за Apple ID власника — тут",
+  "Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.": "Введіть Apple ID і пароль прямо в програмі. Потрібен доступ до коду двофакторного захисту.",
+  "Снять по код-паролю — на экране iPhone": "Зняти за код-паролем — на екрані iPhone",
+  "Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.": "Якщо знаєте попередній код-пароль цього телефона (iOS 15.2 і новіша). Вводиться на самому пристрої.",
+  "На экране блокировки активации самого iPhone нажмите ссылку внизу.": "На екрані блокування активації самого iPhone натисніть посилання внизу.",
+  "Выберите «Разблокировать с помощью код-пароля?»": "Виберіть «Розблокувати за допомогою коду-пароля?»",
+  "Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.": "Введіть попередній код-пароль цього пристрою — Apple ID тут не потрібен.",
+  "Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.": "Посилання «Розблокувати за допомогою коду-пароля?» з'являється внизу екрана активації на iPhone з iOS 15.2 і новіше.",
+  "Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.": "Потрібен попередній код-пароль цього iPhone (той, що власник встановив до скидання). Випадковий код не підійде — це доказ, що ви законний користувач.",
+  "Снять по код-паролю на устройстве": "Зняти за код-паролем на пристрої",
+  "Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.": "Потрібен попередній код-пароль цього iPhone. Вводиться на самому телефоні.",
+  "Этот iPhone привязан к Apple ID владельца.": "Цей iPhone прив'язаний до Apple ID власника.",
+  "Разблокировать с помощью код-пароля?": "Розблокувати за допомогою коду-пароля?",
+  "Я снял на устройстве": "Я зняв на пристрої",
+  "Назад": "Назад",
   "Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.": "Зніміть блокування активації входом власника. Це не обхід: Apple перевіряє дані.",
   "Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.": "Вводьте лише свій Apple ID або Apple ID власника з його дозволу. Дані йдуть лише в Apple і ніде не зберігаються.",
   "Продолжить": "Продовжити", "Войти в Apple ID владельца": "Увійти в Apple ID власника",
@@ -1617,6 +1723,23 @@ const T_PL = {
   "Поправьте строки перед печатью. Изменения только для этой наклейки — шаблон в Настройках не меняется.": "Popraw wiersze przed drukiem. Zmiany dotyczą tylko tej naklejki — szablon w Ustawieniach pozostaje bez zmian.",
   "+ Строка": "+ Wiersz",
   "Вход владельца Apple ID": "Logowanie właściciela Apple ID",
+  "Блокировка активации": "Blokada aktywacji",
+  "iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.": "Ten iPhone jest powiązany z iCloud. Są dwa sposoby, aby to usunąć — wybierz odpowiedni. To nie obejście: Apple sprawdza dane.",
+  "Войти по Apple ID владельца — здесь": "Zaloguj się Apple ID właściciela — tutaj",
+  "Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.": "Wpisz Apple ID i hasło bezpośrednio w programie. Potrzebny jest dostęp do kodu uwierzytelniania dwuskładnikowego.",
+  "Снять по код-паролю — на экране iPhone": "Usuń za pomocą kodu — na ekranie iPhone'a",
+  "Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.": "Jeśli znasz poprzedni kod tego telefonu (iOS 15.2 lub nowszy). Wpisywany na samym urządzeniu.",
+  "На экране блокировки активации самого iPhone нажмите ссылку внизу.": "Na ekranie blokady aktywacji samego iPhone'a dotknij łącza na dole.",
+  "Выберите «Разблокировать с помощью код-пароля?»": "Wybierz „Odblokuj za pomocą kodu?”",
+  "Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.": "Wpisz poprzedni kod tego urządzenia — Apple ID nie jest tu potrzebny.",
+  "Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.": "Łącze „Odblokuj za pomocą kodu?” pojawia się na dole ekranu aktywacji na iPhonie z iOS 15.2 lub nowszym.",
+  "Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.": "Potrzebny jest poprzedni kod tego iPhone'a (ten, który właściciel ustawił przed wymazaniem). Przypadkowy kod nie zadziała — to dowód, że jesteś prawowitym użytkownikiem.",
+  "Снять по код-паролю на устройстве": "Usuń za pomocą kodu na urządzeniu",
+  "Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.": "Potrzebny jest poprzedni kod tego iPhone'a. Wpisywany na samym telefonie.",
+  "Этот iPhone привязан к Apple ID владельца.": "Ten iPhone jest powiązany z Apple ID właściciela.",
+  "Разблокировать с помощью код-пароля?": "Odblokować za pomocą kodu?",
+  "Я снял на устройстве": "Usunąłem na urządzeniu",
+  "Назад": "Wstecz",
   "Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.": "Zdejmij blokadę aktywacji logowaniem właściciela. To nie obejście: Apple sprawdza dane.",
   "Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.": "Wpisuj tylko swój Apple ID lub Apple ID właściciela za jego zgodą. Dane trafiają wyłącznie do Apple i nigdzie nie są zapisywane.",
   "Соединяюсь с Apple…": "Łączę z Apple…",
@@ -1987,6 +2110,23 @@ const T_ES = {
   "Поправьте строки перед печатью. Изменения только для этой наклейки — шаблон в Настройках не меняется.": "Ajusta las líneas antes de imprimir. Los cambios son solo para esta etiqueta — la plantilla de Ajustes no cambia.",
   "+ Строка": "+ Línea",
   "Вход владельца Apple ID": "Inicio de sesión del propietario con Apple ID",
+  "Блокировка активации": "Bloqueo de activación",
+  "iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.": "Este iPhone está vinculado a iCloud. Hay dos formas de quitarlo: elige la que corresponda. Esto no es un bypass: Apple verifica los datos.",
+  "Войти по Apple ID владельца — здесь": "Inicia sesión con el Apple ID del propietario — aquí",
+  "Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.": "Introduce el Apple ID y la contraseña directamente en el programa. Necesitas acceso al código de doble factor.",
+  "Снять по код-паролю — на экране iPhone": "Quitar con el código — en la pantalla del iPhone",
+  "Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.": "Si conoces el código anterior de este teléfono (iOS 15.2 o posterior). Se introduce en el propio dispositivo.",
+  "На экране блокировки активации самого iPhone нажмите ссылку внизу.": "En la pantalla de Bloqueo de activación del propio iPhone, toca el enlace de abajo.",
+  "Выберите «Разблокировать с помощью код-пароля?»": "Elige «¿Desbloquear con código?»",
+  "Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.": "Introduce el código anterior de este dispositivo — aquí no hace falta Apple ID.",
+  "Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.": "El enlace «¿Desbloquear con código?» aparece en la parte inferior de la pantalla de activación en un iPhone con iOS 15.2 o posterior.",
+  "Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.": "Necesitas el código anterior de este iPhone (el que el propietario puso antes del borrado). Un código al azar no servirá: es la prueba de que eres el usuario legítimo.",
+  "Снять по код-паролю на устройстве": "Quitar con el código en el dispositivo",
+  "Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.": "Necesitas el código anterior de este iPhone. Se introduce en el propio teléfono.",
+  "Этот iPhone привязан к Apple ID владельца.": "Este iPhone está vinculado al Apple ID del propietario.",
+  "Разблокировать с помощью код-пароля?": "¿Desbloquear con código?",
+  "Я снял на устройстве": "Lo quité en el dispositivo",
+  "Назад": "Atrás",
   "Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.": "Quita el Bloqueo de activación con el inicio de sesión del propietario. No es un bypass: Apple verifica los datos.",
   "Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.": "Introduce solo tu Apple ID o el del propietario con su permiso. Los datos van únicamente a Apple y no se guardan en ningún sitio.",
   "Соединяюсь с Apple…": "Conectando con Apple…",
@@ -2357,6 +2497,23 @@ const T_DE = {
   "Поправьте строки перед печатью. Изменения только для этой наклейки — шаблон в Настройках не меняется.": "Passe die Zeilen vor dem Druck an. Die Änderungen gelten nur für dieses Etikett — die Vorlage in den Einstellungen bleibt unverändert.",
   "+ Строка": "+ Zeile",
   "Вход владельца Apple ID": "Apple-ID-Anmeldung des Eigentümers",
+  "Блокировка активации": "Aktivierungssperre",
+  "iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.": "Dieses iPhone ist mit iCloud verknüpft. Es gibt zwei Wege, sie zu entfernen — wähle den passenden. Das ist keine Umgehung: Apple prüft die Daten.",
+  "Войти по Apple ID владельца — здесь": "Mit der Apple-ID des Eigentümers anmelden — hier",
+  "Введите Apple ID и пароль прямо в программе. Нужен доступ к коду двухфакторной защиты.": "Apple-ID und Passwort direkt im Programm eingeben. Du brauchst Zugriff auf den Zwei-Faktor-Code.",
+  "Снять по код-паролю — на экране iPhone": "Mit dem Code entfernen — auf dem iPhone-Bildschirm",
+  "Если знаете прежний код-пароль этого телефона (iOS 15.2 и новее). Вводится на самом устройстве.": "Wenn du den früheren Code dieses Telefons kennst (iOS 15.2 oder neuer). Wird am Gerät selbst eingegeben.",
+  "На экране блокировки активации самого iPhone нажмите ссылку внизу.": "Tippe auf dem Aktivierungssperre-Bildschirm des iPhones selbst auf den Link unten.",
+  "Выберите «Разблокировать с помощью код-пароля?»": "Wähle „Mit Code entsperren?“",
+  "Введите прежний код-пароль этого устройства — Apple ID здесь не нужен.": "Gib den früheren Code dieses Geräts ein — hier ist keine Apple-ID nötig.",
+  "Ссылка «Разблокировать с помощью код-пароля?» появляется внизу экрана активации на iPhone с iOS 15.2 и новее.": "Der Link „Mit Code entsperren?“ erscheint unten auf dem Aktivierungsbildschirm eines iPhones mit iOS 15.2 oder neuer.",
+  "Нужен прежний код-пароль этого iPhone (тот, что владелец ставил до сброса). Случайный код не подойдёт — это доказательство, что вы законный пользователь.": "Du brauchst den früheren Code dieses iPhones (den, den der Eigentümer vor dem Löschen gesetzt hat). Ein zufälliger Code funktioniert nicht — er ist der Nachweis, dass du der rechtmäßige Nutzer bist.",
+  "Снять по код-паролю на устройстве": "Mit dem Code am Gerät entfernen",
+  "Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.": "Du brauchst den früheren Code dieses iPhones. Wird am Telefon selbst eingegeben.",
+  "Этот iPhone привязан к Apple ID владельца.": "Dieses iPhone ist mit der Apple-ID des Eigentümers verknüpft.",
+  "Разблокировать с помощью код-пароля?": "Mit Code entsperren?",
+  "Я снял на устройстве": "Am Gerät entfernt",
+  "Назад": "Zurück",
   "Снимите блокировку активации входом владельца. Это не обход: Apple проверяет данные.": "Aktivierungssperre durch Anmeldung des Eigentümers aufheben. Kein Bypass: Apple prüft die Daten.",
   "Вводите только свой Apple ID или Apple ID владельца с его разрешения. Данные уходят только в Apple и нигде не сохраняются.": "Gib nur deine eigene Apple-ID ein oder die des Eigentümers mit dessen Erlaubnis. Die Daten gehen nur an Apple und werden nirgends gespeichert.",
   "Соединяюсь с Apple…": "Verbinde mit Apple…",
@@ -3017,10 +3174,35 @@ function renderAppleForm(form) {
   $("appleLoginErr").style.display = "none";
   const first = $("appleLoginForm").querySelector("input"); if (first) first.focus();
 }
-async function openAppleLogin() {
+// The dialog opens on a choice between two ways to clear Activation Lock: sign in with the
+// owner's Apple ID here, or clear it with the device passcode on the iPhone's own screen (the
+// passcode path is driven by the device's Setup Assistant, so it cannot be typed here).
+function showAppleStep(step) {
+  const choose = step === "choose", apple = step === "apple", pass = step === "pass";
+  $("appleLoginChoices").style.display = choose ? "" : "none";
+  $("appleLoginApple").style.display = apple ? "" : "none";
+  $("appleLoginPass").style.display = pass ? "" : "none";
+  $("appleLoginBack").style.display = choose ? "none" : "";
+  $("appleLoginSubmit").style.display = apple ? "" : "none";
+  $("appleLoginDone").style.display = pass ? "" : "none";
+  if (choose) {
+    $("appleLoginTitle").textContent = T("Блокировка активации");
+    $("appleLoginDesc").textContent = T("iPhone привязан к iCloud. Снять можно двумя способами — выберите, что подходит. Это не обход: Apple проверяет данные.");
+  } else if (pass) {
+    $("appleLoginTitle").textContent = T("Снять по код-паролю на устройстве");
+    $("appleLoginDesc").textContent = T("Нужен прежний код-пароль этого iPhone. Вводится на самом телефоне.");
+  }
+}
+function openAppleLogin() {
   const serial = $("device").value;
   if (!serial) return alert(T("Подключите iPhone кабелем."));
+  $("appleLoginErr").style.display = "none";
+  $("appleLoginForm").innerHTML = "";
+  showAppleStep("choose");
   $("appleLogin").classList.add("on");
+}
+async function startAppleFlow() {
+  const serial = $("device").value;
   $("appleLoginForm").innerHTML = `<div class="empty">${T("Соединяюсь с Apple…")}</div>`;
   $("appleLoginErr").style.display = "none";
   const res = await api("/api/activation/applelogin/start", { serial });
@@ -3047,6 +3229,10 @@ function closeAppleLogin() {
   api("/api/activation/applelogin/cancel", {});
 }
 document.addEventListener("click", e => { if (e.target.closest("#appleLoginOpen")) openAppleLogin(); });
+$("alPickApple").onclick = () => { showAppleStep("apple"); startAppleFlow(); };
+$("alPickPass").onclick = () => showAppleStep("pass");
+$("appleLoginBack").onclick = () => { api("/api/activation/applelogin/cancel", {}); showAppleStep("choose"); };
+$("appleLoginDone").onclick = () => { closeAppleLogin(); onDevice(false); };
 $("appleLoginSubmit").onclick = submitAppleLogin;
 $("appleLoginForm").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAppleLogin(); } });
 $("appleLoginCancel").onclick = closeAppleLogin;
