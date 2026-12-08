@@ -49,6 +49,10 @@
   nav a.on { background:var(--accent-soft); font-weight:600; }
   nav a.on, nav a.on svg { color:var(--accent-ink); }
   nav .count { margin-left:auto; font-size:11px; color:var(--muted); }
+  /* grouped-card navigation: Основное / Записи / Система */
+  nav .grp { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:5px; margin-bottom:10px; }
+  nav .grp:last-child { margin-bottom:0; }
+  nav .grp a { margin-bottom:0; }
   .conn { margin-top:auto; padding:10px; border-radius:10px; background:var(--card); display:flex; gap:8px; align-items:center; font-size:12px; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; }
   .dot.on { background:var(--good); box-shadow:0 0 0 3px #30d15833; }
@@ -409,6 +413,7 @@
     .grid, .results { grid-template-columns:1fr; }
     aside { width:62px; padding:14px 8px; } .brand div, nav a span, nav .count, .conn span { display:none; }
     .brand { padding:0 8px 16px; } nav a { justify-content:center; } .conn { justify-content:center; }
+    nav .grp { background:transparent; border:0; padding:0; margin-bottom:12px; }
     main { padding:16px; } .bar { padding:10px 16px; }
   }
 </style>
@@ -448,14 +453,20 @@
     <div><b>iActivator</b><small id="ver">версия —</small></div>
   </div>
   <nav>
-    <a data-page="activate" class="on"><svg><use href="#i-bolt"/></svg><span>Активация</span></a>
-    <a data-page="wifi"><svg><use href="#i-wifi"/></svg><span>Wi-Fi</span><span class="count" id="netCount"></span></a>
-    <a data-page="check"><svg><use href="#i-pulse"/></svg><span>Диагностика</span></a>
-    <a data-page="history"><svg><use href="#i-clock"/></svg><span>История</span><span class="count" id="histCount"></span></a>
-    <a data-page="log"><svg><use href="#i-list"/></svg><span>Журнал</span></a>
-    <a data-page="stats"><svg><use href="#i-chart"/></svg><span>Статистика</span></a>
-    <a data-page="settings"><svg><use href="#i-gear"/></svg><span>Настройки</span></a>
-    <a data-page="about"><svg><use href="#i-info"/></svg><span>О программе</span></a>
+    <div class="grp">
+      <a data-page="activate" class="on"><svg><use href="#i-bolt"/></svg><span>Активация</span></a>
+      <a data-page="wifi"><svg><use href="#i-wifi"/></svg><span>Wi-Fi</span><span class="count" id="netCount"></span></a>
+      <a data-page="check"><svg><use href="#i-pulse"/></svg><span>Диагностика</span></a>
+    </div>
+    <div class="grp">
+      <a data-page="history"><svg><use href="#i-clock"/></svg><span>История</span><span class="count" id="histCount"></span></a>
+      <a data-page="log"><svg><use href="#i-list"/></svg><span>Журнал</span></a>
+      <a data-page="stats"><svg><use href="#i-chart"/></svg><span>Статистика</span></a>
+    </div>
+    <div class="grp">
+      <a data-page="settings"><svg><use href="#i-gear"/></svg><span>Настройки</span></a>
+      <a data-page="about"><svg><use href="#i-info"/></svg><span>О программе</span></a>
+    </div>
   </nav>
   <div class="conn" title="Состояние подключения"><i class="dot" id="connDot"></i><span id="connText">Нет устройства</span></div>
 </aside>
