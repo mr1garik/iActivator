@@ -39,12 +39,12 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
-  # macOS runs on the Intel runner (macos-13): its x86_64 build runs on both Intel and
-  # Apple Silicon Macs (via Rosetta). It is best-effort — GitHub's macOS runners are often
-  # scarce, so the release below does NOT wait for it (see "needs" there). When this build
-  # is slow or unavailable the draft keeps its previous macOS archive until the next run.
+  # macOS runs on the Apple Silicon runner (macos-14): it builds a native arm64 app for
+  # M-series Macs (2020+). GitHub's Intel (macos-13) runners have become too scarce to rely
+  # on, so we no longer target x86_64. Still best-effort — the release below does NOT wait
+  # for it (see "needs" there); when it is slow the draft keeps its previous macOS archive.
   build-macos:
-    runs-on: macos-13
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
