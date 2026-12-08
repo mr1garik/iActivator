@@ -242,6 +242,33 @@
   .step.spinning svg { animation:r .9s linear infinite; }
   .step.pending, .step.skipped { color:var(--muted); }
 
+  /* guided 1-2-3 flow stepper */
+  .flow { display:flex; align-items:center; gap:6px; margin-bottom:16px; padding:14px 20px;
+          background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
+  .fstep { display:flex; align-items:center; gap:11px; flex:none; }
+  .fnum { width:30px; height:30px; border-radius:50%; flex:none; display:grid; place-items:center;
+          font-size:13px; font-weight:700; background:var(--field); color:var(--muted);
+          border:1.5px solid var(--line); transition:background .25s, color .25s, border-color .25s, box-shadow .25s; }
+  .fnum svg { width:16px; height:16px; display:none; }
+  .fl { display:flex; flex-direction:column; line-height:1.22; }
+  .fl b { font-size:13px; color:var(--muted); font-weight:600; transition:color .25s; }
+  .fl small { font-size:11px; color:var(--muted); opacity:.72; }
+  .fsep { flex:1; height:2px; min-width:16px; border-radius:2px; background:var(--line); transition:background .25s; }
+  .fstep.active .fnum { background:var(--accent); color:var(--on-accent,#fff); border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .fstep.active .fl b { color:var(--text); }
+  .fstep.done .fnum { background:var(--accent-soft); color:var(--accent-ink); border-color:transparent; }
+  .fstep.done .fnum span { display:none; } .fstep.done .fnum svg { display:block; }
+  .fstep.done .fl b { color:var(--text); }
+  .fstep.done + .fsep { background:var(--accent); }
+  @media (max-width:620px) { .flow { padding:12px 14px; gap:4px; } .fl small { display:none; } .fl b { font-size:12px; } .fstep { gap:8px; } }
+
+  /* connect hero (shown until an iPhone is plugged in) */
+  .chero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px; padding:24px 18px 20px; }
+  .chero-art { width:84px; height:84px; margin-bottom:8px; color:var(--accent); }
+  .chero-art svg { width:100%; height:100%; }
+  .chero b { font-size:16px; }
+  .chero p { color:var(--muted); font-size:13px; max-width:380px; margin:3px 0 0; line-height:1.45; }
+
   /* confirm-before-run preview */
   .modal { position:fixed; inset:0; background:#00000066; display:none; align-items:center; justify-content:center; padding:20px; z-index:50; }
   .modal.on { display:flex; }
@@ -348,6 +375,9 @@
     .step.ok svg { animation: popCheck .42s cubic-bezier(.2,.8,.3,1.5); }
     @keyframes popCheck { 0% { transform:scale(.3); opacity:.2; } 60% { transform:scale(1.18); } 100% { transform:scale(1); } }
 
+    .fstep.active .fnum { animation: fpulse 2.2s ease-in-out infinite; }
+    @keyframes fpulse { 0%,100% { box-shadow:0 0 0 4px var(--accent-soft); } 50% { box-shadow:0 0 0 8px transparent; } }
+
     .bar.busy::before { content:""; position:absolute; left:0; right:0; top:-1px; height:2px; border-radius:2px;
       background:linear-gradient(90deg, transparent, var(--accent), transparent); background-size:45% 100%; background-repeat:no-repeat;
       animation: barslide 1.4s linear infinite; }
@@ -435,12 +465,37 @@
   <!-- ======== Активация ======== -->
   <section class="page on" id="p-activate">
     <div id="updateBanner" class="updbar" style="display:none"></div>
+
+    <div class="flow" id="flow">
+      <div class="fstep" data-s="1"><i class="fnum"><span>1</span><svg><use href="#i-check"/></svg></i>
+        <div class="fl"><b>Подключите iPhone</b><small>Кабелем к компьютеру</small></div></div>
+      <div class="fsep"></div>
+      <div class="fstep" data-s="2"><i class="fnum"><span>2</span><svg><use href="#i-check"/></svg></i>
+        <div class="fl"><b>Настройте</b><small>Язык, регион, режим</small></div></div>
+      <div class="fsep"></div>
+      <div class="fstep" data-s="3"><i class="fnum"><span>3</span><svg><use href="#i-check"/></svg></i>
+        <div class="fl"><b>Запустите</b><small>Активация и настройка</small></div></div>
+    </div>
+
     <div class="card">
       <div class="dev">
         <div class="phone"><svg><use href="#i-phone"/></svg></div>
         <select id="device"><option value="">Подключите iPhone кабелем…</option></select>
         <button class="icon" id="refresh" title="Обновить"><svg><use href="#i-refresh"/></svg></button>
         <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button>
+      </div>
+      <div id="connectHero" class="chero">
+        <div class="chero-art"><svg viewBox="0 0 120 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="64" y="14" width="42" height="74" rx="9"/>
+          <line x1="78" y1="22" x2="92" y2="22"/>
+          <rect x="72" y="30" width="26" height="40" rx="3" opacity=".35"/>
+          <path d="M83 40l4-6v8h4l-4 8v-6z" fill="currentColor" stroke="none"/>
+          <path d="M14 51h30" stroke-dasharray="2 7" opacity=".55"/>
+          <rect x="6" y="44" width="12" height="14" rx="3"/>
+          <path d="M44 44v14a6 6 0 0 0 6 6h8" opacity=".55"/>
+        </svg></div>
+        <b>Подключите iPhone кабелем</b>
+        <p>Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.</p>
       </div>
       <div id="info" class="info"></div>
       <div id="badges" class="badges"></div>
@@ -973,6 +1028,11 @@ const T_EN = {
   "Состояние подключения": "Connection status", "Нет устройства": "No device",
   // activation page
   "Подключите iPhone кабелем…": "Connect an iPhone with a cable…",
+  "Подключите iPhone": "Connect your iPhone", "Кабелем к компьютеру": "With a cable to the computer",
+  "Настройте": "Set it up", "Язык, регион, режим": "Language, region, mode",
+  "Запустите": "Run it", "Активация и настройка": "Activation and setup",
+  "Подключите iPhone кабелем": "Connect your iPhone with a cable",
+  "Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.": "Unlock the phone’s screen and tap “Trust”. The device will appear here on its own.",
   "Подключите iPhone кабелем.": "Connect an iPhone with a cable.",
   "Обновить": "Refresh",
   "Проверить iPhone и сохранить PDF-отчёт с датой и временем": "Check the iPhone and save a PDF report with date and time",
@@ -1281,6 +1341,11 @@ const T_UK = {
   "Журнал": "Журнал", "Настройки": "Налаштування", "О программе": "Про програму",
   "Состояние подключения": "Стан підключення", "Нет устройства": "Немає пристрою",
   "Подключите iPhone кабелем…": "Підключіть iPhone кабелем…",
+  "Подключите iPhone": "Під’єднайте iPhone", "Кабелем к компьютеру": "Кабелем до комп’ютера",
+  "Настройте": "Налаштуйте", "Язык, регион, режим": "Мова, регіон, режим",
+  "Запустите": "Запустіть", "Активация и настройка": "Активація та налаштування",
+  "Подключите iPhone кабелем": "Під’єднайте iPhone кабелем",
+  "Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.": "Розблокуйте екран телефона й натисніть «Довіряти». Пристрій з’явиться тут сам.",
   "Подключите iPhone кабелем.": "Підключіть iPhone кабелем.",
   "Обновить": "Оновити",
   "Проверить iPhone и сохранить PDF-отчёт с датой и временем": "Перевірити iPhone і зберегти PDF-звіт із датою та часом",
@@ -1591,6 +1656,11 @@ const T_PL = {
   "Состояние подключения": "Stan połączenia",
   "Подключите iPhone кабелем.": "Podłącz iPhone kablem.",
   "Подключите iPhone кабелем…": "Podłącz iPhone kablem…",
+  "Подключите iPhone": "Podłącz iPhone’a", "Кабелем к компьютеру": "Kablem do komputera",
+  "Настройте": "Skonfiguruj", "Язык, регион, режим": "Język, region, tryb",
+  "Запустите": "Uruchom", "Активация и настройка": "Aktywacja i konfiguracja",
+  "Подключите iPhone кабелем": "Podłącz iPhone’a kablem",
+  "Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.": "Odblokuj ekran telefonu i naciśnij „Zaufaj”. Urządzenie pojawi się tutaj samo.",
   "Готово": "Gotowe",
   "Запустить": "Uruchom",
   "Обновить": "Odśwież",
@@ -1978,6 +2048,11 @@ const T_ES = {
   "Состояние подключения": "Estado de conexión",
   "Подключите iPhone кабелем.": "Conecta el iPhone con un cable.",
   "Подключите iPhone кабелем…": "Conecta el iPhone con un cable…",
+  "Подключите iPhone": "Conecta tu iPhone", "Кабелем к компьютеру": "Con un cable al ordenador",
+  "Настройте": "Configura", "Язык, регион, режим": "Idioma, región, modo",
+  "Запустите": "Inicia", "Активация и настройка": "Activación y configuración",
+  "Подключите iPhone кабелем": "Conecta tu iPhone con un cable",
+  "Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.": "Desbloquea la pantalla del teléfono y toca «Confiar». El dispositivo aparecerá aquí solo.",
   "Готово": "Listo",
   "Запустить": "Iniciar",
   "Обновить": "Actualizar",
@@ -2365,6 +2440,11 @@ const T_DE = {
   "Состояние подключения": "Verbindungsstatus",
   "Подключите iPhone кабелем.": "iPhone per Kabel anschließen.",
   "Подключите iPhone кабелем…": "iPhone per Kabel anschließen…",
+  "Подключите iPhone": "iPhone anschließen", "Кабелем к компьютеру": "Mit einem Kabel an den Computer",
+  "Настройте": "Einrichten", "Язык, регион, режим": "Sprache, Region, Modus",
+  "Запустите": "Starten", "Активация и настройка": "Aktivierung und Einrichtung",
+  "Подключите iPhone кабелем": "iPhone mit einem Kabel anschließen",
+  "Разблокируйте экран телефона и нажмите «Доверять». Устройство появится здесь само.": "Entsperre den Bildschirm des Telefons und tippe auf „Vertrauen“. Das Gerät erscheint hier von selbst.",
   "Готово": "Fertig",
   "Запустить": "Starten",
   "Обновить": "Aktualisieren",
@@ -3031,6 +3111,21 @@ function celebrateSuccess() {
 function setConn(label) {
   $("connDot").classList.toggle("on", !!label);
   $("connText").textContent = label || T("Нет устройства");
+  setStage();
+}
+// Guided 1-2-3 flow on the Activation screen: step 1 until a phone is plugged in,
+// step 2 once it is connected and ready to configure, step 3 while a job is running.
+function setStage() {
+  const hasDev = !!$("device").value;
+  const busy = $("bar").classList.contains("busy");
+  const stage = busy ? 3 : hasDev ? 2 : 1;
+  document.querySelectorAll("#flow .fstep").forEach(el => {
+    const n = +el.dataset.s;
+    el.classList.toggle("active", n === stage);
+    el.classList.toggle("done", n < stage);
+  });
+  const hero = $("connectHero");
+  if (hero) hero.style.display = hasDev ? "none" : "";
 }
 // ---- Apple driver (Windows) ----
 const DRIVER_FIX = { install: "Установить Apple Devices", restart: "Перезапустить службу Apple",
@@ -3768,6 +3863,7 @@ async function pollLog() {
     renderQueue(res);
     for (const id of ["start", "wifiOnly", "erase"]) $(id).disabled = res.busy;
     $("bar").classList.toggle("busy", res.busy);
+    setStage();
     if (wasBusy && !res.busy) {  // job finished: refresh state, and celebrate a clean finish
       if (!(res.steps || []).some(s => s.status === "error")) celebrateSuccess();
       pollDevices(true); loadHistory();
