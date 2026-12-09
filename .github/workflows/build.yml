@@ -41,6 +41,28 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
+  # Best-effort macOS build on the Intel runner (macos-13). Apple Silicon runners are not
+  # available to this account; Intel ones are scarce and often never pick the job up, so the
+  # release below does NOT wait for it. This job lives only on the ci-macos-attempt branch.
+  build-macos:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt -c constraints.txt
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: Build
+        run: |
+          python build.py
+          cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iActivator-macOS
+          path: dist/iActivator-macos.zip
+
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   # The macOS archive is built locally and attached to the draft by hand; a draft already
@@ -69,3 +91,4 @@ jobs:
           files: |
             artifacts/**/iActivator-windows-setup.exe
             artifacts/**/iActivator-windows-portable.zip
+            artifacts/**/iActivator-macos.zip
