@@ -1,5 +1,7 @@
-# Builds iActivator for Windows and macOS on GitHub's machines.
+# Builds iActivator for Windows on GitHub's machines.
 # Run it from the repository's Actions tab ("Run workflow"); the results appear as artifacts.
+# macOS is built locally on a Mac (see build_mac.sh): GitHub's Apple Silicon runners are not
+# available to this account and the Intel runners never pick the job up, so no macOS job here.
 name: build
 on:
   workflow_dispatch:
@@ -39,35 +41,10 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
-  # macOS runs on the Intel runner (macos-13): its x86_64 build runs on both Intel and
-  # Apple Silicon Macs (via Rosetta). Apple Silicon runners (macos-14) are not available to
-  # this account ("configuration macos-14-arm64 is not supported"), so Intel is the only
-  # option. It is best-effort — GitHub's Intel runners are often scarce, so the release
-  # below does NOT wait for it (see "needs" there); then the draft keeps its previous archive.
-  build-macos:
-    runs-on: macos-13
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -r requirements.txt -c constraints.txt
-      - name: Tests
-        run: python -m unittest discover tests
-      - name: Build
-        run: |
-          python build.py
-          cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iActivator-macOS
-          path: dist/iActivator-macos.zip
-
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
-  # Depends only on the Windows build so a scarce macOS runner never blocks the release;
-  # the macOS archive is attached when its build has finished in time, otherwise the
-  # draft's existing macOS archive is kept (missing files do not fail the upload).
+  # The macOS archive is built locally and attached to the draft by hand; a draft already
+  # carrying one keeps it across re-runs (missing files do not fail the upload).
   release:
     needs: build-windows
     runs-on: ubuntu-latest
@@ -92,4 +69,3 @@ jobs:
           files: |
             artifacts/**/iActivator-windows-setup.exe
             artifacts/**/iActivator-windows-portable.zip
-            artifacts/**/iActivator-macos.zip
