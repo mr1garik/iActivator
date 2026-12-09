@@ -198,6 +198,11 @@ def device_state_hint(e: BaseException) -> Optional[str]:
     in restore mode, or not trusted yet. Returns None for a real error, which is
     then reported as usual."""
     text = str(e).lower()
+    if "configuration profile" in text and "prohibit" in text:
+        return t("Этим iPhone управляет организация — профиль конфигурации (MDM или контролируемый "
+                 "режим) запрещает сопряжение с новыми компьютерами, поэтому активировать и читать "
+                 "данные по USB нельзя. Снимите устройство с управления у его владельца или сотрите "
+                 "его вместе с профилем, затем подключите снова.")
     if "com.apple.mobile.restored" in text or "incorrect mode returned" in text:
         return t("iPhone в режиме восстановления или ещё загружается. Дождитесь, пока он "
                  "полностью загрузится (экран «Привет» или рабочий стол), и подключите снова.")

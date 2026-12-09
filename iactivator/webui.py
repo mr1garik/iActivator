@@ -239,9 +239,16 @@ class State:
                 self.log(f"❌ {e}", serial)
                 self.fail_running_steps(str(e))
             except Exception as e:
-                self.log(t("❌ Ошибка: ") + core.short_error(e), serial)
-                applog.exception(e, serial)
-                self.fail_running_steps(core.short_error(e))
+                hint = core.device_state_hint(e)
+                if hint is not None:
+                    # An expected device state (managed/supervised, booting, not trusted),
+                    # not a crash: a calm explanation instead of a scary traceback.
+                    self.log(f"⚠ {hint}", serial, "warn")
+                    self.fail_running_steps(hint)
+                else:
+                    self.log(t("❌ Ошибка: ") + core.short_error(e), serial)
+                    applog.exception(e, serial)
+                    self.fail_running_steps(core.short_error(e))
             finally:
                 with self.lock:
                     self.busy = False
@@ -266,7 +273,7 @@ async def _with_activator(serial, fn, action, detail=""):
         STATE.log(t("✅ {action}: готово за {secs} с", action=t(action), secs=f"{time.monotonic() - started:.0f}"), serial)
         notify.phone_done(STATE.short_label(serial), action, True)
     except Exception as e:
-        reason = str(e) if isinstance(e, core.UserFacingError) else core.short_error(e)
+        reason = str(e) if isinstance(e, core.UserFacingError) else (core.device_state_hint(e) or core.short_error(e))
         history.add_event(serial, action, "error", reason)
         notify.phone_done(STATE.short_label(serial), action, False, reason)
         raise

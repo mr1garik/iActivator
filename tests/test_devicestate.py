@@ -39,6 +39,15 @@ class DeviceStateHint(unittest.TestCase):
     def test_explicit_not_paired(self):
         self.assertIsNotNone(core.device_state_hint(Exception("Device is not paired.")))
 
+    def test_mdm_configuration_profile_is_recognised(self):
+        # Issue #4: a supervised / MDM-managed iPhone refuses pairing with a new host.
+        e = Exception("A configuration profile on the device prohibits this action.")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("организац", hint.lower())
+        i18n.set_lang("en")
+        self.assertIn("managed by an organization", core.device_state_hint(e))
+
     def test_transient_usbmux_rejection_is_recognised(self):
         e = Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
         hint = core.device_state_hint(e)
