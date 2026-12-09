@@ -224,11 +224,32 @@ def build_launcher(elevated_script: str) -> list[str]:
     return ["powershell", "-NoProfile", "-NonInteractive", "-Command", outer]
 
 
+def _interpret_result(lines: list[str], stderr: str = "") -> dict:
+    """Turn the elevated script's result file (and any launcher stderr) into a verdict.
+    Pure, so the parsing can be tested without Windows."""
+    last = next((ln for ln in reversed(lines) if ln.startswith("RESULT:")), "")
+    log = [ln for ln in lines if ln and not ln.startswith("RESULT:")]
+    if last == "RESULT: OK":
+        return {"ok": True, "log": log}
+    detail = last.replace("RESULT: ERROR", "").strip()
+    if not detail and not any(ln.startswith("RESULT:") for ln in lines):
+        # The elevated step returned but reported nothing — it was most likely blocked
+        # (antivirus or group policy) or closed before it could run. Guide the user to a
+        # next step instead of a dead-end "operation failed".
+        stderr = (stderr or "").strip()
+        if stderr:
+            log = log + [stderr]
+        return {"error": t("Не удалось запустить восстановление драйвера с правами администратора. "
+                           "Перезагрузите компьютер и повторите; если не поможет — установите «Apple "
+                           "Devices» из Microsoft Store вручную и переподключите iPhone."), "log": log}
+    return {"error": detail or t("Не удалось выполнить операцию."), "log": log}
+
+
 def _run_elevated(body: str, timeout: int = 300) -> dict:
     result_file = Path(tempfile.mkdtemp(prefix="iactivator-driver-")) / "result.txt"
     try:
         proc = subprocess.run(build_launcher(build_elevated_script(body, result_file)),
-                              timeout=timeout, creationflags=_NO_WINDOW)
+                              capture_output=True, text=True, timeout=timeout, creationflags=_NO_WINDOW)
     except subprocess.TimeoutExpired:
         return {"error": t("Windows не завершил операцию вовремя. Перезагрузите компьютер и повторите.")}
     if proc.returncode == 5:
@@ -237,11 +258,7 @@ def _run_elevated(body: str, timeout: int = 300) -> dict:
         lines = result_file.read_text(encoding="utf-8-sig").splitlines()
     except OSError:
         lines = []
-    last = next((ln for ln in reversed(lines) if ln.startswith("RESULT:")), "")
-    log = [ln for ln in lines if ln and not ln.startswith("RESULT:")]
-    if last == "RESULT: OK":
-        return {"ok": True, "log": log}
-    return {"error": last.replace("RESULT: ERROR", "").strip() or t("Не удалось выполнить операцию."), "log": log}
+    return _interpret_result(lines, proc.stderr or "")
 
 
 def open_store() -> dict:

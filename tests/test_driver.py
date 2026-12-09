@@ -77,6 +77,30 @@ class Diagnose(unittest.TestCase):
         self.assertIn("iTunes", r["message"])
 
 
+class InterpretResult(unittest.TestCase):
+    def test_success(self):
+        r = driver._interpret_result(["driver: C:\\x\\usbaapl64.inf", "RESULT: OK"])
+        self.assertTrue(r.get("ok"))
+        self.assertIn("driver: C:\\x\\usbaapl64.inf", r["log"])
+
+    def test_explicit_error_is_kept(self):
+        r = driver._interpret_result(["RESULT: ERROR usbaapl64.inf not found in the Apple package"])
+        self.assertNotIn("ok", r)
+        self.assertIn("usbaapl64.inf not found", r["error"])
+
+    def test_empty_result_is_actionable_not_a_dead_end(self):
+        # Issue #5/#6: the elevated step returned without writing anything.
+        r = driver._interpret_result([], stderr="Access is denied")
+        self.assertIn("error", r)
+        self.assertNotEqual(r["error"], "")
+        self.assertIn("Access is denied", r["log"])  # stderr is surfaced for diagnosis
+
+    def test_blank_error_falls_back(self):
+        r = driver._interpret_result(["some log line", "RESULT: ERROR"])
+        self.assertIn("error", r)
+        self.assertTrue(r["error"])
+
+
 class Scripts(unittest.TestCase):
     def test_elevated_script_reports_into_the_result_file(self):
         path = Path("C:/Users/Игорь O'Neil/AppData/Local/Temp/x/result.txt")  # Cyrillic and a quote
