@@ -256,6 +256,8 @@
   .card.foldable.folded > h2 { margin-bottom:0; }
   .card.foldable.folded > h2::after { transform:rotate(-45deg); }
   .card.foldable.folded > :not(h2) { display:none; }
+  /* "Запустить" button at the top of the window (Settings → Appearance). */
+  html.start-top .wrap .bar { order:-1; border-top:0; border-bottom:1px solid var(--line); }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -716,6 +718,8 @@
           <option value="es">Español</option>
           <option value="de">Deutsch</option>
         </select></div>
+      <label class="sw"><input type="checkbox" id="startTop"><span class="t">Кнопка «Запустить» сверху
+        <small>Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать</small></span></label>
       <label class="sw"><input type="checkbox" id="liteOn"><span class="t">Экономный режим
         <small>Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил</small></span></label>
       <label class="sw" id="gpuRow" style="display:none"><input type="checkbox" id="gpuAccel"><span class="t">Аппаратное ускорение графики
@@ -1193,6 +1197,8 @@ const T_EN = {
   "Для отправки (без номеров)": "For sharing (no numbers)",
   "Журнал пуст": "Journal is empty", "Нет записей по этому фильтру": "No entries match this filter",
   // settings
+  "Кнопка «Запустить» сверху": "“Start” button on top",
+  "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Moves the bar with the “Start” button to the top of the window, so you don't have to scroll to reach it",
   "Экономный режим": "Economy mode",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Turns off animations, shadows and smooth transitions — for weak or old PCs (such as a 2nd-gen Core i5), so the interface stays responsive",
   "Аппаратное ускорение графики": "Hardware graphics acceleration",
@@ -1511,6 +1517,8 @@ const T_UK = {
     "Те саме, але серійні номери та IMEI приховано — можна без побоювань надіслати для перевірки",
   "Для отправки (без номеров)": "Для надсилання (без номерів)",
   "Журнал пуст": "Журнал порожній", "Нет записей по этому фильтру": "Немає записів за цим фільтром",
+  "Кнопка «Запустить» сверху": "Кнопка «Запустити» зверху",
+  "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Переносить панель з кнопкою «Запустити» нагору вікна, щоб до неї не треба було прокручувати",
   "Экономный режим": "Економний режим",
   "Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил": "Вимикає анімації, тіні та плавні переходи — для слабких і старих ПК (наприклад, Core i5 2‑го покоління), щоб інтерфейс не гальмував",
   "Аппаратное ускорение графики": "Апаратне прискорення графіки",
@@ -3407,6 +3415,8 @@ async function loadSettings(applyLast) {
     applyLite(s.ui.lite === true);
   }
   $("gpuAccel").checked = s.ui.gpu_accel === true;
+  $("startTop").checked = s.ui.start_top === true;
+  applyStartTop(s.ui.start_top === true);
   $("notifyOn").checked = s.ui.notify !== false;
   LABELS = Object.assign({ enabled: false, size: "40x30", qr: "text", note: false, show: {}, field: "", footer: "" }, s.ui.labels || {});
   $("lblOn").checked = LABELS.enabled; $("lblSize").value = LABELS.size; $("lblQr").value = LABELS.qr;
@@ -4026,6 +4036,8 @@ function applyLite(on) {
   try { localStorage.setItem("lite", LITE ? "1" : "0"); } catch {}
 }
 $("liteOn").onchange = () => { applyLite($("liteOn").checked); api("/api/settings/ui", { lite: LITE }); };
+function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
+$("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
 $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAccel").checked }); $("gpuNote").style.display = ""; };
 $("exportBtn").onclick = async () => {
   $("exportBtn").disabled = true;
