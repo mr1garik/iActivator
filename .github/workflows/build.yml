@@ -30,7 +30,7 @@ jobs:
           # download fails the installer is still built without it (the .iss guards on FileExists).
           try { Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "installer\MicrosoftEdgeWebview2Setup.exe" -UseBasicParsing }
           catch { Write-Host "WebView2 bootstrapper download failed; building installer without it." }
-          $v = (Select-String -Path iactivator/__init__.py -Pattern '[0-9]+\.[0-9]+(\.[0-9]+)?').Matches[0].Value
+          $v = (Select-String -Path iactivator/__init__.py -Pattern '[0-9]+(\.[0-9]+){1,3}').Matches[0].Value
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\iActivator.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path dist\iActivator -DestinationPath dist\iActivator-windows-portable.zip
@@ -53,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: ver
-        run: echo "v=$(grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' iactivator/__init__.py | head -1)" >> "$GITHUB_OUTPUT"
+        run: echo "v=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7
         with:
           path: artifacts

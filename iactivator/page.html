@@ -248,6 +248,8 @@
   .updbar.star { background:color-mix(in srgb, #f5a623 13%, var(--card)); border-color:color-mix(in srgb, #f5a623 45%, var(--line)); }
   .updbar.star svg { color:#e0920a; }
   .updbar.star button.ghost { background:transparent; color:var(--muted); border-color:var(--line); }
+  .updrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #updResult .upd-install, #updResult .upd-get { background:var(--brand); color:#fff; border-color:transparent; }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -1238,6 +1240,10 @@ const T_EN = {
   "Неисправностей не найдено": "No faults found",
   "Записи журнала скопированы": "Journal entries copied",
   "Не удалось проверить (нет интернета?).": "Couldn't check (no internet?).",
+  "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub is temporarily rate-limiting requests (often because of a VPN). Try again later or without a VPN.",
+  "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Couldn't establish a secure connection. Check the date and time on your computer.",
+  "Нет связи с интернетом. Проверьте подключение.": "No internet connection. Check your network.",
+  "Не удалось проверить обновления. Попробуйте позже.": "Couldn't check for updates. Try again later.",
   "У вас последняя версия.": "You have the latest version.",
   "Читаю языки с устройства…": "Reading languages from the device…",
   "Введите имя сети.": "Enter a network name.",
@@ -1548,6 +1554,10 @@ const T_UK = {
   "Неисправностей не найдено": "Несправностей не знайдено",
   "Записи журнала скопированы": "Записи журналу скопійовано",
   "Не удалось проверить (нет интернета?).": "Не вдалося перевірити (немає інтернету?).",
+  "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub тимчасово обмежив запити (часто через VPN). Спробуйте пізніше або без VPN.",
+  "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Не вдалося встановити захищене з'єднання. Перевірте дату й час на комп'ютері.",
+  "Нет связи с интернетом. Проверьте подключение.": "Немає зв'язку з інтернетом. Перевірте підключення.",
+  "Не удалось проверить обновления. Попробуйте позже.": "Не вдалося перевірити оновлення. Спробуйте пізніше.",
   "У вас последняя версия.": "У вас остання версія.",
   "Читаю языки с устройства…": "Читаю мови з пристрою…",
   "Введите имя сети.": "Введіть ім'я мережі.",
@@ -2939,6 +2949,7 @@ function show(page) {
   if (page === "history") loadHistory();
   if (page === "stats") loadStats();
   if (page === "log") $("log").scrollTop = $("log").scrollHeight;
+  if (page === "about" && lastUpd) renderAboutUpdate(lastUpd);
 }
 
 
@@ -3471,29 +3482,68 @@ function rememberForm() {
   updateWifiHint();
 }
 
+let lastUpd = null;
+
+// The download / install button, used both in the top banner and on the About page, so the
+// user can act right where they checked instead of being sent to another tab.
+function updActionsHtml(u) {
+  return u.can_install
+    ? `<button class="upd-install">${T("Скачать и установить")}</button>`
+    : `<button class="upd-get">${T("Скачать")}</button>`;
+}
+function wireUpdActions(root) {
+  root.querySelectorAll(".upd-install").forEach(b => b.onclick = startUpdateInstall);
+  root.querySelectorAll(".upd-get").forEach(b => b.onclick = () => api("/api/update/open", {}));
+}
+// An honest reason for a failed check, not a blanket "no internet".
+function updErrorText(u) {
+  switch (u && u.error_kind) {
+    case "rate_limited": return T("GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.");
+    case "tls": return T("Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.");
+    case "offline": return T("Нет связи с интернетом. Проверьте подключение.");
+    default: return T("Не удалось проверить обновления. Попробуйте позже.");
+  }
+}
+
 async function checkUpdate(force) {
   try {
     const u = await api("/api/update" + (force ? "?force=1" : ""));
+    lastUpd = u;
+    const bar = $("updateBanner");
     if (u && u.available) {
-      $("updateBanner").style.display = "";
-      $("updateBanner").classList.toggle("urgent", !!u.urgent);
+      bar.style.display = "";
+      bar.classList.toggle("urgent", !!u.urgent);
       const head = u.urgent ? `⚠ ${T("Срочное обновление")} ${esc(u.latest)} — ${T("рекомендуем установить сейчас")}. ` : `${T("Доступна новая версия")} ${esc(u.latest)} (${T("у вас")} ${esc(u.current)}). `;
       let msg = head + T("История и настройки сохранятся.");
       if (u.notes) {
         const items = u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("");
         msg += `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>${items}</ul></details>`;
       }
-      const btn = u.can_install
-        ? `<button id="updInstall">${T("Скачать и установить")}</button>`
-        : `<button id="updGet">${T("Скачать")}</button>`;
-      $("updateBanner").innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${btn}`;
-      if (u.can_install) $("updInstall").onclick = startUpdateInstall;
-      else $("updGet").onclick = () => api("/api/update/open", {});
+      bar.innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${updActionsHtml(u)}`;
+      wireUpdActions(bar);
     } else {
-      $("updateBanner").style.display = "none";
+      bar.style.display = "none";
     }
+    if ($("p-about").classList.contains("on")) renderAboutUpdate(u);
     return u;
   } catch (e) { return null; }
+}
+
+// The update area on the About page: shows the result and lets the user install right there.
+function renderAboutUpdate(u) {
+  const el = $("updResult");
+  if (!el) return;
+  if (!u || u.error) { el.textContent = updErrorText(u); return; }
+  if (u.available) {
+    const head = u.urgent ? `⚠ ${T("Срочное обновление")} ${esc(u.latest)}`
+                          : `${T("Есть новая версия")} ${esc(u.latest)}`;
+    el.innerHTML = `<div class="updrow"><b>${head}</b>${updActionsHtml(u)}</div>`
+      + (u.notes ? `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>`
+          + u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("") + `</ul></details>` : "");
+    wireUpdActions(el);
+  } else {
+    el.textContent = T("У вас последняя версия.");
+  }
 }
 
 // After updating to a new version, invite the user to star the project on GitHub — once.
@@ -3511,8 +3561,7 @@ async function checkStar() {
 }
 
 async function startUpdateInstall() {
-  const btn = $("updInstall");
-  if (btn) btn.disabled = true;
+  document.querySelectorAll(".upd-install").forEach(b => b.disabled = true);
   let res;
   try { res = await api("/api/update/install", {}); } catch (e) { res = { error: String(e) }; }
   if (res.error) return updateFailed(res.error);
@@ -3521,9 +3570,9 @@ async function startUpdateInstall() {
 async function pollUpdateProgress() {
   let p;
   try { p = await api("/api/update/progress"); } catch { return; }
-  const btn = $("updInstall");
   if (p.error) return updateFailed(p.error);
-  if (btn) btn.textContent = p.done ? T("Установка…") : `${T("Загрузка")}… ${p.pct || 0}%`;
+  const label = p.done ? T("Установка…") : `${T("Загрузка")}… ${p.pct || 0}%`;
+  document.querySelectorAll(".upd-install").forEach(b => b.textContent = label);
   if (p.done) {
     // The installer runs and the app should close and relaunch itself. Keep checking: the
     // moment the app is gone (api() fails) the update worked and we stop quietly. Only if
@@ -4099,9 +4148,7 @@ $("repoLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutDat
 $("checkUpd").onclick = async () => {
   $("updResult").textContent = T("Проверяю…");
   const u = await checkUpdate(true);
-  if (!u || u.error) $("updResult").textContent = T("Не удалось проверить (нет интернета?).");
-  else if (u.available) $("updResult").innerHTML = `${T("Есть новая версия")} ${esc(u.latest)} — ${T("кнопка «Скачать» вверху на вкладке «Активация».")}`;
-  else $("updResult").textContent = T("У вас последняя версия.");
+  renderAboutUpdate(u);
 };
 $("region").onchange = () => {
   const r = regions.find(([, c]) => c === $("region").value);

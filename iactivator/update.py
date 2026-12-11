@@ -112,35 +112,67 @@ def _asset_name() -> str:
     return ASSET_WINDOWS if sys.platform == "win32" else ASSET_MACOS
 
 
+def _error_kind(e: BaseException) -> str:
+    """Why the update check failed, so the UI can say something true instead of always
+    blaming the internet. 'rate_limited' is usually a shared VPN / office IP that GitHub
+    throttles for anonymous requests; 'tls' is a clock or certificate problem; 'offline'
+    is no connection."""
+    import socket
+    import urllib.error
+    if isinstance(e, urllib.error.HTTPError):
+        return "rate_limited" if e.code in (403, 429) else "other"
+    if isinstance(e, ssl.SSLError):
+        return "tls"
+    if isinstance(e, urllib.error.URLError):
+        return "tls" if isinstance(getattr(e, "reason", None), ssl.SSLError) else "offline"
+    if isinstance(e, (socket.timeout, TimeoutError, ConnectionError, socket.gaierror)):
+        return "offline"
+    return "other"
+
+
 def check(force: bool = False) -> dict:
+    import time
     with _lock:
         if _cache and not force:
             return dict(_cache)
     info = {"current": __version__, "available": False, "page": RELEASES_PAGE}
-    try:
-        req = urllib.request.Request(_API, headers={
-            "User-Agent": "iActivator", "Accept": "application/vnd.github+json"})
-        with urllib.request.urlopen(req, timeout=8, context=_ssl_context()) as r:
-            data = json.load(r)
-        info["latest"] = (data.get("tag_name", "") or "").lstrip("vV")
-        info["page"] = data.get("html_url") or RELEASES_PAGE
-        want = _asset_name()
-        for a in data.get("assets", []):
-            if a.get("name") == want:
-                info["download"] = a.get("browser_download_url")
-                info["size"] = a.get("size")
-                info["digest"] = a.get("digest")  # "sha256:…", published by GitHub for newer releases
-        info["available"] = _ver_tuple(info.get("latest", "")) > _ver_tuple(__version__)
-        body = data.get("body") or ""
-        marks = ((data.get("name") or "") + " " + body).lower()
-        info["urgent"] = info["available"] and any(m in marks for m in _URGENT_MARKERS)
-        info["notes"] = _clean_notes(body)
-    except Exception as e:
-        info["error"] = True  # offline, no releases yet, or TLS/cert trouble
+    # Retry a couple of times on a transient hiccup (a blip, a slow DNS) before giving up,
+    # so a single dropped request doesn't look like "no internet". A rate-limit or a TLS
+    # problem won't fix itself in seconds, so those fail fast with the right message.
+    for attempt in range(3):
         try:
-            applog.add(t("Проверка обновлений не удалась: {kind}: {e}", kind=type(e).__name__, e=e), level="debug")
-        except Exception:
-            pass
+            req = urllib.request.Request(_API, headers={
+                "User-Agent": "iActivator", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=8, context=_ssl_context()) as r:
+                data = json.load(r)
+            info["latest"] = (data.get("tag_name", "") or "").lstrip("vV")
+            info["page"] = data.get("html_url") or RELEASES_PAGE
+            want = _asset_name()
+            for a in data.get("assets", []):
+                if a.get("name") == want:
+                    info["download"] = a.get("browser_download_url")
+                    info["size"] = a.get("size")
+                    info["digest"] = a.get("digest")  # "sha256:…", published by GitHub for newer releases
+            info["available"] = _ver_tuple(info.get("latest", "")) > _ver_tuple(__version__)
+            body = data.get("body") or ""
+            marks = ((data.get("name") or "") + " " + body).lower()
+            info["urgent"] = info["available"] and any(m in marks for m in _URGENT_MARKERS)
+            info["notes"] = _clean_notes(body)
+            info.pop("error", None)
+            info.pop("error_kind", None)
+            break
+        except Exception as e:
+            kind = _error_kind(e)
+            if attempt < 2 and kind in ("offline", "other"):
+                time.sleep(1.2 * (attempt + 1))
+                continue
+            info["error"] = True
+            info["error_kind"] = kind
+            try:
+                applog.add(t("Проверка обновлений не удалась: {kind}: {e}", kind=type(e).__name__, e=e), level="debug")
+            except Exception:
+                pass
+            break
     with _lock:
         _cache.clear()
         _cache.update(info)

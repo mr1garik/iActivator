@@ -169,6 +169,40 @@ class Urgent(unittest.TestCase):
         self.assertNotIn("[urgent]", notes)        # marker removed from the shown text
 
 
+class ErrorKind(unittest.TestCase):
+    """A failed check is classified so the UI can say something true instead of always
+    blaming the internet."""
+    def test_github_rate_limit_is_recognised(self):
+        import urllib.error
+        self.assertEqual(update._error_kind(urllib.error.HTTPError("u", 403, "Forbidden", {}, None)), "rate_limited")
+        self.assertEqual(update._error_kind(urllib.error.HTTPError("u", 429, "Too Many", {}, None)), "rate_limited")
+
+    def test_tls_problems_are_recognised(self):
+        import ssl, urllib.error
+        self.assertEqual(update._error_kind(ssl.SSLError("bad")), "tls")
+        self.assertEqual(update._error_kind(urllib.error.URLError(ssl.SSLError("bad"))), "tls")
+
+    def test_no_connection_is_offline(self):
+        import socket, urllib.error
+        self.assertEqual(update._error_kind(urllib.error.URLError("refused")), "offline")
+        self.assertEqual(update._error_kind(socket.timeout()), "offline")
+        self.assertEqual(update._error_kind(socket.gaierror()), "offline")
+
+    def test_check_reports_the_kind_on_failure(self):
+        import urllib.error
+        update._cache.clear()
+        orig = update.urllib.request.urlopen
+        update.urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(
+            urllib.error.HTTPError("u", 403, "Forbidden", {}, None))
+        try:
+            d = update.check(force=True)
+        finally:
+            update.urllib.request.urlopen = orig
+            update._cache.clear()
+        self.assertTrue(d["error"])
+        self.assertEqual(d["error_kind"], "rate_limited")
+
+
 class Banner(unittest.TestCase):
     def setUp(self):
         self._orig = (update.check, update.can_self_update)
