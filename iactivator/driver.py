@@ -208,6 +208,7 @@ def build_elevated_script(body: str, result_file: Path) -> str:
     return (
         f"$out = {out}\n"
         "function Log($s) { Add-Content -Path $out -Value ([string]$s).Trim() -Encoding UTF8 }\n"
+        "Log 'STARTED'\n"  # proof the elevated process ran and could write: tells "blocked at start" from "crashed mid-way"
         "$ErrorActionPreference = 'Stop'\n"
         "try {\n" + body + "\nLog 'RESULT: OK'\n}\n"
         "catch { Log ('RESULT: ERROR ' + $_.Exception.Message) }\n"
@@ -224,25 +225,35 @@ def build_launcher(elevated_script: str) -> list[str]:
     return ["powershell", "-NoProfile", "-NonInteractive", "-Command", outer]
 
 
-def _interpret_result(lines: list[str], stderr: str = "") -> dict:
-    """Turn the elevated script's result file (and any launcher stderr) into a verdict.
-    Pure, so the parsing can be tested without Windows."""
+def _interpret_result(lines: list[str], stderr: str = "", returncode: Optional[int] = None) -> dict:
+    """Turn the elevated script's result file (and the launcher's exit code / stderr) into a
+    verdict. Pure, so the parsing can be tested without Windows."""
     last = next((ln for ln in reversed(lines) if ln.startswith("RESULT:")), "")
-    log = [ln for ln in lines if ln and not ln.startswith("RESULT:")]
+    started = any(ln.strip() == "STARTED" for ln in lines)
+    log = [ln for ln in lines if ln and not ln.startswith("RESULT:") and ln.strip() != "STARTED"]
     if last == "RESULT: OK":
         return {"ok": True, "log": log}
     detail = last.replace("RESULT: ERROR", "").strip()
-    if not detail and not any(ln.startswith("RESULT:") for ln in lines):
-        # The elevated step returned but reported nothing — it was most likely blocked
-        # (antivirus or group policy) or closed before it could run. Guide the user to a
-        # next step instead of a dead-end "operation failed".
-        stderr = (stderr or "").strip()
-        if stderr:
-            log = log + [stderr]
-        return {"error": t("Не удалось запустить восстановление драйвера с правами администратора. "
-                           "Перезагрузите компьютер и повторите; если не поможет — установите «Apple "
-                           "Devices» из Microsoft Store вручную и переподключите iPhone."), "log": log}
-    return {"error": detail or t("Не удалось выполнить операцию."), "log": log}
+    if detail:
+        return {"error": detail, "log": log}
+    # No usable error text. Record what we can (so the next report shows why) and give the user
+    # a concrete next step instead of a dead-end "operation failed". The STARTED marker tells a
+    # step blocked before it could run from one that ran with admin rights but was killed.
+    diag = []
+    if (stderr or "").strip():
+        diag.append("stderr: " + stderr.strip())
+    if returncode is not None:
+        diag.append(f"exit code: {returncode}")
+    diag.append("elevated step started but did not finish" if started else "elevated step never reported back")
+    if started:
+        msg = t("Восстановление драйвера запустилось, но не завершилось — возможно, его прервал "
+                "антивирус. Отключите антивирус на время, перезагрузите компьютер и повторите; если "
+                "не поможет — установите «Apple Devices» из Microsoft Store вручную.")
+    else:
+        msg = t("Не удалось запустить восстановление драйвера с правами администратора. "
+                "Перезагрузите компьютер и повторите; если не поможет — установите «Apple "
+                "Devices» из Microsoft Store вручную и переподключите iPhone.")
+    return {"error": msg, "log": log + diag}
 
 
 def _run_elevated(body: str, timeout: int = 300) -> dict:
@@ -258,7 +269,7 @@ def _run_elevated(body: str, timeout: int = 300) -> dict:
         lines = result_file.read_text(encoding="utf-8-sig").splitlines()
     except OSError:
         lines = []
-    return _interpret_result(lines, proc.stderr or "")
+    return _interpret_result(lines, proc.stderr or "", proc.returncode)
 
 
 def open_store() -> dict:

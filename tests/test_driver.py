@@ -79,24 +79,33 @@ class Diagnose(unittest.TestCase):
 
 class InterpretResult(unittest.TestCase):
     def test_success(self):
-        r = driver._interpret_result(["driver: C:\\x\\usbaapl64.inf", "RESULT: OK"])
+        r = driver._interpret_result(["STARTED", "driver: C:\\x\\usbaapl64.inf", "RESULT: OK"])
         self.assertTrue(r.get("ok"))
         self.assertIn("driver: C:\\x\\usbaapl64.inf", r["log"])
+        self.assertNotIn("STARTED", r["log"])  # the marker is not noise in the journal
 
     def test_explicit_error_is_kept(self):
-        r = driver._interpret_result(["RESULT: ERROR usbaapl64.inf not found in the Apple package"])
+        r = driver._interpret_result(["STARTED", "RESULT: ERROR usbaapl64.inf not found in the Apple package"])
         self.assertNotIn("ok", r)
         self.assertIn("usbaapl64.inf not found", r["error"])
 
-    def test_empty_result_is_actionable_not_a_dead_end(self):
-        # Issue #5/#6: the elevated step returned without writing anything.
-        r = driver._interpret_result([], stderr="Access is denied")
+    def test_never_started_is_blocked_message(self):
+        # Issue #5/#6/#8: the elevated step never wrote anything — blocked before it ran.
+        r = driver._interpret_result([], stderr="Access is denied", returncode=0)
         self.assertIn("error", r)
         self.assertNotEqual(r["error"], "")
-        self.assertIn("Access is denied", r["log"])  # stderr is surfaced for diagnosis
+        self.assertTrue(any("Access is denied" in ln for ln in r["log"]))     # stderr surfaced
+        self.assertTrue(any("never reported" in ln for ln in r["log"]))       # diagnosis recorded
+
+    def test_started_but_unfinished_points_at_antivirus(self):
+        # Ran with admin rights but produced no RESULT (killed mid-way, e.g. by antivirus).
+        r = driver._interpret_result(["STARTED", "driver: C:\\x.inf"], returncode=0)
+        self.assertIn("error", r)
+        self.assertNotEqual(r["error"], "")
+        self.assertTrue(any("started but did not finish" in ln for ln in r["log"]))
 
     def test_blank_error_falls_back(self):
-        r = driver._interpret_result(["some log line", "RESULT: ERROR"])
+        r = driver._interpret_result(["STARTED", "some log line", "RESULT: ERROR"])
         self.assertIn("error", r)
         self.assertTrue(r["error"])
 
@@ -108,6 +117,7 @@ class Scripts(unittest.TestCase):
         expected = str(path).replace("'", "''")  # backslashes on Windows, as the system writes the path
         self.assertIn(f"$out = '{expected}'", s)
         self.assertIn("Игорь O''Neil", s)
+        self.assertIn("Log 'STARTED'", s)  # diagnostic marker written before the work begins
         self.assertIn("RESULT: OK", s)
         self.assertIn("RESULT: ERROR", s)
         self.assertIn("$ErrorActionPreference = 'Stop'", s)
