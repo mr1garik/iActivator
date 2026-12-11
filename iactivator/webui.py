@@ -453,6 +453,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, update.install_progress())
         if self.path.startswith("/api/update"):
             return self._send(200, update.status(force="force" in self.path))
+        if self.path == "/api/star":
+            return self._send(200, {**settings.star_status(), "url": REPO})
         if self.path.startswith("/api/log"):
             entries, total = applog.since(int(self.path.partition("since=")[2] or 0))
             steps = [{**s, "name": t(s["name"]), "detail": t(s["detail"])} for s in STATE.steps]
@@ -567,6 +569,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, res)
         if self.path == "/api/report/github":
             open_url(_github_issue_url(str(d.get("note") or "")))
+            return self._send(200, {"ok": True})
+        if self.path == "/api/star/open":
+            settings.mark_star(starred=True)
+            open_url(REPO)
+            return self._send(200, {"ok": True})
+        if self.path == "/api/star/dismiss":
+            settings.mark_star(starred=False)
             return self._send(200, {"ok": True})
         if self.path == "/api/report/save":
             text = _report_text(str(d.get("note") or ""))

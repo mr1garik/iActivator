@@ -54,5 +54,30 @@ class Presets(unittest.TestCase):
         self.assertLessEqual(len(settings.load()["presets"]), settings.PRESET_MAX)
 
 
+class StarPrompt(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        p = mock.patch.object(settings, "_path", lambda: self.dir / "settings.json")
+        p.start(); self.addCleanup(p.stop)
+
+    def test_due_on_a_fresh_profile_then_hidden_for_this_version(self):
+        self.assertTrue(settings.star_status()["due"])        # never shown yet
+        settings.mark_star(starred=False)                      # shown once ("Later")
+        self.assertFalse(settings.star_status()["due"])        # not again on this version
+
+    def test_a_new_version_shows_it_again(self):
+        settings.mark_star(starred=False)
+        import iactivator
+        with mock.patch.object(iactivator, "__version__", "99.9.9"):
+            self.assertTrue(settings.star_status()["due"])
+
+    def test_starring_hides_it_for_good(self):
+        settings.mark_star(starred=True)
+        import iactivator
+        with mock.patch.object(iactivator, "__version__", "99.9.9"):
+            self.assertFalse(settings.star_status()["due"])    # even after another update
+
+
 if __name__ == "__main__":
     unittest.main()

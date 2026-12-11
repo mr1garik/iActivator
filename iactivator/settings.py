@@ -83,7 +83,28 @@ def load() -> dict:
     data["ui"].setdefault("cleanup_days", 0)
     data["ui"].setdefault("shop", {"name": "", "phone": "", "address": "", "warranty_months": 0})
     data.setdefault("presets", {})
+    data.setdefault("star", {})
     return data
+
+
+def star_status() -> dict:
+    """Whether to invite the user to star the project on GitHub. Shown once per new
+    version (e.g. right after an update) and never again once they've starred."""
+    from . import __version__
+    s = load().get("star", {})
+    due = not s.get("starred") and s.get("shown_version") != __version__
+    return {"due": due, "version": __version__}
+
+
+def mark_star(starred: bool = False) -> None:
+    """Remember that the star invite was shown for this version; starred=True hides it for good."""
+    from . import __version__
+    data = load()
+    s = data.setdefault("star", {})
+    s["shown_version"] = __version__
+    if starred:
+        s["starred"] = True
+    _save(data)
 
 
 def _save(data: dict) -> None:

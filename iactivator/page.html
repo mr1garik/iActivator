@@ -245,6 +245,9 @@
   .updnotes { margin-top:6px; }
   .updnotes summary { cursor:pointer; color:var(--brand); font-weight:600; font-size:12px; }
   .updnotes ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.5; }
+  .updbar.star { background:color-mix(in srgb, #f5a623 13%, var(--card)); border-color:color-mix(in srgb, #f5a623 45%, var(--line)); }
+  .updbar.star svg { color:#e0920a; }
+  .updbar.star button.ghost { background:transparent; color:var(--muted); border-color:var(--line); }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -450,6 +453,7 @@
   <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></symbol>
   <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
 </svg>
 
@@ -482,6 +486,7 @@
   <!-- ======== Активация ======== -->
   <section class="page on" id="p-activate">
     <div id="updateBanner" class="updbar" style="display:none"></div>
+    <div id="starBanner" class="updbar star" style="display:none"></div>
 
     <div class="flow" id="flow">
       <div class="fstep" data-s="1"><i class="fnum"><span>1</span><svg><use href="#i-check"/></svg></i>
@@ -1248,6 +1253,8 @@ const T_EN = {
   "версия": "version",
   "Доступна новая версия": "A new version is available", "у вас": "you have",
   "Срочное обновление": "Urgent update", "рекомендуем установить сейчас": "we recommend installing it now",
+  "Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.": "Enjoying iActivator? Star it on GitHub — it really helps the project.",
+  "Поставить звезду": "Star on GitHub", "Позже": "Later",
   "История и настройки сохранятся.": "Your history and settings are kept.",
   "Есть новая версия": "A new version is available",
   "кнопка «Скачать» вверху на вкладке «Активация».": "the “Download” button at the top of the Activation tab.",
@@ -1555,6 +1562,8 @@ const T_UK = {
   "версия": "версія",
   "Доступна новая версия": "Доступна нова версія", "у вас": "у вас",
   "Срочное обновление": "Термінове оновлення", "рекомендуем установить сейчас": "рекомендуємо встановити зараз",
+  "Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.": "Подобається iActivator? Поставте зірку на GitHub — це дуже допомагає проєкту.",
+  "Поставить звезду": "Поставити зірку", "Позже": "Пізніше",
   "История и настройки сохранятся.": "Історія та налаштування збережуться.",
   "Есть новая версия": "Є нова версія",
   "кнопка «Скачать» вверху на вкладке «Активация».": "кнопка «Завантажити» угорі на вкладці «Активація».",
@@ -3487,6 +3496,20 @@ async function checkUpdate(force) {
   } catch (e) { return null; }
 }
 
+// After updating to a new version, invite the user to star the project on GitHub — once.
+async function checkStar() {
+  try {
+    const s = await api("/api/star");
+    if (!s || !s.due) return;
+    const b = $("starBanner");
+    b.style.display = "";
+    b.innerHTML = `<svg><use href="#i-star"/></svg><span>${T("Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.")}</span>`
+      + `<button id="starGo">${T("Поставить звезду")}</button><button id="starLater" class="ghost">${T("Позже")}</button>`;
+    $("starGo").onclick = async () => { b.style.display = "none"; try { await api("/api/star/open", {}); } catch {} };
+    $("starLater").onclick = async () => { b.style.display = "none"; try { await api("/api/star/dismiss", {}); } catch {} };
+  } catch (e) {}
+}
+
 async function startUpdateInstall() {
   const btn = $("updInstall");
   if (btn) btn.disabled = true;
@@ -4030,6 +4053,7 @@ async function init() {
   showSupport(aboutData);
   $("checkResults").textContent = T(CHECK_DEFAULT);
   checkUpdate(false);
+  checkStar();
   pollLog();
   loadHistory();
   await pollDevices(true);
