@@ -14,13 +14,16 @@ CYR = re.compile("[Ѐ-ӿ]")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
+LANGS = ("EN", "UK", "PL", "ES", "DE")
+
+
 def _backend_tables():
     tree = ast.parse((PKG / "i18n.py").read_text(encoding="utf-8"))
     tables = {}
     for node in tree.body:
-        if isinstance(node, ast.AnnAssign) and node.target.id in ("EN", "UK"):
+        if isinstance(node, ast.AnnAssign) and node.target.id in LANGS:
             tables[node.target.id] = ast.literal_eval(node.value)
-    return tables["EN"], tables["UK"]
+    return tables["EN"], tables["UK"], tables
 
 
 def _js_keys(block: str) -> list:
@@ -28,24 +31,30 @@ def _js_keys(block: str) -> list:
     return [json.loads(m.group(1)) for m in re.finditer(r'("(?:[^"\\]|\\.)*")\s*:', block)]
 
 
+def _js_block(page, name):
+    block = page[page.index("const %s = {" % name):]
+    return block[:block.index("\n};") + 3]
+
+
 def _frontend_tables():
     page = (PKG / "page.html").read_text(encoding="utf-8")
     en = page[page.index("const T_EN = {"):page.index("const T_UK = {")]
-    uk = page[page.index("const T_UK = {"):]
-    uk = uk[:uk.index("\n};") + 3]
-    return page, set(_js_keys(en)), set(_js_keys(uk))
+    tables = {n: set(_js_keys(_js_block(page, "T_" + n))) for n in LANGS}
+    return page, set(_js_keys(en)), tables["UK"], tables
 
 
 class Backend(unittest.TestCase):
     def setUp(self):
-        self.en, self.uk = _backend_tables()
+        self.en, self.uk, self.tables = _backend_tables()
 
-    def test_english_and_ukrainian_have_the_same_entries(self):
-        self.assertEqual(sorted(set(self.en) - set(self.uk)), [], "missing in UK")
-        self.assertEqual(sorted(set(self.uk) - set(self.en)), [], "missing in EN")
+    def test_every_language_has_the_same_entries(self):
+        for name in LANGS:
+            with self.subTest(lang=name):
+                self.assertEqual(sorted(set(self.en) - set(self.tables[name])), [], "missing in " + name)
+                self.assertEqual(sorted(set(self.tables[name]) - set(self.en)), [], "extra in " + name)
 
     def test_translations_keep_the_placeholders(self):
-        for table in (self.en, self.uk):
+        for table in self.tables.values():
             for key, value in table.items():
                 with self.subTest(key=key):
                     self.assertEqual(sorted(PLACEHOLDER.findall(key)), sorted(PLACEHOLDER.findall(value)))
@@ -77,11 +86,13 @@ class Backend(unittest.TestCase):
 
 class Frontend(unittest.TestCase):
     def setUp(self):
-        self.page, self.en, self.uk = _frontend_tables()
+        self.page, self.en, self.uk, self.tables = _frontend_tables()
 
-    def test_english_and_ukrainian_have_the_same_entries(self):
-        self.assertEqual(sorted(self.en - self.uk), [], "missing in T_UK")
-        self.assertEqual(sorted(self.uk - self.en), [], "missing in T_EN")
+    def test_every_language_covers_english(self):
+        # Every T_EN key must be translated in every language. (Extra, stale keys are tolerated.)
+        for name in LANGS:
+            with self.subTest(lang=name):
+                self.assertEqual(sorted(self.en - self.tables[name]), [], "missing in T_" + name)
 
     def test_every_T_call_has_an_entry(self):
         script = self.page[self.page.index("function T(s)"):]

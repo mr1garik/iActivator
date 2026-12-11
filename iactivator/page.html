@@ -1043,8 +1043,8 @@ let LANG = "ru";
 let LABELS = { enabled: false };  // sticker settings, filled by loadSettings
 try {
   const sl = localStorage.getItem("lang");
-  if (["ru", "en", "uk"].includes(sl)) LANG = sl;           // remembered choice
-  else { const nl = (navigator.language || "").toLowerCase(); LANG = nl.startsWith("uk") ? "uk" : nl.startsWith("ru") ? "ru" : "en"; }  // first run: guess from the OS, backend settings confirm it
+  if (["ru", "en", "uk", "pl", "es", "de"].includes(sl)) LANG = sl;           // remembered choice
+  else { const nl = (navigator.language || "").toLowerCase(); LANG = nl.startsWith("uk") ? "uk" : nl.startsWith("ru") ? "ru" : nl.startsWith("pl") ? "pl" : nl.startsWith("es") ? "es" : nl.startsWith("de") ? "de" : "en"; }  // first run: guess from the OS, backend settings confirm it
 } catch {}
 // Economy mode: apply the remembered choice before first paint, so a weak PC never flashes the heavy UI
 let LITE = false;
@@ -1705,6 +1705,37 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Позже": "Później",
+  "Что нового": "Co nowego",
+  "рекомендуем установить сейчас": "zalecamy zainstalować teraz",
+  "Паспорт": "Paszport",
+  "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Jednostronicowy paszport urządzenia do sprzedaży: model, pamięć, bateria, IMEI i status aktywacji",
+  "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Przygotowuję paszport urządzenia: sprawdzam iPhone’a… (do minuty)",
+  "Кнопка «Запустить» сверху": "Przycisk „Uruchom” na górze",
+  "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Przenosi pasek z przyciskiem „Uruchom” na górę okna, aby nie trzeba było do niego przewijać",
+  "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub tymczasowo ogranicza żądania (często z powodu VPN). Spróbuj później lub bez VPN.",
+  "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę na komputerze.",
+  "Нет связи с интернетом. Проверьте подключение.": "Brak połączenia z internetem. Sprawdź połączenie.",
+  "Не удалось проверить обновления. Попробуйте позже.": "Nie udało się sprawdzić aktualizacji. Spróbuj później.",
+  "Срочное обновление": "Pilna aktualizacja",
+  "Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.": "Podoba Ci się iActivator? Zostaw gwiazdkę na GitHubie — to bardzo pomaga projektowi.",
+  "Поставить звезду": "Dodaj gwiazdkę",
+  "Установка не завершилась. Закройте программу и установите новую версию вручную со страницы загрузки.": "Instalacja się nie zakończyła. Zamknij program i zainstaluj nową wersję ręcznie ze strony pobierania.",
+  "Что-то не работает? Отправьте отчёт — номера устройств скрыты": "Coś nie działa? Wyślij raport — numery urządzeń są ukryte",
+  "Сообщить об ошибке": "Zgłoś błąd",
+  "Опишите, что не работает. В отчёт войдут версия, система и журнал — серийные номера, IMEI и UDID скрыты.": "Opisz, co nie działa. Raport zawiera wersję, system i dziennik — numery seryjne, IMEI i UDID są ukryte.",
+  "Например: при обновлении зависло на «Установка…»": "Na przykład: przy aktualizacji zawiesiło się na „Instalacja…”",
+  "Скопировать отчёт": "Skopiuj raport",
+  "Сохранить в файл": "Zapisz do pliku",
+  "Открыть на GitHub": "Otwórz na GitHubie",
+  "Отчёт скопирован — вставьте его в сообщение.": "Raport skopiowano — wklej go do wiadomości.",
+  "Не удалось скопировать. Сохраните в файл.": "Nie udało się skopiować. Zapisz do pliku.",
+  "Открыл GitHub. Отчёт уже скопирован — вставьте его в обращение (Ctrl+V).": "Otwarto GitHub. Raport jest już skopiowany — wklej go do zgłoszenia (Ctrl+V).",
+  "Выделите текст выше и скопируйте вручную (Ctrl+C).": "Zaznacz tekst powyżej i skopiuj ręcznie (Ctrl+C).",
+  "Открыл GitHub. Скопируйте отчёт выше и вставьте в обращение.": "Otwarto GitHub. Skopiuj raport powyżej i wklej go do zgłoszenia.",
+  "Отсканируйте код кошельком или скопируйте адрес.": "Zeskanuj kod portfelem lub skopiuj adres.",
+  "Сообщить": "Zgłoś",
+  "Закрыть": "Zamknij",
   "Активация": "Aktywacja",
   "Диагностика": "Diagnostyka",
   "История": "Historia",
@@ -2097,6 +2128,37 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Позже": "Más tarde",
+  "Что нового": "Novedades",
+  "рекомендуем установить сейчас": "recomendamos instalarla ahora",
+  "Паспорт": "Pasaporte",
+  "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Pasaporte del dispositivo en una página para la venta: modelo, almacenamiento, batería, IMEI y estado de activación",
+  "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Preparando el pasaporte del dispositivo: comprobando el iPhone… (hasta un minuto)",
+  "Кнопка «Запустить» сверху": "Botón «Iniciar» arriba",
+  "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Mueve la barra con el botón «Iniciar» a la parte superior de la ventana, para no tener que desplazarte hasta ella",
+  "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub está limitando las solicitudes temporalmente (a menudo por una VPN). Inténtalo más tarde o sin VPN.",
+  "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "No se pudo establecer una conexión segura. Comprueba la fecha y la hora del ordenador.",
+  "Нет связи с интернетом. Проверьте подключение.": "Sin conexión a internet. Comprueba tu red.",
+  "Не удалось проверить обновления. Попробуйте позже.": "No se pudieron comprobar las actualizaciones. Inténtalo más tarde.",
+  "Срочное обновление": "Actualización urgente",
+  "Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.": "¿Te gusta iActivator? Dale una estrella en GitHub — ayuda mucho al proyecto.",
+  "Поставить звезду": "Dar una estrella",
+  "Установка не завершилась. Закройте программу и установите новую версию вручную со страницы загрузки.": "La instalación no finalizó. Cierra el programa e instala la nueva versión a mano desde la página de descarga.",
+  "Что-то не работает? Отправьте отчёт — номера устройств скрыты": "¿Algo no funciona? Envía un informe — los números del dispositivo están ocultos",
+  "Сообщить об ошибке": "Informar de un error",
+  "Опишите, что не работает. В отчёт войдут версия, система и журнал — серийные номера, IMEI и UDID скрыты.": "Describe qué no funciona. El informe incluye la versión, el sistema y el registro — los números de serie, IMEI y UDID están ocultos.",
+  "Например: при обновлении зависло на «Установка…»": "Por ejemplo: la actualización se quedó en «Instalando…»",
+  "Скопировать отчёт": "Copiar el informe",
+  "Сохранить в файл": "Guardar en archivo",
+  "Открыть на GitHub": "Abrir en GitHub",
+  "Отчёт скопирован — вставьте его в сообщение.": "El informe se copió — pégalo en tu mensaje.",
+  "Не удалось скопировать. Сохраните в файл.": "No se pudo copiar. Guárdalo en un archivo.",
+  "Открыл GitHub. Отчёт уже скопирован — вставьте его в обращение (Ctrl+V).": "Se abrió GitHub. El informe ya está copiado — pégalo en la incidencia (Ctrl+V).",
+  "Выделите текст выше и скопируйте вручную (Ctrl+C).": "Selecciona el texto de arriba y cópialo a mano (Ctrl+C).",
+  "Открыл GitHub. Скопируйте отчёт выше и вставьте в обращение.": "Se abrió GitHub. Copia el informe de arriba y pégalo en la incidencia.",
+  "Отсканируйте код кошельком или скопируйте адрес.": "Escanea el código con tu monedero o copia la dirección.",
+  "Сообщить": "Informar",
+  "Закрыть": "Cerrar",
   "Активация": "Activación",
   "Диагностика": "Diagnóstico",
   "История": "Historial",
@@ -2489,6 +2551,37 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Позже": "Später",
+  "Что нового": "Was ist neu",
+  "рекомендуем установить сейчас": "wir empfehlen, jetzt zu installieren",
+  "Паспорт": "Gerätepass",
+  "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Einseitiger Gerätepass für den Verkauf: Modell, Speicher, Batterie, IMEI und Aktivierungsstatus",
+  "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Erstelle den Gerätepass: prüfe das iPhone… (bis zu einer Minute)",
+  "Кнопка «Запустить» сверху": "„Starten“-Taste oben",
+  "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Verschiebt die Leiste mit der „Starten“-Taste an den oberen Fensterrand, damit man nicht dorthin scrollen muss",
+  "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub drosselt die Anfragen vorübergehend (oft wegen eines VPN). Versuche es später oder ohne VPN.",
+  "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Es konnte keine sichere Verbindung hergestellt werden. Prüfe Datum und Uhrzeit am Computer.",
+  "Нет связи с интернетом. Проверьте подключение.": "Keine Internetverbindung. Prüfe deine Verbindung.",
+  "Не удалось проверить обновления. Попробуйте позже.": "Nach Aktualisierungen konnte nicht gesucht werden. Versuche es später.",
+  "Срочное обновление": "Dringende Aktualisierung",
+  "Нравится iActivator? Поставьте звезду на GitHub — это очень помогает проекту.": "Gefällt dir iActivator? Gib ihm einen Stern auf GitHub — das hilft dem Projekt sehr.",
+  "Поставить звезду": "Stern geben",
+  "Установка не завершилась. Закройте программу и установите новую версию вручную со страницы загрузки.": "Die Installation wurde nicht abgeschlossen. Schließe das Programm und installiere die neue Version von Hand von der Download-Seite.",
+  "Что-то не работает? Отправьте отчёт — номера устройств скрыты": "Etwas funktioniert nicht? Sende einen Bericht — die Gerätenummern sind ausgeblendet",
+  "Сообщить об ошибке": "Fehler melden",
+  "Опишите, что не работает. В отчёт войдут версия, система и журнал — серийные номера, IMEI и UDID скрыты.": "Beschreibe, was nicht funktioniert. Der Bericht enthält Version, System und Protokoll — Seriennummern, IMEI und UDID sind ausgeblendet.",
+  "Например: при обновлении зависло на «Установка…»": "Zum Beispiel: Beim Aktualisieren bei „Installation…“ hängen geblieben",
+  "Скопировать отчёт": "Bericht kopieren",
+  "Сохранить в файл": "In Datei speichern",
+  "Открыть на GitHub": "Auf GitHub öffnen",
+  "Отчёт скопирован — вставьте его в сообщение.": "Der Bericht wurde kopiert — füge ihn in deine Nachricht ein.",
+  "Не удалось скопировать. Сохраните в файл.": "Kopieren fehlgeschlagen. Speichere es in einer Datei.",
+  "Открыл GitHub. Отчёт уже скопирован — вставьте его в обращение (Ctrl+V).": "GitHub wurde geöffnet. Der Bericht ist bereits kopiert — füge ihn in das Issue ein (Strg+V).",
+  "Выделите текст выше и скопируйте вручную (Ctrl+C).": "Markiere den Text oben und kopiere ihn von Hand (Strg+C).",
+  "Открыл GitHub. Скопируйте отчёт выше и вставьте в обращение.": "GitHub wurde geöffnet. Kopiere den Bericht oben und füge ihn in das Issue ein.",
+  "Отсканируйте код кошельком или скопируйте адрес.": "Scanne den Code mit deiner Wallet oder kopiere die Adresse.",
+  "Сообщить": "Melden",
+  "Закрыть": "Schließen",
   "Активация": "Aktivierung",
   "Диагностика": "Diagnose",
   "История": "Verlauf",
@@ -3427,7 +3520,7 @@ async function loadSettings(applyLast) {
   $("lblAll").style.display = LABELS.enabled ? "" : "none";
   $("cleanupDays").value = String(s.ui.cleanup_days || 0);
   loadShop(s.ui.shop);
-  if (["ru", "en", "uk"].includes(s.ui.lang)) { LANG = s.ui.lang; try { localStorage.setItem("lang", LANG); } catch {} }
+  if (["ru", "en", "uk", "pl", "es", "de"].includes(s.ui.lang)) { LANG = s.ui.lang; try { localStorage.setItem("lang", LANG); } catch {} }
   networks = s.networks;
   fillNets();
   fillPresets(s.presets);
