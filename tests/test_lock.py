@@ -94,6 +94,16 @@ class LockMessages(unittest.TestCase):
         status, _ = run("Unactivated", RuntimeError("No such value"))["Локатор (блокировка активации)"]
         self.assertEqual(status, "info")
 
+    def test_ios26_session_refusal_is_a_calm_note_not_a_raw_dump(self):
+        # iPhone 16 Pro / iOS 26: reading the lock before activation refuses to open an
+        # activation session. Expected state -> calm info, not a scary English error dict.
+        err = RuntimeError("The device refused to create an activation session: "
+                           "{'Error': 'Failed to retrieve session info.'}")
+        status, detail = run("Unactivated", err)["Локатор (блокировка активации)"]
+        self.assertEqual(status, "info")
+        self.assertIn("после активации", detail)
+        self.assertNotIn("session", detail.lower())  # no raw error text shown to the user
+
     def test_mdm_unavailable_before_activation_is_only_a_note(self):
         status, detail = run("Unactivated")["MDM (удалённое управление)"]
         self.assertEqual(status, "info")
