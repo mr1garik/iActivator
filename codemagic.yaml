@@ -1,0 +1,30 @@
+# Builds the macOS version of iActivator on a real Apple Silicon Mac via Codemagic's free
+# tier, because GitHub's macOS runners are unavailable to this account (arm64 not allowed,
+# Intel never picks the job up). It produces dist/iActivator-macos.zip — the same archive
+# build_mac.sh makes locally and the app's auto-update downloads (update.ASSET_MACOS).
+#
+# One-time setup: sign in at https://codemagic.io with GitHub, add this repository, then press
+# "Start new build" and pick the "iActivator macOS" workflow. Download the artifact from the
+# build page when it finishes, or attach it to the GitHub release.
+workflows:
+  macos:
+    name: iActivator macOS
+    instance_type: mac_mini_m2   # Apple Silicon -> native arm64 build (free tier)
+    max_build_duration: 60
+    scripts:
+      - name: Build iActivator.app and package it
+        script: |
+          set -e
+          # The pinned fpdf2 needs Python >= 3.10; install 3.12 and use it by full path so
+          # Homebrew linking can't get in the way.
+          brew install python@3.12
+          PY="$(brew --prefix python@3.12)/bin/python3.12"
+          "$PY" --version
+          "$PY" -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt -c constraints.txt
+          .venv/bin/python -m unittest discover tests
+          .venv/bin/python build.py
+          cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
+    artifacts:
+      - dist/iActivator-macos.zip
