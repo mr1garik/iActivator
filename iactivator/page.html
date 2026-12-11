@@ -705,7 +705,7 @@
 
   <section class="page" id="p-settings">
     <h1>Настройки</h1>
-    <div class="card">
+    <div class="card foldable" data-fold="set-look">
       <h2>Оформление</h2>
       <div class="row"><span class="lbl">Тема</span>
         <div class="themes" id="theme"><button data-theme="auto"><span class="pv"><i style="background:linear-gradient(135deg,#f5f5f7 50%,#161618 50%)"></i><i style="background:transparent"></i><i style="background:#0297DE"></i></span><span>Как в системе</span></button><button data-theme="light"><span class="pv"><i style="background:#f5f5f7"></i><i style="background:#ffffff"></i><i style="background:#0297DE"></i></span><span>Светлая</span></button><button data-theme="dark"><span class="pv"><i style="background:#161618"></i><i style="background:#232326"></i><i style="background:#0297DE"></i></span><span>Тёмная</span></button><button data-theme="night"><span class="pv"><i style="background:#0b1220"></i><i style="background:#111a2e"></i><i style="background:#60a5fa"></i></span><span>Синяя ночь</span></button><button data-theme="mint"><span class="pv"><i style="background:#eef5f3"></i><i style="background:#ffffff"></i><i style="background:#0f766e"></i></span><span>Мятная</span></button><button data-theme="graphite"><span class="pv"><i style="background:#141414"></i><i style="background:#1e1e1e"></i><i style="background:#f59e0b"></i></span><span>Графит</span></button></div></div>
@@ -726,7 +726,7 @@
         <small>По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.</small></span></label>
       <p class="hint" id="gpuNote" style="display:none;margin:-4px 0 0 52px">Перезапустите программу, чтобы применить.</p>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="set-notify">
       <h2>Уведомления и хранение</h2>
       <label class="sw"><input type="checkbox" id="notifyOn"><span class="t">Звук и уведомление, когда iPhone готов
         <small>После активации или ошибки — можно заниматься другим, пока идёт очередь</small></span></label>
@@ -741,7 +741,7 @@
       <p class="hint">Удаляются телефоны, которые давно не подключались, и старые TXT-файлы и PDF-отчёты.
         Проверка — при запуске программы и каждые 6 часов.</p>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="set-shop">
       <h2>Реквизиты для документов</h2>
       <p class="hint" style="margin-top:0">Подставляются в акты приёма/выдачи и гарантийный талон.</p>
       <div class="row"><span class="lbl">Название</span><input type="text" id="shopName" maxlength="80" style="max-width:360px" placeholder="Например: Сервис iFix"></div>
@@ -752,7 +752,7 @@
           <option value="0">Без гарантии</option><option value="1">1 месяц</option><option value="3">3 месяца</option>
           <option value="6">6 месяцев</option><option value="12">12 месяцев</option></select></div>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="set-label">
       <h2>Наклейки с QR-кодом</h2>
       <label class="sw"><input type="checkbox" id="lblOn"><span class="t">Показывать кнопку «Наклейка» в истории
         <small>PDF точно под размер этикетки — печатается на любом принтере</small></span></label>
@@ -790,18 +790,18 @@
             <small class="empty">Последний телефон из истории или пример. Так наклейка выйдет на печать.</small></div></div>
       </div>
     </div>
-    <div class="card" id="startupCard" style="display:none">
+    <div class="card foldable" id="startupCard" data-fold="set-startup" style="display:none">
       <h2>Запуск</h2>
       <label class="sw"><input type="checkbox" id="autostart"><span class="t">Запускать вместе с Windows<small>Программа откроется сама при включении компьютера</small></span></label>
     </div>
-    <div class="card" id="driverCard" style="display:none">
+    <div class="card foldable" id="driverCard" data-fold="set-driver" style="display:none">
       <h2><span class="sp">Драйвер Apple (Windows)</span><button id="driverCheck"><svg><use href="#i-refresh"/></svg>Проверить</button></h2>
       <p class="hint" style="margin-top:0">Без драйвера Apple программа не видит iPhone. Здесь его можно проверить и исправить.</p>
       <div id="driverStatus" class="empty"></div>
       <div class="row" id="driverActions" style="gap:8px;flex-wrap:wrap;margin-top:8px"></div>
       <div id="driverResult" class="hint"></div>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="set-transfer">
       <h2>Перенос настроек</h2>
       <p class="hint" style="margin-top:0">Сохраните настройки в файл и загрузите его на другом компьютере или после переустановки:
         сети Wi-Fi, язык, регион, режимы и тему.</p>
@@ -3572,13 +3572,15 @@ function renderAboutUpdate(u) {
 // Collapsible sections on the About page, so sections the user doesn't need don't take
 // up space. Each remembers its own open/closed state (per viewer, best-effort).
 function setupFoldable() {
-  document.querySelectorAll("#p-about .card.foldable").forEach(card => {
+  document.querySelectorAll(".card.foldable").forEach(card => {
     const key = "fold:" + card.dataset.fold;
     let folded = false;
     try { folded = localStorage.getItem(key) === "1"; } catch {}
     card.classList.toggle("folded", folded);
     const h = card.querySelector("h2");
-    if (h) h.onclick = () => {
+    if (h) h.onclick = (e) => {
+      // Don't toggle when a control inside the heading was clicked (e.g. the driver "Проверить" button).
+      if (e.target.closest("button, a, input, select, label")) return;
       const now = card.classList.toggle("folded");
       try { localStorage.setItem(key, now ? "1" : "0"); } catch {}
     };
