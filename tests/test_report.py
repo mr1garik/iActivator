@@ -1,19 +1,31 @@
 """The PDF report and the one-page device passport build without error and land in
 the reports folder."""
+import os
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("HOME", tempfile.mkdtemp())
+
+# Stub the native device libraries so report (via core) imports without a phone stack.
+for _name in ("pymobiledevice3", "pymobiledevice3.usbmux", "pymobiledevice3.ca", "pymobiledevice3.exceptions",
+              "pymobiledevice3.lockdown", "pymobiledevice3.services", "pymobiledevice3.services.diagnostics",
+              "pymobiledevice3.services.mobile_activation", "pymobiledevice3.services.mobile_config",
+              "cryptography", "cryptography.x509", "cryptography.hazmat", "cryptography.hazmat.primitives",
+              "cryptography.hazmat.primitives.serialization"):
+    sys.modules.setdefault(_name, MagicMock())
+for _exc in ("CloudConfigurationAlreadyPresentError", "MobileActivationException", "ProfileError"):
+    if not isinstance(getattr(sys.modules["pymobiledevice3.exceptions"], _exc, None), type):
+        setattr(sys.modules["pymobiledevice3.exceptions"], _exc, type(_exc, (Exception,), {}))
 
 try:
     from iactivator import report
     _HAVE_FPDF = True
-except Exception:  # fpdf2 not installed in this environment
+except Exception:  # fpdf2 genuinely missing
     _HAVE_FPDF = False
 
 INFO = {

@@ -251,6 +251,25 @@ def build_pdf(info: dict, results: list, steps: list | None = None, lang: str = 
     return path
 
 
+def _qr(pdf: FPDF, x: float, y: float, size: float, text: str) -> bool:
+    """A QR code so a buyer can scan the serial / IMEI and verify them. Best-effort:
+    if the QR library is missing it is simply skipped."""
+    try:
+        import io
+        import segno
+        buf = io.BytesIO()
+        segno.make(text, error="m").save(buf, kind="png", scale=8, border=0)
+        buf.seek(0)
+        pdf.image(buf, x=x, y=y, w=size, h=size)
+        return True
+    except Exception:
+        return False
+
+
+# Light background tints for the verdict band, by status.
+VERDICT_SOFT = {"bad": (250, 232, 232), "warn": (251, 243, 224), "ok": (233, 246, 238)}
+
+
 def _find(results: list | None, name: str) -> dict | None:
     for r in results or []:
         if r.get("name") == name:
@@ -288,26 +307,64 @@ def build_passport(info: dict, results: list | None = None, lang: str = "ru") ->
     pdf = _Pdf(stamp)
     pdf.add_page()
 
-    _logo(pdf, pdf.l_margin, 14, 14)
-    pdf.set_xy(pdf.l_margin + 18, 14.5)
+    _logo(pdf, pdf.l_margin, 13, 14)
+    pdf.set_xy(pdf.l_margin + 18, 13.5)
     pdf.set_font("ui", "B", 15)
     pdf.set_text_color(*INK)
-    pdf.cell(90, 7, t("Паспорт устройства"), new_x="LEFT", new_y="NEXT")
+    pdf.cell(100, 7, t("Паспорт устройства"), new_x="LEFT", new_y="NEXT")
+    pdf.set_xy(pdf.l_margin + 18, pdf.get_y())
     pdf.set_font("ui", "", 9)
     pdf.set_text_color(*MUTED)
-    pdf.cell(90, 5, "iActivator")
-    pdf.set_xy(pdf.w - pdf.r_margin - 60, 14.5)
-    pdf.set_font("ui", "", 8.5)
-    pdf.cell(60, 5, t("Дата"), align="R", new_x="LEFT", new_y="NEXT")
-    pdf.set_font("ui", "B", 11)
-    pdf.set_text_color(*INK)
-    pdf.cell(60, 6, stamp, align="R")
+    pdf.cell(100, 5, f"iActivator · {stamp}")
+
+    # QR of the serial / IMEI in the top-right corner, so a buyer can scan and verify them.
+    qr_lines = []
+    if info.get("serial"):
+        qr_lines.append(f"SN: {info['serial']}")
+    if info.get("imei"):
+        qr_lines.append(f"IMEI: {info['imei']}")
+    if info.get("imei2"):
+        qr_lines.append(f"IMEI2: {info['imei2']}")
+    qr_lines.append("iActivator")
+    qr_size = 19
+    qr_x = pdf.w - pdf.r_margin - qr_size
+    if _qr(pdf, qr_x, 12, qr_size, "\n".join(qr_lines)):
+        pdf.set_xy(qr_x - 3, 12 + qr_size + 0.5)
+        pdf.set_font("ui", "", 7)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(qr_size + 6, 3, t("Сверьте номера"), align="C")
     pdf.set_y(34)
 
     model = t(info.get("model_name") or "") or info.get("model") or "iPhone"
     title = model + (f", {_capacity(info['capacity'])}" if info.get("capacity") else "")
     pdf.set_font("ui", "B", 20)
     pdf.cell(0, 11, title, new_x="LMARGIN", new_y="NEXT")
+
+    width = pdf.w - pdf.l_margin - pdf.r_margin
+
+    # Big verdict band — the first thing a buyer sees.
+    if results:
+        bad = sum(r["status"] == "bad" for r in results)
+        warn = sum(r["status"] == "warn" for r in results)
+        key = "bad" if bad else "warn" if warn else "ok"
+        color = {"bad": (224, 38, 47), "warn": (199, 119, 0), "ok": (31, 157, 85)}[key]
+        verdict = t("Не годен") if bad else t("Годен с замечаниями") if warn else t("Годен")
+        detail = t("Найдены неисправности: {n}", n=bad) if bad else \
+            t("Есть замечания: {n}", n=warn) if warn else t("Неисправностей не найдено")
+        y = pdf.get_y() + 1
+        pdf.set_fill_color(*VERDICT_SOFT[key])
+        pdf.rect(pdf.l_margin, y, width, 16, style="F", round_corners=True, corner_radius=2.5)
+        pdf.set_fill_color(*color)
+        pdf.rect(pdf.l_margin, y, 2.2, 16, style="F")  # accent bar
+        pdf.set_xy(pdf.l_margin + 7, y + 3)
+        pdf.set_font("ui", "B", 15)
+        pdf.set_text_color(*color)
+        pdf.cell(width - 10, 6, verdict)
+        pdf.set_xy(pdf.l_margin + 7, y + 9.5)
+        pdf.set_font("ui", "", 9)
+        pdf.set_text_color(*color)
+        pdf.cell(width - 10, 4.5, detail)
+        pdf.set_y(y + 20)
 
     # Two headline badges: activation state, and Activation Lock (what a buyer checks first).
     activated = info.get("activation") == "Activated"
@@ -323,7 +380,7 @@ def build_passport(info: dict, results: list | None = None, lang: str = "ru") ->
         lock_word, lock_color = t("Не определена"), MUTED
 
     gap = 6
-    w = (pdf.w - pdf.l_margin - pdf.r_margin - gap) / 2
+    w = (width - gap) / 2
     y = pdf.get_y() + 1
     _badge(pdf, pdf.l_margin, y, w, t("Активация"), act_word, act_color)
     _badge(pdf, pdf.l_margin + w + gap, y, w, t("Блокировка активации (Локатор)"), lock_word, lock_color)
@@ -352,20 +409,21 @@ def build_passport(info: dict, results: list | None = None, lang: str = "ru") ->
             brows.append((t("Циклы зарядки"), b["cycles"]))
         _pairs(pdf, brows)
 
-    if results:
-        bad = sum(r["status"] == "bad" for r in results)
-        warn = sum(r["status"] == "warn" for r in results)
-        color = (224, 38, 47) if bad else (199, 119, 0) if warn else (31, 157, 85)
-        verdict = t("Не годен") if bad else t("Годен с замечаниями") if warn else t("Годен")
-        detail = t("Найдены неисправности: {n}", n=bad) if bad else \
-            t("Есть замечания: {n}", n=warn) if warn else t("Неисправностей не найдено")
-        _section(pdf, t("Итог проверки"))
-        pdf.set_font("ui", "B", 13)
-        pdf.set_text_color(*color)
-        pdf.cell(0, 7, verdict, new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font("ui", "", 9.5)
+    # A framed placeholder for a photo of the device, so the passport reads like a listing.
+    if pdf.get_y() < pdf.h - 70:
+        _section(pdf, t("Фото устройства"))
+        y = pdf.get_y()
+        box_h = min(42, pdf.h - 26 - y)
+        pdf.set_draw_color(*MUTED)
+        pdf.set_line_width(0.3)
+        pdf.set_dash_pattern(dash=1.2, gap=1.2)
+        pdf.rect(pdf.l_margin, y, width, box_h, style="D", round_corners=True, corner_radius=2.5)
+        pdf.set_dash_pattern()
+        pdf.set_xy(pdf.l_margin, y + box_h / 2 - 2)
+        pdf.set_font("ui", "", 9)
         pdf.set_text_color(*MUTED)
-        pdf.cell(0, 5, detail, new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(width, 4, t("Место для фото устройства"), align="C")
+        pdf.set_y(y + box_h + 2)
 
     if info.get("note"):
         _section(pdf, t("Заметка"))
