@@ -768,6 +768,23 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._fail(e, serial, "PDF-отчёт")
 
+        if self.path == "/api/passport":
+            try:
+                info = STATE.run(core.get_device_details(serial))
+                history.update_device(info)
+                parts = {}
+                results = STATE.run(core.run_health_check(serial, check_activation=not STATE.busy, parts_out=parts), timeout=180)
+                results += _parts_checks(serial, parts)
+                _record_checks(serial, "Диагностика", results)
+                info["note"] = history.note(serial)
+                path = report.build_passport(info, results, lang=i18n.get_lang())
+                history.add_event(serial, "Паспорт устройства", "info", path.name)
+                STATE.log(t("📄 Паспорт устройства сохранён: {path}", path=path), serial, "ok")
+                report.open_file(path)
+                return self._send(200, {"path": str(path)})
+            except Exception as e:
+                return self._fail(e, serial, "Паспорт устройства")
+
         if self.path in ("/api/run", "/api/wifi"):
             # Remember the form (and the network, if asked) before the job starts.
             try:

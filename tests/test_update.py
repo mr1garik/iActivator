@@ -107,6 +107,68 @@ class WindowsUpdate(unittest.TestCase):
         self.assertTrue(update.installed_windows(exe))    # installed: silent update
 
 
+class Versions(unittest.TestCase):
+    def test_a_higher_version_is_newer(self):
+        self.assertGreater(update._ver_tuple("3.1.0"), update._ver_tuple("3.0.9"))
+
+    def test_a_build_bump_is_newer_than_the_plain_version(self):
+        # An urgent fix ships under the same visible version with a fourth build
+        # segment; the updater must see 3.0.7.1 as newer than 3.0.7.
+        self.assertGreater(update._ver_tuple("3.0.7.1"), update._ver_tuple("3.0.7"))
+        self.assertGreater(update._ver_tuple("3.0.7.2"), update._ver_tuple("3.0.7.1"))
+
+    def test_trailing_zeros_do_not_look_like_a_new_build(self):
+        # 3.0.7 and 3.0.7.0 are the same release packed with different padding.
+        self.assertEqual(update._ver_tuple("3.0.7"), update._ver_tuple("3.0.7.0"))
+        self.assertFalse(update._ver_tuple("3.0.7.0") > update._ver_tuple("3.0.7"))
+
+    def test_v_prefix_is_ignored(self):
+        self.assertEqual(update._ver_tuple("v3.0.7"), update._ver_tuple("3.0.7"))
+
+
+class Urgent(unittest.TestCase):
+    """check() flags a release urgent from a marker in its title or notes, but only
+    when an update is actually available."""
+    def setUp(self):
+        self._orig = (update._cache, update._ver_tuple)
+        update._cache = {}
+        self.addCleanup(lambda: setattr(update, "_cache", self._orig[0]))
+
+    def _check_with(self, name, body, latest="9.9.9"):
+        import json, io
+        payload = {"tag_name": "v" + latest, "name": name, "body": body, "html_url": "https://h", "assets": []}
+
+        class _Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            headers = {}
+        orig = update.urllib.request.urlopen
+        update.urllib.request.urlopen = lambda *a, **k: _Resp(json.dumps(payload).encode())
+        self.addCleanup(lambda: setattr(update.urllib.request, "urlopen", orig))
+        update._cache = {}
+        return update.check(force=True)
+
+    def test_marker_in_notes_marks_the_release_urgent(self):
+        self.assertTrue(self._check_with("Fixes", "[urgent] Critical pairing fix").get("urgent"))
+
+    def test_russian_marker_is_recognised(self):
+        self.assertTrue(self._check_with("[срочно] Исправление", "").get("urgent"))
+
+    def test_a_normal_release_is_not_urgent(self):
+        self.assertFalse(self._check_with("Release 9.9.9", "Routine improvements").get("urgent"))
+
+    def test_an_up_to_date_version_is_never_urgent(self):
+        from iactivator import __version__
+        self.assertFalse(self._check_with("[urgent]", "x", latest=__version__).get("urgent"))
+
+    def test_release_notes_are_cleaned_for_the_banner(self):
+        notes = self._check_with("Release", "## What's new\n[urgent]\n- **Fixed** pairing\n- Faster `start`").get("notes")
+        self.assertIn("What's new", notes)
+        self.assertIn("• Fixed pairing", notes)   # bullets kept, bold stripped
+        self.assertNotIn("**", notes)
+        self.assertNotIn("[urgent]", notes)        # marker removed from the shown text
+
+
 class Banner(unittest.TestCase):
     def setUp(self):
         self._orig = (update.check, update.can_self_update)

@@ -239,6 +239,12 @@
   .files-row { align-items:center; }
   .files-row #filesUsage { flex:1; font-size:12px; }
   .updbar button.ghost { background:transparent; color:var(--brand); border-color:var(--brand); }
+  .updbar.urgent { background:color-mix(in srgb, var(--danger) 14%, var(--card)); border-color:color-mix(in srgb, var(--danger) 55%, var(--line)); }
+  .updbar.urgent svg { color:var(--danger); }
+  .updbar.urgent button { background:var(--danger); }
+  .updnotes { margin-top:6px; }
+  .updnotes summary { cursor:pointer; color:var(--brand); font-weight:600; font-size:12px; }
+  .updnotes ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:12px; line-height:1.5; }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -494,6 +500,7 @@
         <select id="device"><option value="">Подключите iPhone кабелем…</option></select>
         <button class="icon" id="refresh" title="Обновить"><svg><use href="#i-refresh"/></svg></button>
         <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button>
+        <button class="passport-btn" title="Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации"><svg><use href="#i-file"/></svg>Паспорт</button>
       </div>
       <div id="connectHero" class="chero">
         <div class="chero-art"><svg viewBox="0 0 120 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -582,7 +589,8 @@
     <h1>Диагностика</h1>
     <div class="card">
       <h2><span class="sp">Проверка на неисправности</span><button id="check"><svg><use href="#i-pulse"/></svg>Проверить</button>
-        <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button></h2>
+        <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button>
+        <button class="passport-btn" title="Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации"><svg><use href="#i-file"/></svg>Паспорт</button></h2>
       <div id="checkResults" class="empty"></div>
     </div>
     <div class="card">
@@ -1048,6 +1056,9 @@ const T_EN = {
   "Обновить": "Refresh",
   "Проверить iPhone и сохранить PDF-отчёт с датой и временем": "Check the iPhone and save a PDF report with date and time",
   "PDF-отчёт": "PDF report",
+  "Паспорт": "Passport", "Что нового": "What's new",
+  "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "A one-page device passport for resale: model, storage, battery, IMEI and activation status",
+  "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Preparing the device passport: checking the iPhone… (up to a minute)",
   "Язык и регион": "Language & region", "Язык": "Language",
   "Загрузить все языки, которые поддерживает iPhone": "Load every language the iPhone supports",
   "Все": "All", "Регион": "Region", "Часовой пояс": "Time zone", "24 ч": "24 h",
@@ -1236,6 +1247,7 @@ const T_EN = {
   "Адрес": "Address", "скопирован": "copied", "Введите имя сети": "Enter a network name",
   "версия": "version",
   "Доступна новая версия": "A new version is available", "у вас": "you have",
+  "Срочное обновление": "Urgent update", "рекомендуем установить сейчас": "we recommend installing it now",
   "История и настройки сохранятся.": "Your history and settings are kept.",
   "Есть новая версия": "A new version is available",
   "кнопка «Скачать» вверху на вкладке «Активация».": "the “Download” button at the top of the Activation tab.",
@@ -1361,6 +1373,9 @@ const T_UK = {
   "Обновить": "Оновити",
   "Проверить iPhone и сохранить PDF-отчёт с датой и временем": "Перевірити iPhone і зберегти PDF-звіт із датою та часом",
   "PDF-отчёт": "PDF-звіт",
+  "Паспорт": "Паспорт", "Что нового": "Що нового",
+  "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Паспорт пристрою однією сторінкою для продажу: модель, пам'ять, батарея, IMEI і статус активації",
+  "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Готую паспорт пристрою: перевіряю iPhone… (до хвилини)",
   "Язык и регион": "Мова і регіон", "Язык": "Мова",
   "Загрузить все языки, которые поддерживает iPhone": "Завантажити всі мови, які підтримує iPhone",
   "Все": "Усі", "Регион": "Регіон", "Часовой пояс": "Часовий пояс", "24 ч": "24 год",
@@ -1539,6 +1554,7 @@ const T_UK = {
   "Адрес": "Адреса", "скопирован": "скопійовано", "Введите имя сети": "Введіть ім'я мережі",
   "версия": "версія",
   "Доступна новая версия": "Доступна нова версія", "у вас": "у вас",
+  "Срочное обновление": "Термінове оновлення", "рекомендуем установить сейчас": "рекомендуємо встановити зараз",
   "История и настройки сохранятся.": "Історія та налаштування збережуться.",
   "Есть новая версия": "Є нова версія",
   "кнопка «Скачать» вверху на вкладке «Активация».": "кнопка «Завантажити» угорі на вкладці «Активація».",
@@ -3451,14 +3467,19 @@ async function checkUpdate(force) {
     const u = await api("/api/update" + (force ? "?force=1" : ""));
     if (u && u.available) {
       $("updateBanner").style.display = "";
-      const msg = `${T("Доступна новая версия")} ${esc(u.latest)} (${T("у вас")} ${esc(u.current)}). ${T("История и настройки сохранятся.")}`;
-      if (u.can_install) {
-        $("updateBanner").innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span><button id="updInstall">${T("Скачать и установить")}</button>`;
-        $("updInstall").onclick = startUpdateInstall;
-      } else {
-        $("updateBanner").innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span><button id="updGet">${T("Скачать")}</button>`;
-        $("updGet").onclick = () => api("/api/update/open", {});
+      $("updateBanner").classList.toggle("urgent", !!u.urgent);
+      const head = u.urgent ? `⚠ ${T("Срочное обновление")} ${esc(u.latest)} — ${T("рекомендуем установить сейчас")}. ` : `${T("Доступна новая версия")} ${esc(u.latest)} (${T("у вас")} ${esc(u.current)}). `;
+      let msg = head + T("История и настройки сохранятся.");
+      if (u.notes) {
+        const items = u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("");
+        msg += `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>${items}</ul></details>`;
       }
+      const btn = u.can_install
+        ? `<button id="updInstall">${T("Скачать и установить")}</button>`
+        : `<button id="updGet">${T("Скачать")}</button>`;
+      $("updateBanner").innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${btn}`;
+      if (u.can_install) $("updInstall").onclick = startUpdateInstall;
+      else $("updGet").onclick = () => api("/api/update/open", {});
     } else {
       $("updateBanner").style.display = "none";
     }
@@ -3822,18 +3843,21 @@ $("histBody").addEventListener("input", e => {
 $("histBody").addEventListener("focusout", e => { const el = e.target.closest("[data-note]"); if (el) saveNote(el); });
 $("histOpen").onclick = () => api("/api/history/open", {});
 $("reportsOpen").onclick = () => api("/api/reports/open", {});
-async function makeReport() {
+async function makePdf(endpoint, waitMsg) {
   if (!needDevice()) return;
-  const btns = document.querySelectorAll(".report-btn");
+  const btns = document.querySelectorAll(".report-btn, .passport-btn");
   btns.forEach(b => b.disabled = true);
-  addLog(T("Готовлю PDF-отчёт: проверяю iPhone… (до минуты)"));
+  addLog(T(waitMsg));
   try {
-    const res = await api("/api/report", { serial: $("device").value });
+    const res = await api(endpoint, { serial: $("device").value });
     if (res.error) alert(res.error);
     loadHistory();
   } finally { btns.forEach(b => b.disabled = false); }
 }
+const makeReport = () => makePdf("/api/report", "Готовлю PDF-отчёт: проверяю iPhone… (до минуты)");
+const makePassport = () => makePdf("/api/passport", "Готовлю паспорт устройства: проверяю iPhone… (до минуты)");
 document.querySelectorAll(".report-btn").forEach(b => b.onclick = makeReport);
+document.querySelectorAll(".passport-btn").forEach(b => b.onclick = makePassport);
 $("histBody").onclick = async e => {
   const doc = e.target.closest("[data-doc]");
   if (doc) return openDocDialog(doc.dataset.doc);

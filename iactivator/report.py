@@ -251,6 +251,141 @@ def build_pdf(info: dict, results: list, steps: list | None = None, lang: str = 
     return path
 
 
+def _find(results: list | None, name: str) -> dict | None:
+    for r in results or []:
+        if r.get("name") == name:
+            return r
+    return None
+
+
+def _badge(pdf: FPDF, x: float, y: float, w: float, label: str, value: str, color: tuple) -> None:
+    """A rounded status chip: small grey label on top, big coloured value below."""
+    pdf.set_fill_color(*SOFT)
+    pdf.set_draw_color(*LINE)
+    pdf.set_line_width(0.3)
+    pdf.rect(x, y, w, 16, style="DF", round_corners=True, corner_radius=2.5)
+    pdf.set_xy(x + 4, y + 2.5)
+    pdf.set_font("ui", "", 8)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(w - 8, 4, label)
+    pdf.set_xy(x + 4, y + 7)
+    size = 12
+    pdf.set_font("ui", "B", size)
+    while size > 8 and pdf.get_string_width(value) > w - 8:
+        size -= 0.5
+        pdf.set_font("ui", "B", size)
+    pdf.set_text_color(*color)
+    pdf.cell(w - 8, 6.5, value)
+
+
+def build_passport(info: dict, results: list | None = None, lang: str = "ru") -> Path:
+    """A one-page device passport for resale: identity, battery and the two facts a buyer
+    checks first — is it activated, and is Activation Lock (Find My) clear. It reports what
+    the phone shows; it never changes or bypasses Activation Lock."""
+    set_lang(lang)
+    now = datetime.now()
+    stamp = now.strftime("%d.%m.%Y, %H:%M")
+    pdf = _Pdf(stamp)
+    pdf.add_page()
+
+    _logo(pdf, pdf.l_margin, 14, 14)
+    pdf.set_xy(pdf.l_margin + 18, 14.5)
+    pdf.set_font("ui", "B", 15)
+    pdf.set_text_color(*INK)
+    pdf.cell(90, 7, t("Паспорт устройства"), new_x="LEFT", new_y="NEXT")
+    pdf.set_font("ui", "", 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(90, 5, "iActivator")
+    pdf.set_xy(pdf.w - pdf.r_margin - 60, 14.5)
+    pdf.set_font("ui", "", 8.5)
+    pdf.cell(60, 5, t("Дата"), align="R", new_x="LEFT", new_y="NEXT")
+    pdf.set_font("ui", "B", 11)
+    pdf.set_text_color(*INK)
+    pdf.cell(60, 6, stamp, align="R")
+    pdf.set_y(34)
+
+    model = t(info.get("model_name") or "") or info.get("model") or "iPhone"
+    title = model + (f", {_capacity(info['capacity'])}" if info.get("capacity") else "")
+    pdf.set_font("ui", "B", 20)
+    pdf.cell(0, 11, title, new_x="LMARGIN", new_y="NEXT")
+
+    # Two headline badges: activation state, and Activation Lock (what a buyer checks first).
+    activated = info.get("activation") == "Activated"
+    act_word = t(str(ACTIVATION_RU.get(info.get("activation"), info.get("activation") or "—"))).capitalize()
+    act_color = (31, 157, 85) if activated else (199, 119, 0)
+
+    lock = _find(results, "Локатор (блокировка активации)")
+    if lock and lock.get("status") == "ok":
+        lock_word, lock_color = t("Нет блокировки"), (31, 157, 85)
+    elif lock and lock.get("status") == "bad":
+        lock_word, lock_color = t("Включена"), (224, 38, 47)
+    else:
+        lock_word, lock_color = t("Не определена"), MUTED
+
+    gap = 6
+    w = (pdf.w - pdf.l_margin - pdf.r_margin - gap) / 2
+    y = pdf.get_y() + 1
+    _badge(pdf, pdf.l_margin, y, w, t("Активация"), act_word, act_color)
+    _badge(pdf, pdf.l_margin + w + gap, y, w, t("Блокировка активации (Локатор)"), lock_word, lock_color)
+    pdf.set_y(y + 20)
+
+    _section(pdf, t("Идентификация"))
+    rows = [(t("Серийный номер"), info.get("serial")), (t("IMEI"), info.get("imei"))]
+    if info.get("imei2"):
+        rows.append((t("IMEI 2"), info["imei2"]))
+    rows += [(t("Модель"), f"{model} ({info.get('model')})"),
+             (t("iOS"), f"{info.get('ios')} ({info.get('build')})" if info.get("ios") else None),
+             (t("Память"), _capacity(info.get("capacity"))),
+             (t("Модем"), info.get("baseband"))]
+    _pairs(pdf, rows)
+
+    b = info.get("battery") or {}
+    if b:
+        _section(pdf, t("Батарея"))
+        brows = []
+        if b.get("health") is not None:
+            brows.append((t("Ёмкость (здоровье)"), f"{min(b['health'], 100)}%"
+                          + (f" ({t('новая батарея')})" if b["health"] > 100 else "")))
+        if b.get("full_mah"):
+            brows.append((t("Текущая / заводская"), f"{b['full_mah']} / {b.get('design_mah')} {t('мАч')}"))
+        if b.get("cycles") is not None:
+            brows.append((t("Циклы зарядки"), b["cycles"]))
+        _pairs(pdf, brows)
+
+    if results:
+        bad = sum(r["status"] == "bad" for r in results)
+        warn = sum(r["status"] == "warn" for r in results)
+        color = (224, 38, 47) if bad else (199, 119, 0) if warn else (31, 157, 85)
+        verdict = t("Не годен") if bad else t("Годен с замечаниями") if warn else t("Годен")
+        detail = t("Найдены неисправности: {n}", n=bad) if bad else \
+            t("Есть замечания: {n}", n=warn) if warn else t("Неисправностей не найдено")
+        _section(pdf, t("Итог проверки"))
+        pdf.set_font("ui", "B", 13)
+        pdf.set_text_color(*color)
+        pdf.cell(0, 7, verdict, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("ui", "", 9.5)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(0, 5, detail, new_x="LMARGIN", new_y="NEXT")
+
+    if info.get("note"):
+        _section(pdf, t("Заметка"))
+        pdf.set_font("ui", "", 9.5)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 5, info["note"], new_x="LMARGIN", new_y="NEXT")
+
+    pdf.ln(3)
+    pdf.set_font("ui", "", 8)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(0, 4, t("Паспорт носит информационный характер и отражает данные, которые устройство "
+                           "сообщает по USB. iActivator не обходит блокировку активации."),
+                   new_x="LMARGIN", new_y="NEXT")
+
+    safe = "".join(c for c in f"{title}_{info.get('serial') or ''}" if c.isalnum() or c in " _-,").strip()
+    path = reports_dir() / f"{t('Паспорт')}_{safe}_{now.strftime('%Y-%m-%d_%H-%M')}.pdf"
+    pdf.output(str(path))
+    return path
+
+
 def open_file(path: Path) -> None:
     import subprocess
     if sys.platform == "win32":

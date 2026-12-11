@@ -47,13 +47,52 @@ def _ssl_context() -> ssl.SSLContext:
 
 
 def _ver_tuple(s: str) -> tuple:
+    """Version as a tuple for comparison.
+
+    A fourth segment is the build / hotfix number: an urgent fix ships under the
+    same visible version with the build bumped (3.0.7 → 3.0.7.1), and the updater
+    offers it because (3, 0, 7, 1) > (3, 0, 7). Trailing zeros are dropped first so
+    padding alone never looks like a newer build: 3.0.7 and 3.0.7.0 compare equal.
+    """
     out = []
     for part in (s or "").lstrip("vV").split("."):
         if part.isdigit():
             out.append(int(part))
         else:
             break
+    while len(out) > 1 and out[-1] == 0:
+        out.pop()
     return tuple(out)
+
+
+# A release is urgent when its title or notes carry one of these markers; the banner
+# then tells the user to install now instead of waiting. Case-insensitive.
+_URGENT_MARKERS = ("[urgent]", "[срочно]", "[hotfix]", "[критично]")
+
+
+def _clean_notes(body: str, max_lines: int = 12, max_chars: int = 900) -> str:
+    """Release notes as short plain text for the "what's new" panel in the banner.
+
+    GitHub release bodies are Markdown; strip the heaviest markup, drop the urgent
+    markers and any HTML-comment lines, and cap the length so the banner stays small.
+    """
+    import re
+    lines = []
+    for raw in (body or "").replace("\r\n", "\n").split("\n"):
+        ln = raw.strip()
+        for m in _URGENT_MARKERS:
+            ln = re.sub(re.escape(m), "", ln, flags=re.IGNORECASE)
+        ln = re.sub(r"<!--.*?-->", "", ln)
+        ln = re.sub(r"^#{1,6}\s*", "", ln)              # headings
+        ln = re.sub(r"^[-*]\s+", "• ", ln)              # bullet markers
+        ln = re.sub(r"\*\*(.+?)\*\*", r"\1", ln)         # bold
+        ln = re.sub(r"`(.+?)`", r"\1", ln)               # inline code
+        ln = ln.strip()
+        if ln:
+            lines.append(ln)
+        if len(lines) >= max_lines:
+            break
+    return "\n".join(lines)[:max_chars].strip()
 
 
 # Release file names. Up to v3.0 they were "iActivator.exe" and "iActivator-mac.zip".
@@ -92,6 +131,10 @@ def check(force: bool = False) -> dict:
                 info["size"] = a.get("size")
                 info["digest"] = a.get("digest")  # "sha256:…", published by GitHub for newer releases
         info["available"] = _ver_tuple(info.get("latest", "")) > _ver_tuple(__version__)
+        body = data.get("body") or ""
+        marks = ((data.get("name") or "") + " " + body).lower()
+        info["urgent"] = info["available"] and any(m in marks for m in _URGENT_MARKERS)
+        info["notes"] = _clean_notes(body)
     except Exception as e:
         info["error"] = True  # offline, no releases yet, or TLS/cert trouble
         try:
