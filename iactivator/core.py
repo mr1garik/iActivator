@@ -302,6 +302,12 @@ async def device(serial: str):
     lockdown = await CONNECTIONS.take(serial)
     try:
         yield lockdown
+    except GeneratorExit:
+        # The generator is being force-closed (its task is gone, the loop is shutting down,
+        # or it is garbage-collected). Awaiting anything now raises "coroutine ignored
+        # GeneratorExit", so let it propagate at once; the OS frees the socket on exit, and
+        # a normal timeout cancels with CancelledError, which still closes cleanly below.
+        raise
     except BaseException:
         await _close_quietly(lockdown)  # never hand a connection in an unknown state to the next caller
         raise

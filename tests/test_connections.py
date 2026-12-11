@@ -138,6 +138,27 @@ class Pool(unittest.TestCase):
         self.assertTrue(self.opened[0].closed)
         self.assertEqual(len(self.opened), 2)
 
+    def test_force_closing_a_suspended_user_does_not_ignore_generatorexit(self):
+        # Issue #7 ("coroutine ignored GeneratorExit"): when the coroutine using the
+        # connection is force-closed while suspended inside the context (coro.close()
+        # throws GeneratorExit, e.g. a timed-out/abandoned task or the loop shutting
+        # down), the cleanup must not await — awaiting suspends again and crashes.
+        class _Suspend:
+            def __await__(self):
+                yield  # an unfinished await: hands control back, like real I/O
+
+        async def body():
+            async with core.device("A") as lockdown:
+                async def slow_close():
+                    await _Suspend()  # a real lockdown.close() suspends
+                    lockdown.closed = True
+                lockdown.close = slow_close
+                await _Suspend()  # suspended here when we force-close
+
+        coro = body()
+        coro.send(None)   # run up to the suspension inside the context
+        coro.close()      # force-close: GeneratorExit must propagate, not raise RuntimeError
+
     def test_two_at_once_do_not_share_or_leak(self):
         async def user(started, release):
             async with core.device("A") as lockdown:
