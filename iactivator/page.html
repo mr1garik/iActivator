@@ -251,6 +251,11 @@
   .updrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   #updResult .upd-install, #updResult .upd-get { background:var(--brand); color:#fff; border-color:transparent; }
   #updResult .upd-retry { background:transparent; color:var(--brand); border-color:var(--brand); }
+  .card.foldable > h2 { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
+  .card.foldable > h2::after { content:""; margin-left:auto; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .15s; }
+  .card.foldable.folded > h2 { margin-bottom:0; }
+  .card.foldable.folded > h2::after { transform:rotate(-45deg); }
+  .card.foldable.folded > :not(h2) { display:none; }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -821,7 +826,7 @@
       <div id="updResult" class="hint" style="margin-top:10px"></div>
     </div>
     <div class="grid">
-      <div class="card">
+      <div class="card foldable" data-fold="feat">
         <h2>Возможности</h2>
         <ul class="feat">
           <li>Активация iPhone через интернет компьютера</li>
@@ -831,7 +836,7 @@
           <li>Проверка Локатора, MDM и неисправностей</li>
         </ul>
       </div>
-      <div class="card">
+      <div class="card foldable" data-fold="info">
         <h2>Сведения</h2>
         <dl id="aboutInfo"></dl>
         <div class="sep"></div>
@@ -850,21 +855,21 @@
       </div>
       <div id="wallets"></div>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="also">
       <h2>Смотрите также</h2>
       <div class="row" style="justify-content:space-between; gap:12px">
         <span>iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.</span>
         <button id="panicReader" title="Открыть iOS Panic Reader на GitHub"><svg><use href="#i-pulse"/></svg>iOS Panic Reader</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="src">
       <h2>Исходный код</h2>
       <div class="row" style="justify-content:space-between; gap:12px">
         <span>iActivator — открытая программа. Код, новые версии и отслеживание проблем на GitHub.</span>
         <button id="repoLink" title="Открыть репозиторий на GitHub"><svg><use href="#i-code"/></svg>Репозиторий</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card foldable" data-fold="keys">
       <h2>Горячие клавиши</h2>
       <dl class="keys">
         <dt><kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd></dt><dd>Запустить активацию</dd>
@@ -3554,6 +3559,22 @@ function renderAboutUpdate(u) {
   }
 }
 
+// Collapsible sections on the About page, so sections the user doesn't need don't take
+// up space. Each remembers its own open/closed state (per viewer, best-effort).
+function setupFoldable() {
+  document.querySelectorAll("#p-about .card.foldable").forEach(card => {
+    const key = "fold:" + card.dataset.fold;
+    let folded = false;
+    try { folded = localStorage.getItem(key) === "1"; } catch {}
+    card.classList.toggle("folded", folded);
+    const h = card.querySelector("h2");
+    if (h) h.onclick = () => {
+      const now = card.classList.toggle("folded");
+      try { localStorage.setItem(key, now ? "1" : "0"); } catch {}
+    };
+  });
+}
+
 // After updating to a new version, invite the user to star the project on GitHub — once.
 async function checkStar() {
   try {
@@ -4109,6 +4130,7 @@ async function init() {
   renderAbout();              // re-render with the final language (settings may differ from the cached one)
   showSupport(aboutData);
   $("checkResults").textContent = T(CHECK_DEFAULT);
+  setupFoldable();
   checkUpdate(false);
   checkStar();
   pollLog();
