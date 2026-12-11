@@ -250,6 +250,7 @@
   .updbar.star button.ghost { background:transparent; color:var(--muted); border-color:var(--line); }
   .updrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   #updResult .upd-install, #updResult .upd-get { background:var(--brand); color:#fff; border-color:transparent; }
+  #updResult .upd-retry { background:transparent; color:var(--brand); border-color:var(--brand); }
   .steps { display:flex; flex-direction:column; gap:10px; }
   .step { display:flex; gap:9px; align-items:center; font-size:14px; }
   .step svg { flex:none; }
@@ -3533,7 +3534,14 @@ async function checkUpdate(force) {
 function renderAboutUpdate(u) {
   const el = $("updResult");
   if (!el) return;
-  if (!u || u.error) { el.textContent = updErrorText(u); return; }
+  if (!u || u.error) {
+    el.innerHTML = `<div class="updrow"><span>${updErrorText(u)}</span><button class="upd-retry ghost">${T("Повторить")}</button></div>`;
+    el.querySelector(".upd-retry").onclick = async () => {
+      el.textContent = T("Проверяю…");
+      renderAboutUpdate(await checkUpdate(true));
+    };
+    return;
+  }
   if (u.available) {
     const head = u.urgent ? `⚠ ${T("Срочное обновление")} ${esc(u.latest)}`
                           : `${T("Есть новая версия")} ${esc(u.latest)}`;
