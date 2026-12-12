@@ -55,9 +55,19 @@ class DeviceStateHint(unittest.TestCase):
         self.assertIn("не готов", hint.lower())
         self.assertTrue(core._is_transient_usbmux(str(e)))
 
+    def test_savepairrecord_rejection_is_recognised(self):
+        # Issue #10: usbmuxd refuses to persist the pair record ("rejected the SavePairRecord request").
+        e = Exception("usbmuxd rejected the SavePairRecord request")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertTrue(core._is_pair_save_rejection(str(e)))
+        i18n.set_lang("en")
+        self.assertIn("Trust This Computer", core.device_state_hint(e))
+
     def test_real_error_gets_no_hint(self):
         self.assertIsNone(core.device_state_hint(Exception("totally unexpected failure")))
         self.assertFalse(core._is_transient_usbmux("totally unexpected failure"))
+        self.assertFalse(core._is_pair_save_rejection("totally unexpected failure"))
 
     def test_hint_is_translated(self):
         i18n.set_lang("en")
@@ -83,6 +93,24 @@ class ConnectRetry(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] < 3:  # fail twice, succeed on the third
                 raise Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
+            return "LOCKDOWN"
+
+        conns = core._Connections()
+        with patch.object(core, "_ensure_backend", lambda: None), \
+             patch.object(core, "create_using_usbmux", flaky, create=True), \
+             patch("asyncio.sleep", self._nosleep):
+            result = self._run(conns.take("SER"))
+        self.assertEqual(result, "LOCKDOWN")
+        self.assertEqual(calls["n"], 3)
+
+    def test_retries_savepairrecord_then_succeeds(self):
+        from unittest.mock import patch
+        calls = {"n": 0}
+
+        async def flaky(**kw):
+            calls["n"] += 1
+            if calls["n"] < 3:  # fail twice, succeed on the third
+                raise Exception("usbmuxd rejected the SavePairRecord request")
             return "LOCKDOWN"
 
         conns = core._Connections()

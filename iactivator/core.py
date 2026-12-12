@@ -210,6 +210,10 @@ def device_state_hint(e: BaseException) -> Optional[str]:
             or ("pairing" in text and ("denied" in text or "dialog" in text))):
         return t("iPhone не сопряжён с этим компьютером. Разблокируйте экран и при запросе "
                  "нажмите «Доверять этому компьютеру», затем подключите снова.")
+    if _is_pair_save_rejection(text):
+        return t("Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран "
+                 "и нажмите «Доверять этому компьютеру», затем переподключите кабель. "
+                 "Если не поможет — перезапустите программу или компьютер.")
     if _is_transient_usbmux(text):
         return t("iPhone только что подключён и ещё не готов. Подождите пару секунд или "
                  "переподключите кабель.")
@@ -222,6 +226,14 @@ def _is_transient_usbmux(text: str) -> bool:
     two, so it is retried, and if it still fails it gets a calm hint instead of a traceback."""
     text = text.lower()
     return "usbmuxd rejected the connect request" in text or "connectionfailed" in text
+
+
+def _is_pair_save_rejection(text: str) -> bool:
+    """usbmuxd (the Apple Mobile Device service) sometimes refuses to persist a fresh pair
+    record ("usbmuxd rejected the SavePairRecord request"), usually a service race right after
+    the phone is plugged in or before the Trust dialog is accepted. It is retried, and if it
+    still fails it gets a calm hint instead of a traceback."""
+    return "savepairrecord" in text.lower()
 
 
 async def _close_quietly(lockdown) -> None:
@@ -266,7 +278,7 @@ class _Connections:
                 return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
             except Exception as e:
                 last = e
-                if attempt < 3 and _is_transient_usbmux(str(e)):
+                if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))):
                     await asyncio.sleep(0.4 * (attempt + 1))
                     continue
                 raise
