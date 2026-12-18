@@ -36,14 +36,21 @@ workflows:
       vars:
         # Set GITHUB_TOKEN in Codemagic (Environment variables) to enable the release upload.
         GITHUB_TOKEN: $GITHUB_TOKEN
+        # Belt-and-suspenders: anything compiled during the build targets this floor too.
+        MACOSX_DEPLOYMENT_TARGET: "11.0"
     scripts:
       - name: Build iActivator.app and package it
         script: |
           set -e
-          # The pinned fpdf2 needs Python >= 3.10; install 3.12 and use it by full path so
-          # Homebrew linking can't get in the way.
-          brew install python@3.12
-          PY="$(brew --prefix python@3.12)/bin/python3.12"
+          # Use the OFFICIAL python.org universal2 build, NOT Homebrew. Homebrew's Python is
+          # compiled for the builder's current macOS, so when Codemagic's image moved to a newer
+          # macOS the bundled runtime started referencing a libSystem symbol (_dup3) that doesn't
+          # exist on macOS Sequoia and earlier — the app then failed to launch there (issue #13).
+          # The python.org universal2 build has a low deployment target, so it runs on old macOS.
+          PYPKG=python-3.12.8-macos11.pkg
+          curl -fsSLo "/tmp/$PYPKG" "https://www.python.org/ftp/python/3.12.8/$PYPKG"
+          sudo installer -pkg "/tmp/$PYPKG" -target /
+          PY=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
           "$PY" --version
           "$PY" -m venv .venv
           .venv/bin/python -m pip install --upgrade pip
@@ -69,7 +76,7 @@ workflows:
             api="https://api.github.com/repos/${OWNER}/${REPO}"
             rels="$(curl -sS -H "Authorization: token $GITHUB_TOKEN" "$api/releases?per_page=100")"
             RELID="$(printf '%s' "$rels" | python3 -c "import sys,json;print(next((r['id'] for r in json.load(sys.stdin) if r['tag_name']=='$TAG'), ''))")"
-            if [ -z "$RELID" ]; then echo "No release $TAG found — build it on GitHub first."; exit 1; fi
+            if [ -z "$RELID" ]; then echo "No release $TAG yet — skipping upload. Build Windows on GitHub first, then re-run; the archive is on this build page meanwhile."; exit 0; fi
             OLD="$(printf '%s' "$rels" | python3 -c "import sys,json;rs=json.load(sys.stdin);r=next(x for x in rs if x['tag_name']=='$TAG');print(next((a['id'] for a in r['assets'] if a['name']=='iActivator-macos.zip'),''))")"
             if [ -n "$OLD" ]; then
               curl -sS -X DELETE -H "Authorization: token $GITHUB_TOKEN" "$api/releases/assets/$OLD" >/dev/null

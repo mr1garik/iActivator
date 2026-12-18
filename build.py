@@ -61,9 +61,28 @@ def pyinstaller_args(entry: str = "main.py", name: str = "iActivator", excludes:
     return args + [entry]
 
 
+# macOS floor. The app is packaged against the python.org universal2 build of Python, whose
+# arm64 slice runs on Big Sur (11.0) and up — so 11.0 is the real minimum on Apple Silicon.
+# Declaring it means a genuinely-too-old macOS shows the normal "needs a newer version of macOS"
+# dialog instead of the app sitting silently in the menu bar (see issue #13).
+MACOS_MIN = "11.0"
+
+
+def set_mac_min_version(app: str = "dist/iActivator.app", version: str = MACOS_MIN) -> None:
+    """Write LSMinimumSystemVersion into the built .app's Info.plist."""
+    import plistlib
+    from pathlib import Path
+    plist = Path(app) / "Contents" / "Info.plist"
+    data = plistlib.loads(plist.read_bytes())
+    data["LSMinimumSystemVersion"] = version
+    plist.write_bytes(plistlib.dumps(data))
+
+
 def main() -> None:
     import PyInstaller.__main__
     PyInstaller.__main__.run(pyinstaller_args())
+    if sys.platform == "darwin":
+        set_mac_min_version()
 
 
 if __name__ == "__main__":

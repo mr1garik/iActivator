@@ -66,5 +66,19 @@ class Options(unittest.TestCase):
         self.assertEqual(sorted(needed & set(build.EXCLUDES)), [])
 
 
+class MacMinVersion(unittest.TestCase):
+    def test_sets_lsminimumsystemversion_in_info_plist(self):
+        import plistlib
+        import tempfile
+        from pathlib import Path
+        d = Path(tempfile.mkdtemp()) / "iActivator.app" / "Contents"
+        d.mkdir(parents=True)
+        (d / "Info.plist").write_bytes(plistlib.dumps({"CFBundleName": "iActivator"}))
+        build.set_mac_min_version(str(d.parent), version="11.0")
+        data = plistlib.loads((d / "Info.plist").read_bytes())
+        self.assertEqual(data["LSMinimumSystemVersion"], "11.0")
+        self.assertEqual(data["CFBundleName"], "iActivator")  # existing keys are kept
+
+
 if __name__ == "__main__":
     unittest.main()
