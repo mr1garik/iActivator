@@ -451,6 +451,7 @@ async def get_device_details(serial: str) -> dict:
             "activation": v.get("ActivationState"),
             "region_code": v.get("RegionInfo"),          # e.g. "LL/A" — the market the phone was made for
             "region_name": region_name(v.get("RegionInfo")),  # e.g. "USA", or None when the code is unknown
+            "sim": sim_kind(v),                           # "single" | "dual" | None — from IMEI/IMEI2, not region
             "battery": None,
         }
         try:
@@ -556,6 +557,22 @@ def carrier_name(v: dict) -> Optional[str]:
         if bid and bid.startswith("com.apple.") and bid.split(".")[-1] not in ("Unknown", "Default"):
             return re.sub(r"_[a-z]{2}$", "", bid.split(".")[-1]).replace("_", " ")
     return None
+
+
+def sim_kind(v: dict) -> Optional[str]:
+    """Which SIM lines the iPhone reports — from the device itself, not guessed by region.
+
+    A phone reports a second IMEI (IMEI2) only when it has an eSIM line, so IMEI2 is a
+    reliable, device-backed sign of eSIM. We only state what the values prove:
+      - "dual"   — two cellular lines; the second is eSIM  → "SIM + eSIM"
+      - "single" — one cellular line                       → "SIM"
+      - None     — no cellular at all (Wi-Fi iPad / iPod)  → nothing shown
+    We do not claim whether the first line is a physical tray or an eSIM, because that
+    cannot be read over USB — the same model is sold both ways depending on the market."""
+    imei = v.get("InternationalMobileEquipmentIdentity")
+    if not imei and not v.get("TelephonyCapability"):
+        return None
+    return "dual" if v.get("InternationalMobileEquipmentIdentity2") else "single"
 
 
 def sim_checks(v: dict) -> list[dict]:

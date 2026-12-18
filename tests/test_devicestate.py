@@ -96,6 +96,22 @@ class DeviceStateHint(unittest.TestCase):
         self.assertIn("Trust This Computer", hint)
 
 
+class SimKind(unittest.TestCase):
+    def test_dual_when_second_imei_present(self):
+        self.assertEqual(core.sim_kind({"InternationalMobileEquipmentIdentity": "35",
+                                         "InternationalMobileEquipmentIdentity2": "35"}), "dual")
+
+    def test_single_when_only_one_imei(self):
+        self.assertEqual(core.sim_kind({"InternationalMobileEquipmentIdentity": "35"}), "single")
+
+    def test_single_when_telephony_but_no_imei_yet(self):
+        self.assertEqual(core.sim_kind({"TelephonyCapability": True}), "single")
+
+    def test_none_without_cellular(self):
+        self.assertIsNone(core.sim_kind({"TelephonyCapability": False}))
+        self.assertIsNone(core.sim_kind({}))
+
+
 class ConnectRetry(unittest.TestCase):
     """take() retries the transient usbmux rejection and eventually connects."""
 

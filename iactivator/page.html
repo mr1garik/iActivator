@@ -3706,6 +3706,8 @@ async function loadInfo(record) {
   if (d.imei2) items.splice(4, 0, ["IMEI 2", `<span class="mono">${esc(d.imei2)}</span>`, d.imei2]);
   // The market the phone was made for, from its part-number region code (e.g. LL/A = USA).
   if (d.region_code) items.push(["Регион аппарата", d.region_name ? `${esc(d.region_name)} <small class="empty">(${esc(d.region_code)})</small>` : `<span class="mono">${esc(d.region_code)}</span>`, d.region_code]);
+  // SIM lines from IMEI/IMEI2 (device data, not region): two lines means an eSIM is present.
+  if (d.sim) items.push(["SIM", d.sim === "dual" ? T("SIM + eSIM") : T("SIM")]);
   const b = d.battery;
   if (b) {
     if (b.health != null) {
