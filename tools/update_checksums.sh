@@ -41,7 +41,7 @@ echo "$ASSETS_JSON" | python3 -c 'import sys,json;[print(a["url"],a["name"]) for
       gh api -H "Accept: application/octet-stream" "$url" > "$name"
     done
 
-ls -1 *.exe *.zip *.dmg 2>/dev/null | sort | xargs sha256sum > SHA256SUMS.txt
+find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt
 echo "--- SHA256SUMS.txt ---"; cat SHA256SUMS.txt
 
 # Replace the existing SHA256SUMS.txt asset (delete old, upload new).
