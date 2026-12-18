@@ -8,6 +8,8 @@ A free, open-source desktop app (Windows & macOS) for activating and setting up 
 
 Already on 3.0.4 or later? The in-app update installs itself and keeps your history and settings — on Windows and macOS.
 
+> **Known issue (macOS):** builds from 3.0.6 onward (this one included) may not launch on macOS Sequoia (15.x) or earlier — the app shows in the menu bar but never opens. It's a build-time library mismatch, not the app itself. A Sequoia-compatible macOS build is coming in the next release. If you're on Sequoia, stay on 3.0.5 for now. Windows is unaffected. (See issue #13.)
+
 ## ✨ New
 - **Device region.** The info panel shows which market the iPhone was made for, read from its part-number code (e.g. `LL/A` → USA). Unknown codes are shown as-is — nothing is guessed.
 - **SIM / eSIM.** It shows whether the phone has one cellular line (**SIM**) or two (**SIM + eSIM**), read from the phone's own IMEI data (a second IMEI exists only for an eSIM line) — not guessed from the region.
