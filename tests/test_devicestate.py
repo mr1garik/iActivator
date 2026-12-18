@@ -73,6 +73,17 @@ class DeviceStateHint(unittest.TestCase):
         i18n.set_lang("en")
         self.assertIn("Trust This Computer", core.device_state_hint(e))
 
+    def test_service_unavailable_is_recognised(self):
+        # Issue #12: "The device does not offer the requested service" — some lockdown
+        # services aren't offered until the iPhone is unlocked/trusted or activated.
+        e = Exception("The device does not offer the requested service")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertTrue(core.is_service_unavailable(e))
+        self.assertIn("сервис", hint.lower())
+        i18n.set_lang("en")
+        self.assertIn("Trust This Computer", core.device_state_hint(e))
+
     def test_real_error_gets_no_hint(self):
         self.assertIsNone(core.device_state_hint(Exception("totally unexpected failure")))
         self.assertFalse(core._is_transient_usbmux("totally unexpected failure"))
