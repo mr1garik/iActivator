@@ -279,11 +279,19 @@
   /* "Запустить" button at the top of the window (Settings → Appearance). */
   html.start-top .wrap .bar { order:-1; border-top:0; border-bottom:1px solid var(--line); }
   .steps { display:flex; flex-direction:column; gap:10px; }
-  .step { display:flex; gap:9px; align-items:center; font-size:14px; }
-  .step svg { flex:none; }
+  .step { display:flex; gap:9px; align-items:center; font-size:14px; position:relative; }
+  .step svg { flex:none; position:relative; z-index:1; }
   .step small { color:var(--muted); }
   .step.spinning svg { animation:r .9s linear infinite; }
   .step.pending, .step.skipped { color:var(--muted); }
+  /* Progress spine: a short connector in the gap under each step's icon, which turns green
+     once that step is done — so you can see how far the run has got. */
+  .step:not(:last-child)::before { content:""; position:absolute; left:7px; top:100%; width:2px; height:10px;
+    background:var(--line); z-index:0; }
+  .step.ok:not(:last-child)::before, .step.skipped:not(:last-child)::before,
+  .step.warn:not(:last-child)::before { background:var(--good); }
+  /* Current step stands out, not just a spinning icon. */
+  .step.run { background:var(--accent-soft); border-radius:8px; }
 
   /* guided 1-2-3 flow stepper */
   .flow { display:flex; align-items:center; gap:6px; margin-bottom:8px; padding:9px 18px;
@@ -519,6 +527,22 @@
       15% { opacity:1; }
       100% { opacity:0; transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateX(var(--d,90px)) rotate(320deg); }
     }
+
+    /* The spine segment fills in smoothly as a step completes. */
+    .step::before { transition: background .35s var(--ease-out); }
+    /* The running step gently breathes so "what's happening now" is obvious. */
+    .step.run { animation: stepGlow 1.8s ease-in-out infinite; }
+    @keyframes stepGlow { 0%,100% { box-shadow:0 0 0 1px transparent; } 50% { box-shadow:0 0 0 3px var(--accent-soft); } }
+    /* Status line and the "today" tally change with a soft transition, not a hard jump. */
+    #status.flip { animation: statusFlip .28s var(--ease-out); }
+    @keyframes statusFlip { from { opacity:.25; transform:translateY(2px); } to { opacity:1; transform:none; } }
+    #todayBadge.tick { animation: badgeTick .4s cubic-bezier(.2,.8,.3,1.5); }
+    @keyframes badgeTick { 0% { transform:scale(1); } 40% { transform:scale(1.18); } 100% { transform:scale(1); } }
+    /* A phone slides in when it connects, and settles when it leaves. */
+    .conn.conn-in { animation: connIn .4s var(--ease-out); }
+    .conn.conn-out { animation: connOut .4s var(--ease-out); }
+    @keyframes connIn { from { opacity:.25; transform:translateX(-8px); } to { opacity:1; transform:none; } }
+    @keyframes connOut { from { opacity:.4; } to { opacity:1; } }
   }
 
   /* Economy mode (Settings → "Экономный режим"): for weak / old PCs such as a 2nd-gen Core i5.
@@ -3555,11 +3579,29 @@ function playChime(ok) {
 }
 
 // ---------- devices ----------
+let _connHad = false;  // was a phone connected on the previous update? — drives the connect/leave animation
 function setConn(label) {
-  $("connDot").classList.toggle("on", !!label);
+  const now = !!label;
+  $("connDot").classList.toggle("on", now);
   $("connText").textContent = label || T("Нет устройства");
+  if (now !== _connHad) {
+    const c = document.querySelector(".conn");
+    if (c) { c.classList.remove("conn-in", "conn-out"); void c.offsetWidth; c.classList.add(now ? "conn-in" : "conn-out"); }
+  }
+  _connHad = now;
   setStage();
 }
+// Soft transition whenever the status line or the "today" tally changes its text. The class is
+// always toggled; the CSS only animates it when motion is enabled (economy/anim-off strip it).
+(function () {
+  const bump = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  for (const [id, cls] of [["status", "flip"], ["todayBadge", "tick"]]) {
+    const el = $(id); if (!el) continue;
+    let last = el.textContent;
+    new MutationObserver(() => { const v = el.textContent; if (v !== last) { last = v; bump(el, cls); } })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  }
+})();
 // Guided 1-2-3 flow on the Activation screen: step 1 until a phone is plugged in,
 // step 2 once it is connected and ready to configure, step 3 while a job is running.
 function setStage() {
