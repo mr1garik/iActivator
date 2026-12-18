@@ -3310,7 +3310,14 @@ function show(page) {
   if (page === "history") loadHistory();
   if (page === "stats") loadStats();
   if (page === "log") $("log").scrollTop = $("log").scrollHeight;
-  if (page === "about" && lastUpd) renderAboutUpdate(lastUpd);
+  if (page === "about") {
+    if (lastUpd) renderAboutUpdate(lastUpd);
+    else {  // no result yet (first check still running, or it failed silently) — never leave it blank
+      const el = $("updResult");
+      if (el) el.textContent = T("Проверяю…");
+      checkUpdate(false).then(u => { if ($("p-about").classList.contains("on")) renderAboutUpdate(u); });
+    }
+  }
 }
 
 
@@ -4035,7 +4042,13 @@ async function checkUpdate(force) {
     }
     if ($("p-about").classList.contains("on")) renderAboutUpdate(u);
     return u;
-  } catch (e) { return null; }
+  } catch (e) {
+    // The request itself failed (not a server-reported error). Remember it so the About
+    // page can show a clear "couldn't check — retry" instead of staying blank.
+    lastUpd = { error: true, error_kind: "other" };
+    if ($("p-about").classList.contains("on")) renderAboutUpdate(lastUpd);
+    return lastUpd;
+  }
 }
 
 // The update area on the About page: shows the result and lets the user install right there.
