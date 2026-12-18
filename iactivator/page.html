@@ -837,6 +837,8 @@
         </select></div>
       <label class="sw"><input type="checkbox" id="startTop"><span class="t">Кнопка «Запустить» сверху
         <small>Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать</small></span></label>
+      <label class="sw"><input type="checkbox" id="confirmRun" checked><span class="t">Подтверждать перед запуском
+        <small>Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.</small></span></label>
       <label class="sw"><input type="checkbox" id="animOn" checked><span class="t">Анимация
         <small>Плавные переходы, появление элементов и пульсация логотипа. Выключите, если хотите строгий интерфейс без движения (тени и оформление остаются).</small></span></label>
       <label class="sw"><input type="checkbox" id="liteOn"><span class="t">Экономный режим
@@ -1339,6 +1341,8 @@ const T_EN = {
   "Журнал пуст": "Journal is empty", "Нет записей по этому фильтру": "No entries match this filter",
   // settings
   "Кнопка «Запустить» сверху": "“Start” button on top",
+  "Подтверждать перед запуском": "Confirm before running",
+  "Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.": "Show the settings summary (“Check before running”) before starting. Turn it off to run straight from the button.",
   "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Moves the bar with the “Start” button to the top of the window, so you don't have to scroll to reach it",
   "Экономный режим": "Economy mode",
   "Анимация": "Animation",
@@ -1682,6 +1686,8 @@ const T_UK = {
   "Для отправки (без номеров)": "Для надсилання (без номерів)",
   "Журнал пуст": "Журнал порожній", "Нет записей по этому фильтру": "Немає записів за цим фільтром",
   "Кнопка «Запустить» сверху": "Кнопка «Запустити» зверху",
+  "Подтверждать перед запуском": "Підтверджувати перед запуском",
+  "Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.": "Показувати вікно зі списком налаштувань («Перевірте перед запуском») перед запуском. Вимкніть, щоб запускати одразу по кнопці.",
   "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Переносить панель з кнопкою «Запустити» нагору вікна, щоб до неї не треба було прокручувати",
   "Экономный режим": "Економний режим",
   "Анимация": "Анімація",
@@ -1887,6 +1893,8 @@ const T_PL = {
   "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Jednostronicowy paszport urządzenia do sprzedaży: model, pamięć, bateria, IMEI i status aktywacji",
   "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Przygotowuję paszport urządzenia: sprawdzam iPhone’a… (do minuty)",
   "Кнопка «Запустить» сверху": "Przycisk „Uruchom” na górze",
+  "Подтверждать перед запуском": "Potwierdzaj przed uruchomieniem",
+  "Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.": "Pokazuj okno z listą ustawień („Sprawdź przed uruchomieniem”) przed startem. Wyłącz, aby uruchamiać od razu przyciskiem.",
   "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Przenosi pasek z przyciskiem „Uruchom” na górę okna, aby nie trzeba było do niego przewijać",
   "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub tymczasowo ogranicza żądania (często z powodu VPN). Spróbuj później lub bez VPN.",
   "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę na komputerze.",
@@ -2333,6 +2341,8 @@ const T_ES = {
   "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Pasaporte del dispositivo en una página para la venta: modelo, almacenamiento, batería, IMEI y estado de activación",
   "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Preparando el pasaporte del dispositivo: comprobando el iPhone… (hasta un minuto)",
   "Кнопка «Запустить» сверху": "Botón «Iniciar» arriba",
+  "Подтверждать перед запуском": "Confirmar antes de iniciar",
+  "Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.": "Mostrar la ventana con el resumen de ajustes («Comprueba antes de iniciar») antes de iniciar. Desactívalo para iniciar directamente con el botón.",
   "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Mueve la barra con el botón «Iniciar» a la parte superior de la ventana, para no tener que desplazarte hasta ella",
   "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub está limitando las solicitudes temporalmente (a menudo por una VPN). Inténtalo más tarde o sin VPN.",
   "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "No se pudo establecer una conexión segura. Comprueba la fecha y la hora del ordenador.",
@@ -2779,6 +2789,8 @@ const T_DE = {
   "Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации": "Einseitiger Gerätepass für den Verkauf: Modell, Speicher, Batterie, IMEI und Aktivierungsstatus",
   "Готовлю паспорт устройства: проверяю iPhone… (до минуты)": "Erstelle den Gerätepass: prüfe das iPhone… (bis zu einer Minute)",
   "Кнопка «Запустить» сверху": "„Starten“-Taste oben",
+  "Подтверждать перед запуском": "Vor dem Start bestätigen",
+  "Показывать окно со списком настроек («Проверьте перед запуском») перед запуском. Выключите, чтобы запускать сразу по кнопке.": "Vor dem Start das Fenster mit der Einstellungsübersicht („Vor dem Start prüfen“) anzeigen. Zum direkten Starten über die Taste ausschalten.",
   "Переносит панель с кнопкой «Запустить» наверх окна, чтобы до неё не нужно было прокручивать": "Verschiebt die Leiste mit der „Starten“-Taste an den oberen Fensterrand, damit man nicht dorthin scrollen muss",
   "GitHub временно ограничил запросы (часто из-за VPN). Попробуйте позже или без VPN.": "GitHub drosselt die Anfragen vorübergehend (oft wegen eines VPN). Versuche es später oder ohne VPN.",
   "Не удалось установить защищённое соединение. Проверьте дату и время на компьютере.": "Es konnte keine sichere Verbindung hergestellt werden. Prüfe Datum und Uhrzeit am Computer.",
@@ -3897,6 +3909,7 @@ async function loadSettings(applyLast) {
   $("gpuAccel").checked = s.ui.gpu_accel === true;
   $("startTop").checked = s.ui.start_top === true;
   applyStartTop(s.ui.start_top === true);
+  $("confirmRun").checked = s.ui.confirm_run !== false;  // default on: confirm before running
   $("notifyOn").checked = s.ui.notify !== false; soundOn = s.ui.notify !== false;
   LABELS = Object.assign({ enabled: false, size: "40x30", qr: "text", note: false, show: {}, field: "", footer: "" }, s.ui.labels || {});
   $("lblOn").checked = LABELS.enabled; $("lblSize").value = LABELS.size; $("lblQr").value = LABELS.qr;
@@ -4166,7 +4179,7 @@ async function job(path, body) {
   if (res.error) { addLog("❌ " + res.error, "error"); alert(res.error); }
   else if (body.ssid) loadSettings(false).then(() => { $("saved").value = body.ssid.trim(); fillNets(); });
 }
-function start() { if (needDevice()) showPreview(); }
+function start() { if (!needDevice()) return; if ($("confirmRun").checked) showPreview(); else job("/api/run", form()); }
 
 // Confirm-before-run: show exactly what will be applied to the phone.
 function selText(id) { const el = $(id); return el.selectedOptions[0]?.textContent || el.value; }
@@ -4541,6 +4554,7 @@ function applyAnim(on) {
 $("animOn").onchange = () => { applyAnim($("animOn").checked); api("/api/settings/ui", { anim: ANIM }); };
 function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
+$("confirmRun").onchange = () => { api("/api/settings/ui", { confirm_run: $("confirmRun").checked }); };
 $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAccel").checked }); $("gpuNote").style.display = ""; };
 $("exportBtn").onclick = async () => {
   $("exportBtn").disabled = true;
