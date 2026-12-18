@@ -3,14 +3,39 @@
 # Intel never picks the job up). It produces dist/iActivator-macos.zip — the same archive
 # build_mac.sh makes locally and the app's auto-update downloads (update.ASSET_MACOS).
 #
-# One-time setup: sign in at https://codemagic.io with GitHub, add this repository, then press
-# "Start new build" and pick the "iActivator macOS" workflow. Download the artifact from the
-# build page when it finishes, or attach it to the GitHub release.
+# One-time setup: sign in at https://codemagic.io with GitHub and add this repository.
+# After that the build starts on its own whenever app code changes on `main` (see
+# `triggering` below) — no need to press "Start new build" by hand.
+#
+# Optional, to attach the archive to the GitHub release automatically: in Codemagic, open
+# the app's settings → Environment variables and add GITHUB_TOKEN (a token with `repo`
+# scope), then the publishing step below uploads iActivator-macos.zip to the draft release
+# for the current version. Without the token the build still succeeds and you download the
+# archive from the build page and attach it by hand.
 workflows:
   macos:
     name: iActivator macOS
     instance_type: mac_mini_m2   # Apple Silicon -> native arm64 build (free tier)
     max_build_duration: 60
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+      when:
+        # Only rebuild when something that affects the macOS app changed, so doc- or
+        # workflow-only commits don't spend free-tier Mac minutes.
+        changeset:
+          includes:
+            - 'iactivator/'
+            - 'build.py'
+            - 'requirements.txt'
+            - 'constraints.txt'
+    environment:
+      vars:
+        # Set GITHUB_TOKEN in Codemagic (Environment variables) to enable the release upload.
+        GITHUB_TOKEN: $GITHUB_TOKEN
     scripts:
       - name: Build iActivator.app and package it
         script: |
@@ -28,3 +53,28 @@ workflows:
           cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
     artifacts:
       - dist/iActivator-macos.zip
+    publishing:
+      scripts:
+        - name: Attach iActivator-macos.zip to the GitHub draft release
+          script: |
+            set -e
+            if [ -z "${GITHUB_TOKEN:-}" ]; then
+              echo "No GITHUB_TOKEN set in Codemagic — skipping release upload."
+              echo "Download iActivator-macos.zip from this build page and attach it to the release by hand."
+              exit 0
+            fi
+            OWNER=mr1garik; REPO=iActivator
+            VER="$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)"
+            TAG="v${VER}"
+            api="https://api.github.com/repos/${OWNER}/${REPO}"
+            rels="$(curl -sS -H "Authorization: token $GITHUB_TOKEN" "$api/releases?per_page=100")"
+            RELID="$(printf '%s' "$rels" | python3 -c "import sys,json;print(next((r['id'] for r in json.load(sys.stdin) if r['tag_name']=='$TAG'), ''))")"
+            if [ -z "$RELID" ]; then echo "No release $TAG found — build it on GitHub first."; exit 1; fi
+            OLD="$(printf '%s' "$rels" | python3 -c "import sys,json;rs=json.load(sys.stdin);r=next(x for x in rs if x['tag_name']=='$TAG');print(next((a['id'] for a in r['assets'] if a['name']=='iActivator-macos.zip'),''))")"
+            if [ -n "$OLD" ]; then
+              curl -sS -X DELETE -H "Authorization: token $GITHUB_TOKEN" "$api/releases/assets/$OLD" >/dev/null
+            fi
+            curl -sS -X POST -H "Authorization: token $GITHUB_TOKEN" -H "Content-Type: application/zip" \
+              --data-binary @dist/iActivator-macos.zip \
+              "https://uploads.github.com/repos/${OWNER}/${REPO}/releases/${RELID}/assets?name=iActivator-macos.zip" \
+              | python3 -c "import sys,json;d=json.load(sys.stdin);print('Attached', d.get('name'), d.get('size'), 'bytes to $TAG')"
