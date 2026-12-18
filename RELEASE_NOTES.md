@@ -6,12 +6,15 @@ If you are already on 3.0.4 or later, the in-app update installs itself and keep
 
 ### New in 3.1.1
 - **Device region.** The info panel now shows the market the iPhone was made for, read from its part-number region code (e.g. `LL/A` → USA). Unknown codes are shown as-is, so nothing is guessed.
+- **SIM / eSIM.** The info panel shows whether the phone has one cellular line (**SIM**) or two (**SIM + eSIM**). This is read from the phone's own IMEI data (a second IMEI exists only for an eSIM line), not guessed from the region.
+- **Confirm before running (optional).** A new switch in Settings → Appearance lets you turn off the "Check before running" dialog, so pressing **Start** runs straight away. It's on by default.
 
 ### Fixed in 3.1.1
 - **Theme switching on dark-mode systems** — Dark / Blue night / Mint / Graphite now each apply correctly (before, on a dark Windows only "Light" changed the background).
 - **Apple-driver repair on Windows now works reliably** — a one-click **"Restart as administrator"**, and the repair runs directly when the app already has admin rights, instead of a prompt that could silently fail.
 - **Steadier device detection** — the iPhone no longer flashes "No device" on a brief Apple-service hiccup (right after plugging in, or while a tool like 3uTools polls the same phone); if a device-grabbing tool is running, the app now tells you to close it.
-- **Verifiable downloads** — each release includes a `SHA256SUMS.txt` (see "Verify your download" in the README).
+- **Clearer message when the iPhone isn't ready** — the raw "The device does not offer the requested service" error is replaced with a calm hint to unlock the phone and tap "Trust This Computer" (and that some data only becomes available after activation).
+- **Verifiable downloads** — each release includes a `SHA256SUMS.txt` covering the Windows and macOS files (see "Verify your download" in the README).
 
 ### What's new in 3.1.0
 - **iCloud-locked iPhone: the owner sign-in is offered right away.** When activation runs into Activation Lock, a dialog now opens in the center of the screen with the two legitimate ways to clear it — sign in with the owner's Apple ID (and the two-factor code) right in the program, or choose "Unlock with Passcode?" on the iPhone itself and enter the device's old passcode (iOS 15.2+). Previously this sign-in was only reachable from the Diagnostics screen and was easy to miss, so a locked phone looked like a dead end. It still does **not** bypass Activation Lock — Apple checks the details; without the owner's Apple ID or the device passcode the iPhone cannot be activated.
