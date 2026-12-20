@@ -129,14 +129,16 @@
   /* Connected-device silhouette (iFlasher line-art) shown beside the info grid. */
   .devbody { display:flex; gap:20px; align-items:flex-start; margin-top:16px; }
   .devbody .info { flex:1; min-width:0; margin-top:0; }
-  .devart { flex:none; width:96px; align-self:center; color:var(--muted);
-            display:flex; align-items:center; justify-content:center; position:relative; }
-  .devart::before { content:""; position:absolute; inset:14% 8%; border-radius:40px;
-                    background:radial-gradient(60% 50% at 50% 42%, var(--accent-soft), transparent 70%); z-index:0; }
-  .devart svg { position:relative; z-index:1; width:100%; height:auto; max-height:180px;
-                filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--text) 10%, transparent)); }
+  /* the silhouette sits in its own soft "showcase" card */
+  .devart { flex:none; width:132px; align-self:center; color:var(--muted); box-sizing:border-box;
+            display:flex; align-items:center; justify-content:center; position:relative;
+            padding:18px 16px; background:var(--field); border:1px solid var(--line); border-radius:16px; }
+  .devart::before { content:""; position:absolute; inset:16%; border-radius:40px;
+                    background:radial-gradient(58% 46% at 50% 42%, var(--accent-soft), transparent 72%); z-index:0; }
+  .devart svg { position:relative; z-index:1; width:100%; height:auto; max-height:172px;
+                filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--text) 12%, transparent)); }
   .devart[hidden] { display:none; }
-  @media (max-width: 560px) { .devart { width:76px; } }
+  @media (max-width: 560px) { .devart { width:104px; padding:14px 12px; } }
   .badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   .badges:empty { display:none; }
   .badge { display:flex; gap:8px; align-items:flex-start; padding:7px 11px; border-radius:10px; background:var(--field); max-width:100%; }
