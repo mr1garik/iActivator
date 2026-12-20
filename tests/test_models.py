@@ -30,6 +30,14 @@ class Region(unittest.TestCase):
     def test_case_insensitive(self):
         self.assertEqual(models.region_name("ch/a"), "China (mainland)")
 
+    def test_multi_country_variation(self):
+        self.assertEqual(models.region_name("NF/A"), "Belgium / France / Luxembourg")
+        self.assertEqual(models.region_name("QN/A"), "Denmark / Finland / Norway / Sweden")
+
+    def test_added_single_country(self):
+        self.assertEqual(models.region_name("E/A"), "Mexico")
+        self.assertEqual(models.region_name("PO/A"), "Portugal")
+
     def test_unknown_code_returns_none(self):
         self.assertIsNone(models.region_name("QQ/A"))  # caller falls back to the raw code
 

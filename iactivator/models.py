@@ -69,12 +69,23 @@ def model_name(product_type: Optional[str]) -> str:
 # "RegionInfo", e.g. "LL/A"). Only widely-agreed codes are mapped; anything else shows the
 # raw code, so a guess is never presented as fact. Names are English, like the region list.
 REGION_CODES = {
-    "LL": "USA", "LZ": "Latin America", "LA": "Latin America", "BR": "Brazil",
-    "C": "Canada", "CL": "Canada", "CH": "China (mainland)", "ZP": "Hong Kong / Macao",
-    "KH": "South Korea", "J": "Japan", "TA": "Taiwan", "TH": "Thailand", "MY": "Malaysia",
-    "X": "Australia / New Zealand", "ZA": "South Africa", "B": "UK / Ireland",
-    "F": "France", "IP": "Italy", "Y": "Spain", "D": "Germany", "DN": "Germany / Austria",
-    "GR": "Greece", "CZ": "Czech Republic", "TU": "Turkey", "HN": "India", "AB": "UAE",
+    # Americas
+    "LL": "USA", "C": "Canada", "CL": "Canada", "VC": "Canada", "E": "Mexico",
+    "BR": "Brazil", "BZ": "Brazil",
+    "LZ": "Latin America", "LA": "Latin America", "LE": "Latin America",
+    # Europe
+    "B": "UK / Ireland", "F": "France", "FB": "France", "NF": "Belgium / France / Luxembourg",
+    "IP": "Italy", "Y": "Spain", "PO": "Portugal", "D": "Germany", "DN": "Germany / Austria",
+    "ND": "Netherlands", "GR": "Greece", "CZ": "Czech Republic", "SL": "Slovakia",
+    "PL": "Poland", "MG": "Hungary", "RO": "Romania",
+    "QN": "Denmark / Finland / Norway / Sweden", "KS": "Finland / Sweden",
+    "TU": "Turkey", "RU": "Russia", "RS": "Russia", "RP": "Russia",
+    # Middle East / Africa
+    "AB": "UAE", "SA": "Saudi Arabia", "HB": "Israel", "ZA": "South Africa",
+    # Asia / Pacific
+    "CH": "China (mainland)", "ZP": "Hong Kong / Macao", "TA": "Taiwan", "KH": "South Korea",
+    "J": "Japan", "TH": "Thailand", "MY": "Malaysia", "ID": "Indonesia", "VN": "Vietnam",
+    "PP": "Philippines", "HN": "India", "X": "Australia / New Zealand",
 }
 
 
