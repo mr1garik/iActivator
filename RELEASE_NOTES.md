@@ -11,12 +11,13 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 ## 🛠 Fixed
 - **macOS app launches on Sequoia again.** Builds from 3.0.6 to 3.1.1 could fail to launch on macOS Sequoia (15.x) and earlier — the app showed in the menu bar but never opened. The macOS build now uses a Python built for older macOS, so the app runs on Sequoia and down again, and it declares its minimum macOS version so a genuinely-too-old system shows the normal "requires a newer version of macOS" dialog instead of a silent hang. (Thanks to the detailed report in issue #13.)
 - **Update area no longer goes blank.** On the About page, if the update check failed (a network blip or GitHub rate-limiting), the area could stay empty with no banner, error or Retry. It now always shows the result or a clear "couldn't check — Retry".
+- **Steadier connection during batch work.** Activating many iPhones in a row could flood the log with "connection closed" errors while Apple's device service was busy swapping phones — even though the activations themselves succeeded. The app now retries a dropped connection instead of failing, and more expected states (phone locked with a passcode, "Trust" not tapped yet, connection dropped mid-read) show a calm hint with what to do instead of a red error.
 
 ## ✨ Improved
 - **More animation while a job runs.** A progress spine between the steps fills in green as each one completes, the current step is highlighted (not just a spinning icon), the status line and the "today" tally change with a soft transition instead of a jump, and a phone slides in when it connects. All of it is still turned off by Economy mode / Animation-off for weak PCs.
 
 ## Also new in 3.1
-- **Device region** from the part-number code (e.g. `LL/A` → USA), shown as-is when unknown.
+- **Device region** from the part-number code (e.g. `LL/A` → USA), now covering more countries and honest multi-country variations (e.g. the Nordic and Benelux bundles); shown as-is when the code is unknown.
 - **SIM / eSIM** — whether the phone has one cellular line (SIM) or two (SIM + eSIM), read from its IMEI data, not guessed from the region.
 - **Confirm before running (optional)** — a switch in Settings → Appearance to skip the "Check before running" dialog and start straight from the button.
 - Theme switching fixed on dark-mode systems; reliable Windows Apple-driver repair with one-click "Restart as administrator"; steadier device detection; a clearer message when the iPhone isn't ready; and `SHA256SUMS.txt` so you can verify a download.
