@@ -211,13 +211,24 @@ def device_state_hint(e: BaseException) -> Optional[str]:
     if "com.apple.mobile.restored" in text or "incorrect mode returned" in text:
         return t("iPhone в режиме восстановления или ещё загружается. Дождитесь, пока он "
                  "полностью загрузится (экран «Привет» или рабочий стол), и подключите снова.")
-    if _is_device_gone(text):
+    if "password protected" in text or "please unlock" in text:
+        return t("iPhone заблокирован код-паролем. Разблокируйте экран (введите код-пароль "
+                 "устройства) и повторите.")
+    if _is_device_gone(text) or _is_connection_dropped(text):
         return t("iPhone отключился от компьютера. Переподключите кабель и подождите, пока "
                  "устройство снова появится в списке.")
+    if _is_trust_pending(text):
+        return t("Нажмите «Доверять этому компьютеру» на экране iPhone (экран должен быть "
+                 "разблокирован), затем повторите. Если нажали «Не доверять» — переподключите "
+                 "кабель и подтвердите заново.")
     if ("is not paired" in text or "does not allow reading this value" in text
+            or "does not recognize this computer" in text or "pair it again" in text
             or ("pairing" in text and ("denied" in text or "dialog" in text))):
         return t("iPhone не сопряжён с этим компьютером. Разблокируйте экран и при запросе "
                  "нажмите «Доверять этому компьютеру», затем подключите снова.")
+    if "generatorexit" in text or "coroutine ignored" in text:
+        return t("Активация прервалась на полпути (iPhone переподключился или устройство сменили). "
+                 "Подождите пару секунд и нажмите «Запустить» ещё раз.")
     if _is_pair_save_rejection(text):
         return t("Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран "
                  "и нажмите «Доверять этому компьютеру», затем переподключите кабель. "
@@ -246,6 +257,23 @@ def _is_device_gone(text: str) -> bool:
     An expected state, not a crash — show a calm hint instead of a red error."""
     text = text.lower()
     return "has no device matching udid" in text or "no device matching" in text
+
+
+def _is_connection_dropped(text: str) -> bool:
+    """usbmux drops the live connection mid-operation ("usbmuxd closed the connection",
+    "connection was terminated abruptly"). The phone is simply gone from USB for a moment —
+    an expected state, not a crash, so it gets a calm hint instead of a red traceback."""
+    text = text.lower()
+    return ("usbmuxd closed the connection" in text or "connection was terminated" in text
+            or "connection reset" in text or "connectionterminated" in text)
+
+
+def _is_trust_pending(text: str) -> bool:
+    """The Trust dialog on the iPhone has not been answered yet, or was refused. Expected and
+    actionable (tap "Trust"), so it gets a calm hint rather than a scary error."""
+    text = text.lower()
+    return ("waiting for the user to answer the trust dialog" in text
+            or "refused to trust" in text or "trust this computer" in text)
 
 
 def _is_pair_save_rejection(text: str) -> bool:

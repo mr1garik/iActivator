@@ -84,11 +84,50 @@ class DeviceStateHint(unittest.TestCase):
         i18n.set_lang("en")
         self.assertIn("Trust This Computer", core.device_state_hint(e))
 
+    def test_connection_dropped_is_recognised(self):
+        # usbmux drops the live connection mid-operation — an expected transient state.
+        for msg in ("usbmuxd closed the connection.",
+                    "Connection was terminated abruptly."):
+            hint = core.device_state_hint(Exception(msg))
+            self.assertIsNotNone(hint, msg)
+            self.assertIn("отключ", hint.lower())
+        self.assertTrue(core._is_connection_dropped("usbmuxd closed the connection."))
+
+    def test_password_protected_is_recognised(self):
+        e = Exception("Device is password protected. Please unlock and retry.")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("код-парол", hint.lower())
+        i18n.set_lang("en")
+        self.assertIn("passcode", core.device_state_hint(e).lower())
+
+    def test_trust_pending_is_recognised(self):
+        for msg in ("Waiting for the user to answer the Trust dialog on the device.",
+                    "The user refused to trust this computer."):
+            hint = core.device_state_hint(Exception(msg))
+            self.assertIsNotNone(hint, msg)
+            self.assertIn("довер", hint.lower())
+        self.assertTrue(core._is_trust_pending("The user refused to trust this computer."))
+
+    def test_pairing_record_not_recognised_is_treated_as_not_paired(self):
+        e = Exception("The device does not recognize this computer's pairing record. Pair it again.")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("довер", hint.lower())
+
+    def test_generatorexit_glitch_is_recognised(self):
+        e = Exception("coroutine ignored GeneratorExit")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("ещё раз", hint.lower())
+
     def test_real_error_gets_no_hint(self):
         self.assertIsNone(core.device_state_hint(Exception("totally unexpected failure")))
         self.assertFalse(core._is_transient_usbmux("totally unexpected failure"))
         self.assertFalse(core._is_pair_save_rejection("totally unexpected failure"))
         self.assertFalse(core._is_device_gone("totally unexpected failure"))
+        self.assertFalse(core._is_connection_dropped("totally unexpected failure"))
+        self.assertFalse(core._is_trust_pending("totally unexpected failure"))
 
     def test_hint_is_translated(self):
         i18n.set_lang("en")
