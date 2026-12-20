@@ -46,5 +46,19 @@ class Region(unittest.TestCase):
         self.assertIsNone(models.region_name(""))
 
 
+class DeviceArt(unittest.TestCase):
+    def test_known_models_map_to_a_silhouette(self):
+        self.assertEqual(models.device_art("iPhone16,1"), "iphone-14-pro-15-pro")  # 15 Pro
+        self.assertEqual(models.device_art("iPhone17,3"), "iphone-16")
+        self.assertEqual(models.device_art("iPhone18,1"), "iphone-17-pro")
+        self.assertEqual(models.device_art("iPhone8,4"), "iphone-5")  # SE 1st gen
+
+    def test_unknown_or_ipad_is_none(self):
+        self.assertIsNone(models.device_art("iPhone99,9"))  # UI falls back to a generic outline
+        self.assertIsNone(models.device_art("iPad13,1"))
+        self.assertIsNone(models.device_art(None))
+        self.assertIsNone(models.device_art(""))
+
+
 if __name__ == "__main__":
     unittest.main()

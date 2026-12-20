@@ -65,6 +65,34 @@ def model_name(product_type: Optional[str]) -> str:
     return IPHONES.get(product_type or "") or IPADS.get(product_type or "", product_type or "iPhone")
 
 
+# Which stylized silhouette (iFlasher catalog id) best fits a model's body. Coarse on purpose:
+# one line drawing per body generation. The exact model name is shown as text; the silhouette
+# is only decoration, so an unmapped / newer model (and every iPad) falls back to a generic
+# outline in the UI rather than a wrong-looking guess.
+DEVICE_ART = {}
+for _ids, _art in (
+    ("3,1 3,2 3,3 4,1 5,1 5,2 5,3 5,4 6,1 6,2 8,4", "iphone-5"),
+    ("7,1 7,2 8,1 8,2 9,1 9,2 9,3 9,4 10,1 10,2 10,4 10,5 12,8 14,6", "iphone-6-7-8"),
+    ("10,3 10,6 11,2 11,4 11,6 11,8", "iphone-x-xs"),
+    ("12,1 12,3 12,5", "iphone-11-pro"),
+    ("13,1 13,2 14,4 14,5 14,7 14,8 15,4 15,5 17,5", "iphone-12-13-14"),
+    ("13,3 13,4 14,2 14,3 15,2 15,3 16,1 16,2", "iphone-14-pro-15-pro"),
+    ("17,3 17,4", "iphone-16"),
+    ("17,1 17,2", "iphone-16-pro"),
+    ("18,3 18,4 18,5", "iphone-17"),
+    ("18,1 18,2", "iphone-17-pro"),
+    ("19,2 19,3 19,7", "iphone-18-pro"),
+):
+    for _id in _ids.split():
+        DEVICE_ART["iPhone" + _id] = _art
+
+
+def device_art(product_type: Optional[str]) -> Optional[str]:
+    """Silhouette id for a model's body (decoration only); None for iPads and unmapped/newer
+    models, which fall back to a generic phone outline in the UI."""
+    return DEVICE_ART.get(product_type or "")
+
+
 # The market an iPhone was made for, from the region code in its part number (lockdown
 # "RegionInfo", e.g. "LL/A"). Only widely-agreed codes are mapped; anything else shows the
 # raw code, so a guess is never presented as fact. Names are English, like the region list.

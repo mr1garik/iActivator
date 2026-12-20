@@ -76,7 +76,7 @@ def _ensure_backend() -> None:
         if ACTIVATION_DRM_HANDSHAKE_URL is None: ACTIVATION_DRM_HANDSHAKE_URL = _ADRM
         if ACTIVATION_HEADERS is None: ACTIVATION_HEADERS = _AH
 
-from .models import capacity_label, model_name, region_name
+from .models import capacity_label, device_art, model_name, region_name
 
 Log = Callable[[str], None]
 
@@ -472,6 +472,7 @@ async def get_device_details(serial: str) -> dict:
             "name": v.get("DeviceName"),
             "model": v.get("ProductType"),
             "model_name": model_name(v.get("ProductType")),
+            "art": device_art(v.get("ProductType")),     # stylized silhouette id, or None -> generic outline
             "capacity": None,
             "ios": v.get("ProductVersion"),
             "build": v.get("BuildVersion"),

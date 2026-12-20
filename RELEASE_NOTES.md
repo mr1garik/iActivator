@@ -14,6 +14,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 - **Steadier connection during batch work.** Activating many iPhones in a row could flood the log with "connection closed" errors while Apple's device service was busy swapping phones — even though the activations themselves succeeded. The app now retries a dropped connection instead of failing, and more expected states (phone locked with a passcode, "Trust" not tapped yet, connection dropped mid-read) show a calm hint with what to do instead of a red error.
 
 ## ✨ Improved
+- **Device silhouette.** The info panel now shows a stylized line-art silhouette of the connected iPhone (by body generation, from the iPhone 5 up to the latest), matching light and dark themes. An unknown or newer model shows a plain outline — never a wrong guess.
 - **More animation while a job runs.** A progress spine between the steps fills in green as each one completes, the current step is highlighted (not just a spinning icon), the status line and the "today" tally change with a soft transition instead of a jump, and a phone slides in when it connects. All of it is still turned off by Economy mode / Animation-off for weak PCs.
 
 ## Also new in 3.1
