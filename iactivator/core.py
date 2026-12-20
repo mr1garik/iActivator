@@ -318,15 +318,18 @@ class _Connections:
                 except Exception:
                     pass  # unplugged, locked or replugged: open a new one below
             await _close_quietly(lockdown)
-        # usbmuxd can reject the very first connection for a moment after the iPhone is plugged
-        # in; it clears quickly, so retry a few times before giving up.
+        # usbmuxd can reject or drop the connection for a moment — right after the iPhone is
+        # plugged in, or while it is busy (many phones plugged/unplugged in a row during batch
+        # work makes the Apple Mobile Device service churn and close connections mid-handshake).
+        # These clear quickly, so retry a few times before giving up.
         last: Optional[BaseException] = None
         for attempt in range(4):
             try:
                 return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
             except Exception as e:
                 last = e
-                if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))):
+                if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))
+                                    or _is_connection_dropped(str(e))):
                     await asyncio.sleep(0.4 * (attempt + 1))
                     continue
                 raise

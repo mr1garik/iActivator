@@ -197,6 +197,26 @@ class ConnectRetry(unittest.TestCase):
         self.assertEqual(result, "LOCKDOWN")
         self.assertEqual(calls["n"], 3)
 
+    def test_retries_connection_dropped_then_succeeds(self):
+        # Many phones plugged/unplugged in a row make usbmuxd churn and close connections
+        # mid-handshake; the reconnect must be retried, not reported as an error.
+        from unittest.mock import patch
+        calls = {"n": 0}
+
+        async def flaky(**kw):
+            calls["n"] += 1
+            if calls["n"] < 3:  # fail twice, succeed on the third
+                raise Exception("usbmuxd closed the connection.")
+            return "LOCKDOWN"
+
+        conns = core._Connections()
+        with patch.object(core, "_ensure_backend", lambda: None), \
+             patch.object(core, "create_using_usbmux", flaky, create=True), \
+             patch("asyncio.sleep", self._nosleep):
+            result = self._run(conns.take("SER"))
+        self.assertEqual(result, "LOCKDOWN")
+        self.assertEqual(calls["n"], 3)
+
     def test_gives_up_and_raises_after_retries(self):
         from unittest.mock import patch
 
