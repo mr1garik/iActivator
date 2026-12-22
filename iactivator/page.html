@@ -1242,6 +1242,7 @@
 <script>
 const $ = id => document.getElementById(id);
 let logNext = 0, regions = [], networks = [], known = new Set(), wasBusy = false, info = null, aboutData = null;
+let iflasherURL = "";  // set by the update check once iFlasher has a published release; "" hides the promo
 
 // ---------- language (RU default, EN optional) ----------
 // The UI is authored in Russian; T() swaps to English from the map below when LANG==="en".
@@ -4180,6 +4181,7 @@ async function checkUpdate(force) {
   try {
     const u = await api("/api/update" + (force ? "?force=1" : ""));
     lastUpd = u;
+    setIflasher(u && u.iflasher);  // the update check reports whether iFlasher is released yet
     const bar = $("updateBanner");
     if (u && u.available) {
       bar.style.display = "";
@@ -4881,8 +4883,14 @@ $("todayBadge").onclick = () => show("history");
 $("openData").onclick = () => api("/api/open-data", {});
 $("panicReader").onclick = () => api("/api/open-url", { url: "https://github.com/mr1garik/ios-panic-reader" });
 $("iflasherLink").onclick = () => { const u = iflasherUrl(); if (u) api("/api/open-url", { url: u }); };
-// Empty until iFlasher is released (webui sends about.iflasher = "" while IFLASHER_READY is False).
-function iflasherUrl() { return (aboutData && aboutData.iflasher) || ""; }
+// Empty until iFlasher has a published release. The update check (update.py) reports this and
+// setIflasher() turns the promo on across the UI — no iActivator rebuild needed when iFlasher ships.
+function iflasherUrl() { return iflasherURL; }
+function setIflasher(url) {
+  iflasherURL = url || "";
+  const el = $("iflasherAlso");
+  if (el) el.hidden = !iflasherURL;           // "See also" row follows readiness
+}
 $("repoLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.repo) || "https://github.com/mr1garik/iActivator" });
 $("checkUpd").onclick = async () => {
   $("updResult").textContent = T("Проверяю…");
