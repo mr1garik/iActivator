@@ -36,7 +36,8 @@
   body { margin:0; background:var(--bg); color:var(--text);
          font:13.5px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
          display:flex; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
-  svg { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  svg { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+        shape-rendering:geometricPrecision; }  /* smoothest curves / anti-aliased line-art everywhere (icons, logo, device silhouettes) */
 
   /* ---------- sidebar ---------- */
   aside { width:212px; flex:none; background:var(--side); border-right:1px solid var(--line); display:flex; flex-direction:column; padding:20px 12px 14px; }
@@ -223,7 +224,8 @@
   .bat-trend small { font-size:12px; }
   .wallet { display:flex; gap:12px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
   .wallet:first-of-type { border-top:0; }
-  .wallet .qr { width:92px; height:92px; flex:none; stroke:none; border:1px solid var(--line); border-radius:6px; background:#fff; padding:4px; }
+  .wallet .qr { width:92px; height:92px; flex:none; stroke:none; border:1px solid var(--line); border-radius:6px; background:#fff; padding:4px;
+                shape-rendering:crispEdges; }  /* keep QR modules sharp-edged so phones scan them reliably */
   .wallet-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
   .wallet-info code { word-break:break-all; font-size:12px; }
   .wallet-info button { align-self:flex-start; }
