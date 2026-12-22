@@ -1064,10 +1064,12 @@
         <span>iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.</span>
         <button id="panicReader" title="Открыть iOS Panic Reader на GitHub"><svg><use href="#i-pulse"/></svg>iOS Panic Reader</button>
       </div>
-      <div class="sep"></div>
-      <div class="row" style="justify-content:space-between; gap:12px">
-        <span>iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.</span>
-        <button id="iflasherLink" title="Открыть iFlasher на GitHub"><svg><use href="#i-bolt"/></svg>iFlasher</button>
+      <div id="iflasherAlso" hidden>
+        <div class="sep"></div>
+        <div class="row" style="justify-content:space-between; gap:12px">
+          <span>iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.</span>
+          <button id="iflasherLink" title="Открыть iFlasher на GitHub"><svg><use href="#i-bolt"/></svg>iFlasher</button>
+        </div>
       </div>
     </div>
     <div class="card foldable" data-fold="src">
@@ -4153,11 +4155,14 @@ function wireUpdActions(root) {
   root.querySelectorAll(".iflasher-get").forEach(b => b.onclick = () => api("/api/open-url", { url: iflasherUrl() }));
 }
 // Alongside an update, quietly suggest my other tool. Compact button for the banner…
+// Every iFlasher spot is gated on iflasherUrl(): empty (iFlasher not released yet) → render nothing.
 function iflasherBtnHtml() {
+  if (!iflasherUrl()) return "";
   return `<button class="iflasher-get ghost" title="${T("iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.")}"><svg><use href="#i-bolt"/></svg>iFlasher</button>`;
 }
 // …and a fuller one-line offer for the About page.
 function iflasherOfferHtml() {
+  if (!iflasherUrl()) return "";
   return `<div class="updrow iflasher-offer"><span>${T("Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.")}</span>`
     + `<button class="iflasher-get ghost"><svg><use href="#i-bolt"/></svg>iFlasher</button></div>`;
 }
@@ -4775,6 +4780,7 @@ async function init() {
   fill($("security"), meta.security, "Any");
   aboutData = meta.about;
   const a = aboutData;
+  $("iflasherAlso").hidden = !iflasherUrl();  // show the "See also" iFlasher row only once it's released
   renderAbout();
   showSupport(aboutData);
   if (a.driver_supported) {
@@ -4874,8 +4880,9 @@ $("status").onclick = () => show("log");
 $("todayBadge").onclick = () => show("history");
 $("openData").onclick = () => api("/api/open-data", {});
 $("panicReader").onclick = () => api("/api/open-url", { url: "https://github.com/mr1garik/ios-panic-reader" });
-$("iflasherLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.iflasher) || "https://github.com/mr1garik/iflasher" });
-function iflasherUrl() { return (aboutData && aboutData.iflasher) || "https://github.com/mr1garik/iflasher"; }
+$("iflasherLink").onclick = () => { const u = iflasherUrl(); if (u) api("/api/open-url", { url: u }); };
+// Empty until iFlasher is released (webui sends about.iflasher = "" while IFLASHER_READY is False).
+function iflasherUrl() { return (aboutData && aboutData.iflasher) || ""; }
 $("repoLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.repo) || "https://github.com/mr1garik/iActivator" });
 $("checkUpd").onclick = async () => {
   $("updResult").textContent = T("Проверяю…");

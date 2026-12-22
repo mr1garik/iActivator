@@ -56,6 +56,10 @@ ACTIVATION = {"Activated": "активирован", "Unactivated": "не акт
 INSTAGRAM = "https://www.instagram.com/perminov.george"
 PANIC_READER = "https://github.com/mr1garik/ios-panic-reader"
 IFLASHER = "https://github.com/mr1garik/iflasher"
+# iFlasher isn't released yet — keep its cross-promo hidden until the project is public.
+# Flip to True (and the repo must exist) to show the "See also" row, the update-banner button
+# and the update offer. The UI hides every iFlasher spot while about.iflasher is empty.
+IFLASHER_READY = False
 REPO = "https://github.com/mr1garik/iActivator"
 # Links the About page is allowed to open in the browser via /api/open-url.
 OPEN_URL_ALLOWED = {INSTAGRAM, PANIC_READER, IFLASHER, REPO}
@@ -98,7 +102,7 @@ def _about() -> dict:
         "data_dir": str(core.app_data_dir()),
         "instagram": INSTAGRAM,
         "repo": REPO,
-        "iflasher": IFLASHER,
+        "iflasher": IFLASHER if IFLASHER_READY else "",
         "wallets": _wallets_with_qr(),
         "autostart_supported": autostart.supported(),
         "driver_supported": driver.supported(),
