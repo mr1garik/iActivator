@@ -305,14 +305,14 @@
   .updbar.star svg { color:#e0920a; }
   .updbar.star button.ghost { background:transparent; color:var(--muted); border-color:var(--line); }
   .updrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  /* the "try iFlasher too" offer shown alongside an available update */
+  /* a rotating "see also my other tool" offer shown alongside an available update */
   .iflasher-offer { margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
     justify-content:space-between; }
   .iflasher-offer span { font-size:12.5px; color:var(--muted); flex:1; min-width:0; }
-  .iflasher-offer .iflasher-get { flex:none; }
-  .updbar .iflasher-get { flex:none; }
+  .iflasher-offer .companion-get { flex:none; }
+  .updbar .companion-get { flex:none; }
   #updResult .upd-install, #updResult .upd-get { background:var(--brand); color:#fff; border-color:transparent; }
-  #updResult .upd-retry, #updResult .iflasher-get { background:transparent; color:var(--brand); border-color:var(--brand); }
+  #updResult .upd-retry, #updResult .companion-get { background:transparent; color:var(--brand); border-color:var(--brand); }
   .card.foldable > h2 { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
   .card.foldable > h2::after { content:""; margin-left:auto; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .15s; }
   .card.foldable.folded > h2 { margin-bottom:0; }
@@ -1060,17 +1060,7 @@
     </div>
     <div class="card foldable" data-fold="also">
       <h2>Смотрите также</h2>
-      <div class="row" style="justify-content:space-between; gap:12px">
-        <span>iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.</span>
-        <button id="panicReader" title="Открыть iOS Panic Reader на GitHub"><svg><use href="#i-pulse"/></svg>iOS Panic Reader</button>
-      </div>
-      <div id="iflasherAlso" hidden>
-        <div class="sep"></div>
-        <div class="row" style="justify-content:space-between; gap:12px">
-          <span>iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.</span>
-          <button id="iflasherLink" title="Открыть iFlasher на GitHub"><svg><use href="#i-bolt"/></svg>iFlasher</button>
-        </div>
-      </div>
+      <div id="alsoList"></div>
     </div>
     <div class="card foldable" data-fold="src">
       <h2>Исходный код</h2>
@@ -1522,6 +1512,7 @@ const T_EN = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — another app of mine: convenient iPhone firmware flashing over USB. Handy when you need to restore or update the firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — convenient iPhone firmware flashing over USB. Open on GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "While you’re updating — try iFlasher, my app for convenient iPhone firmware flashing over USB.",
+  "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.": "While you’re updating — take a look at iOS Panic Reader, my app: it reads an iPhone’s panic logs and points to the part that’s likely to blame.",
   "Разобрать подробно в iOS Panic Reader →": "Analyse in detail with iOS Panic Reader →",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — my other app: it reads an iPhone's panic logs over USB and tells you in plain words which part is faulty and what to do.",
@@ -1867,6 +1858,7 @@ const T_UK = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ще одна моя програма: зручна перепрошивка iPhone по USB. Знадобиться, якщо треба відновити або оновити прошивку.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — зручна перепрошивка iPhone по USB. Відкрити на GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Поки оновлюєтесь — спробуйте iFlasher, мою програму для зручної перепрошивки iPhone по USB.",
+  "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.": "Поки оновлюєтесь — загляньте в iOS Panic Reader, мою програму: читає логи паніків iPhone і підказує, яка деталь винна.",
   "Разобрать подробно в iOS Panic Reader →": "Розібрати детально в iOS Panic Reader →",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — моя друга програма: читає логи паніків iPhone по USB і простими словами каже, яка деталь винна і що робити.",
@@ -2270,6 +2262,7 @@ const T_PL = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — kolejny mój program: wygodne wgrywanie oprogramowania iPhone przez USB. Przyda się, gdy trzeba przywrócić lub zaktualizować firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — wygodne wgrywanie oprogramowania iPhone przez USB. Otwórz na GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Podczas aktualizacji — wypróbuj iFlasher, mój program do wygodnego wgrywania oprogramowania iPhone przez USB.",
+  "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.": "Podczas aktualizacji — zajrzyj do iOS Panic Reader, mojego programu: czyta logi paniki iPhone’a i podpowiada, która część zawiniła.",
   "Разобрать подробно в iOS Panic Reader →": "Przeanalizuj szczegółowo w iOS Panic Reader →",
   "Подключение": "Połączenie",
   "Локатор и MDM": "Find My i MDM",
@@ -2723,6 +2716,7 @@ const T_ES = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — otro programa mío: reinstalación cómoda del firmware del iPhone por USB. Útil cuando necesitas restaurar o actualizar el firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — reinstalación cómoda del firmware del iPhone por USB. Abrir en GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Mientras actualizas — prueba iFlasher, mi programa para reinstalar cómodamente el firmware del iPhone por USB.",
+  "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.": "Mientras actualizas — echa un vistazo a iOS Panic Reader, mi programa: lee los registros de panic del iPhone y señala la pieza culpable.",
   "Разобрать подробно в iOS Panic Reader →": "Analizar en detalle con iOS Panic Reader →",
   "Подключение": "Conexión",
   "Локатор и MDM": "Find My y MDM",
@@ -3176,6 +3170,7 @@ const T_DE = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ein weiteres Programm von mir: bequemes Flashen der iPhone-Firmware über USB. Praktisch, wenn du die Firmware wiederherstellen oder aktualisieren musst.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — bequemes Flashen der iPhone-Firmware über USB. Auf GitHub öffnen.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Während du aktualisierst — probiere iFlasher, mein Programm zum bequemen Flashen der iPhone-Firmware über USB.",
+  "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.": "Während du aktualisierst — wirf einen Blick auf iOS Panic Reader, mein Programm: es liest die Panic-Logs des iPhones und nennt das wahrscheinlich schuldige Teil.",
   "Разобрать подробно в iOS Panic Reader →": "Im Detail mit iOS Panic Reader analysieren →",
   "Подключение": "Verbindung",
   "Локатор и MDM": "Find My & MDM",
@@ -3401,6 +3396,7 @@ async function refreshDynamic() {
   if (aboutData && aboutData.driver_supported) { if (driverLast) checkDriver(); else renderDriver(); }
   if ($("device").value) onDevice(false);
   else if ($("checkResults").classList.contains("empty")) $("checkResults").textContent = T(CHECK_DEFAULT);
+  renderAlso();  // re-render the "See also" blurbs in the new language
   renderAbout();
   checkUpdate(false);
 }
@@ -4153,19 +4149,65 @@ function updActionsHtml(u) {
 function wireUpdActions(root) {
   root.querySelectorAll(".upd-install").forEach(b => b.onclick = startUpdateInstall);
   root.querySelectorAll(".upd-get").forEach(b => b.onclick = () => api("/api/update/open", {}));
-  root.querySelectorAll(".iflasher-get").forEach(b => b.onclick = () => api("/api/open-url", { url: iflasherUrl() }));
+  root.querySelectorAll(".companion-get").forEach(b => b.onclick = () => api("/api/open-url", { url: b.dataset.url }));
 }
-// Alongside an update, quietly suggest my other tool. Compact button for the banner…
-// Every iFlasher spot is gated on iflasherUrl(): empty (iFlasher not released yet) → render nothing.
-function iflasherBtnHtml() {
-  if (!iflasherUrl()) return "";
-  return `<button class="iflasher-get ghost" title="${T("iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.")}"><svg><use href="#i-bolt"/></svg>iFlasher</button>`;
+// My other projects, quietly cross-promoted. iFlasher joins the rotation only once it has a
+// published release (iflasherUrl() is then non-empty).
+const PANIC_URL = "https://github.com/mr1garik/ios-panic-reader";
+function companionProjects() {
+  const list = [{
+    id: "panic", name: "iOS Panic Reader", icon: "#i-pulse", url: PANIC_URL,
+    blurb: "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.",
+    offer: "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.",
+    title: "Открыть iOS Panic Reader на GitHub",
+  }];
+  if (iflasherUrl()) list.push({
+    id: "iflasher", name: "iFlasher", icon: "#i-bolt", url: iflasherUrl(),
+    blurb: "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.",
+    offer: "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.",
+    title: "Открыть iFlasher на GitHub",
+  });
+  return list;
 }
-// …and a fuller one-line offer for the About page.
-function iflasherOfferHtml() {
-  if (!iflasherUrl()) return "";
-  return `<div class="updrow iflasher-offer"><span>${T("Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.")}</span>`
-    + `<button class="iflasher-get ghost"><svg><use href="#i-bolt"/></svg>iFlasher</button></div>`;
+// Rotate which project leads, advancing once per app launch so it alternates between runs
+// instead of always showing the same one.
+let _promoTick = (() => {
+  try { const n = parseInt(localStorage.getItem("promoRot") || "0", 10) || 0; localStorage.setItem("promoRot", String(n + 1)); return n; }
+  catch { return Math.floor(Math.random() * 97); }
+})();
+function companionRotated() {
+  const l = companionProjects();
+  if (l.length < 2) return l;
+  const k = _promoTick % l.length;
+  return l.slice(k).concat(l.slice(0, k));
+}
+function companionBtn(p, ghost = true) {
+  return `<button class="companion-get${ghost ? " ghost" : ""}" data-url="${esc(p.url)}" title="${T(p.title)}"><svg><use href="${p.icon}"/></svg>${esc(p.name)}</button>`;
+}
+// Compact button for the update banner — the rotated lead project.
+function companionBtnHtml() {
+  const l = companionRotated();
+  return l.length ? companionBtn(l[0]) : "";
+}
+// Fuller one-line offer for the About update block — the rotated lead project.
+function companionOfferHtml() {
+  const l = companionRotated();
+  if (!l.length) return "";
+  const p = l[0];
+  return `<div class="updrow iflasher-offer"><span>${T(p.offer)}</span>${companionBtn(p)}</div>`;
+}
+// The "See also" card: every project, in rotated order.
+function renderAlso() {
+  const box = $("alsoList");
+  if (!box) return;
+  const l = companionRotated();
+  box.innerHTML = l.map((p, i) =>
+    (i ? `<div class="sep"></div>` : "")
+    + `<div class="row" style="justify-content:space-between; gap:12px">`
+    + `<span>${T(p.blurb)}</span>`
+    + companionBtn(p, false)
+    + `</div>`).join("");
+  box.querySelectorAll(".companion-get").forEach(b => b.onclick = () => api("/api/open-url", { url: b.dataset.url }));
 }
 // An honest reason for a failed check, not a blanket "no internet".
 function updErrorText(u) {
@@ -4192,7 +4234,7 @@ async function checkUpdate(force) {
         const items = u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("");
         msg += `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>${items}</ul></details>`;
       }
-      bar.innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${updActionsHtml(u)}${iflasherBtnHtml()}`;
+      bar.innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${updActionsHtml(u)}${companionBtnHtml()}`;
       wireUpdActions(bar);
     } else {
       bar.style.display = "none";
@@ -4226,7 +4268,7 @@ function renderAboutUpdate(u) {
     el.innerHTML = `<div class="updrow"><b>${head}</b>${updActionsHtml(u)}</div>`
       + (u.notes ? `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>`
           + u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("") + `</ul></details>` : "")
-      + iflasherOfferHtml();
+      + companionOfferHtml();
     wireUpdActions(el);
   } else {
     el.textContent = T("У вас последняя версия.");
@@ -4782,7 +4824,7 @@ async function init() {
   fill($("security"), meta.security, "Any");
   aboutData = meta.about;
   const a = aboutData;
-  $("iflasherAlso").hidden = !iflasherUrl();  // show the "See also" iFlasher row only once it's released
+  renderAlso();  // "See also" projects (Panic Reader always; iFlasher once the update check confirms it)
   renderAbout();
   showSupport(aboutData);
   if (a.driver_supported) {
@@ -4881,15 +4923,13 @@ document.addEventListener("keydown", e => {
 $("status").onclick = () => show("log");
 $("todayBadge").onclick = () => show("history");
 $("openData").onclick = () => api("/api/open-data", {});
-$("panicReader").onclick = () => api("/api/open-url", { url: "https://github.com/mr1garik/ios-panic-reader" });
-$("iflasherLink").onclick = () => { const u = iflasherUrl(); if (u) api("/api/open-url", { url: u }); };
-// Empty until iFlasher has a published release. The update check (update.py) reports this and
-// setIflasher() turns the promo on across the UI — no iActivator rebuild needed when iFlasher ships.
+// The "See also" projects (incl. their links) are rendered by renderAlso(); iFlasher stays out
+// until it has a published release. setIflasher() flips it on across the UI — no rebuild needed.
 function iflasherUrl() { return iflasherURL; }
 function setIflasher(url) {
+  const was = iflasherURL;
   iflasherURL = url || "";
-  const el = $("iflasherAlso");
-  if (el) el.hidden = !iflasherURL;           // "See also" row follows readiness
+  if (iflasherURL !== was) renderAlso();       // iFlasher just joined/left the rotation
 }
 $("repoLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.repo) || "https://github.com/mr1garik/iActivator" });
 $("checkUpd").onclick = async () => {
