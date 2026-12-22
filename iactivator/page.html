@@ -109,6 +109,7 @@
   button.primary:active:not(:disabled) { transform:translateY(0) scale(.97); box-shadow:none; }
   button.ghost-danger { background:transparent; color:var(--danger); }
   #driverHint a { color:var(--accent); cursor:pointer; text-decoration:underline; }
+  .pr-link { display:inline-block; margin-top:3px; font-size:11.5px; color:var(--accent); cursor:pointer; text-decoration:underline; }
   button:disabled { opacity:.45; cursor:default; filter:none; }
 
   /* device */
@@ -1516,6 +1517,7 @@ const T_EN = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — another app of mine: convenient iPhone firmware flashing over USB. Handy when you need to restore or update the firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — convenient iPhone firmware flashing over USB. Open on GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "While you’re updating — try iFlasher, my app for convenient iPhone firmware flashing over USB.",
+  "Разобрать подробно в iOS Panic Reader →": "Analyse in detail with iOS Panic Reader →",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — my other app: it reads an iPhone's panic logs over USB and tells you in plain words which part is faulty and what to do.",
   // actions and leftovers shown in History / Diagnostics
@@ -1860,6 +1862,7 @@ const T_UK = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ще одна моя програма: зручна перепрошивка iPhone по USB. Знадобиться, якщо треба відновити або оновити прошивку.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — зручна перепрошивка iPhone по USB. Відкрити на GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Поки оновлюєтесь — спробуйте iFlasher, мою програму для зручної перепрошивки iPhone по USB.",
+  "Разобрать подробно в iOS Panic Reader →": "Розібрати детально в iOS Panic Reader →",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — моя друга програма: читає логи паніків iPhone по USB і простими словами каже, яка деталь винна і що робити.",
   // actions and leftovers shown in History / Diagnostics
@@ -2262,6 +2265,7 @@ const T_PL = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — kolejny mój program: wygodne wgrywanie oprogramowania iPhone przez USB. Przyda się, gdy trzeba przywrócić lub zaktualizować firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — wygodne wgrywanie oprogramowania iPhone przez USB. Otwórz na GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Podczas aktualizacji — wypróbuj iFlasher, mój program do wygodnego wgrywania oprogramowania iPhone przez USB.",
+  "Разобрать подробно в iOS Panic Reader →": "Przeanalizuj szczegółowo w iOS Panic Reader →",
   "Подключение": "Połączenie",
   "Локатор и MDM": "Find My i MDM",
   "Стирание": "Wymazywanie",
@@ -2714,6 +2718,7 @@ const T_ES = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — otro programa mío: reinstalación cómoda del firmware del iPhone por USB. Útil cuando necesitas restaurar o actualizar el firmware.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — reinstalación cómoda del firmware del iPhone por USB. Abrir en GitHub.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Mientras actualizas — prueba iFlasher, mi programa para reinstalar cómodamente el firmware del iPhone por USB.",
+  "Разобрать подробно в iOS Panic Reader →": "Analizar en detalle con iOS Panic Reader →",
   "Подключение": "Conexión",
   "Локатор и MDM": "Find My y MDM",
   "Стирание": "Borrado",
@@ -3166,6 +3171,7 @@ const T_DE = {
   "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ein weiteres Programm von mir: bequemes Flashen der iPhone-Firmware über USB. Praktisch, wenn du die Firmware wiederherstellen oder aktualisieren musst.",
   "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — bequemes Flashen der iPhone-Firmware über USB. Auf GitHub öffnen.",
   "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Während du aktualisierst — probiere iFlasher, mein Programm zum bequemen Flashen der iPhone-Firmware über USB.",
+  "Разобрать подробно в iOS Panic Reader →": "Im Detail mit iOS Panic Reader analysieren →",
   "Подключение": "Verbindung",
   "Локатор и MDM": "Find My & MDM",
   "Стирание": "Löschen",
@@ -4380,7 +4386,10 @@ async function runCheck() {
     box.innerHTML = `<div class="verdict ${vcls}">${vlabel}</div>
       <div class="summary ${vcls}">${
       bad ? `${T("Найдены неисправности")}: ${bad}` : warn ? `${T("Есть замечания")}: ${warn}` : T("Неисправностей не найдено")}</div>
-      <div class="results">${res.map(r => `<div class="item">${dot(r.status)}<div><b>${esc(r.name)}</b><small>${esc(r.detail)}</small></div></div>`).join("")}</div>`;
+      <div class="results">${res.map(r => `<div class="item">${dot(r.status)}<div><b>${esc(r.name)}</b><small>${esc(r.detail)}</small>${
+        r.panic ? `<a class="pr-link" data-pr>${T("Разобрать подробно в iOS Panic Reader →")}</a>` : ""}</div></div>`).join("")}</div>`;
+    const pr = box.querySelector("[data-pr]");
+    if (pr) pr.onclick = () => api("/api/open-url", { url: "https://github.com/mr1garik/ios-panic-reader" });
   } finally { $("check").disabled = false; }
 }
 

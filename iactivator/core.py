@@ -573,7 +573,8 @@ async def _panic_checks(lockdown, days: int = 30) -> list[dict]:
     detail = t("{n} сбоев за {days} дней (последний {last}). ", n=len(recent), days=days,
                last=f"{recent[0][0]:%d.%m.%Y %H:%M}") + "; ".join(
         f"{t(h)} ×{n}" for h, n in sorted(reasons.items(), key=lambda x: -x[1]))
-    return [_check("Перезагрузки (panic)", status, detail)]
+    # "panic" lets the page offer iOS Panic Reader for a part-by-part breakdown.
+    return [dict(_check("Перезагрузки (panic)", status, detail), panic=True)]
 
 
 # SIM states reported by the iPhone (CoreTelephony kCTSIMSupportSIMStatus…).
