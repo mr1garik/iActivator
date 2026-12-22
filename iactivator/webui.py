@@ -55,9 +55,10 @@ ACTIVATION = {"Activated": "активирован", "Unactivated": "не акт
 # Shown on the About page. Wallets: (coin and network, address).
 INSTAGRAM = "https://www.instagram.com/perminov.george"
 PANIC_READER = "https://github.com/mr1garik/ios-panic-reader"
+IFLASHER = "https://github.com/mr1garik/iflasher"
 REPO = "https://github.com/mr1garik/iActivator"
 # Links the About page is allowed to open in the browser via /api/open-url.
-OPEN_URL_ALLOWED = {INSTAGRAM, PANIC_READER, REPO}
+OPEN_URL_ALLOWED = {INSTAGRAM, PANIC_READER, IFLASHER, REPO}
 WALLETS: list[tuple[str, str]] = [("USDT (TRC20)", "TQKtZpsdz7pm9cuXWPE3ZQEboPHva4Uuas")]
 
 PAGE = (Path(__file__).parent / "page.html").read_text(encoding="utf-8")
@@ -97,6 +98,7 @@ def _about() -> dict:
         "data_dir": str(core.app_data_dir()),
         "instagram": INSTAGRAM,
         "repo": REPO,
+        "iflasher": IFLASHER,
         "wallets": _wallets_with_qr(),
         "autostart_supported": autostart.supported(),
         "driver_supported": driver.supported(),
@@ -366,6 +368,49 @@ def _options(d: dict) -> core.SetupOptions:
         organization=(d.get("organization") or "iActivator").strip(),
         wifi=_wifi(d),
     )
+
+
+def activate_connected(serial: str = "") -> None:
+    """Start activation for the connected iPhone(s) straight from the tray / menu bar, using the
+    settings last used in the window — so the tech can plug a phone in and hit "Activate" without
+    opening the window. With no serial it acts on every connected phone (one runs, the rest queue).
+
+    Safe to call from the tray / GUI thread: it only schedules work on the background loop and
+    never raises. Shows a system notification when there's nothing to do, since the window may be
+    hidden in the tray at the time."""
+    try:
+        serials = [serial] if serial else STATE.run(core.connected_serials(), timeout=10)
+    except Exception as e:
+        STATE.log(t("⚠ Активация из меню: не удалось прочитать устройства: {e}", e=e), level="warn")
+        notify.simple(t("iActivator"), t("Не удалось прочитать подключённые устройства."), ok=False)
+        return
+    serials = [s for s in serials if s]
+    if not serials:
+        STATE.log(t("Активация из меню: нет подключённого iPhone"), level="debug")
+        notify.simple(t("iActivator"), t("Нет подключённого iPhone. Подключите кабель и нажмите «Доверять»."), ok=False)
+        return
+
+    d = (settings.load().get("last") or {})
+    opts = _options(d)
+    action = "Активация" if opts.activate else "Настройка"
+    detail = f"{opts.language}, {opts.region}" + (f", Wi-Fi «{opts.wifi.ssid}»" if opts.wifi else "")
+    names = ([core.STEP_ACTIVATE] if opts.activate else []) + [core.STEP_LANG]
+    names += [core.STEP_SKIP] if opts.skip_setup else []
+    names += [core.STEP_WIFI] if opts.wifi else []
+
+    def make_job(s: str):
+        async def job():
+            STATE.set_steps(names)  # only once it really starts, not while another phone runs
+            await _with_activator(s, lambda a: a.run(opts), action, detail)
+        return job
+
+    started = 0
+    for s in serials:
+        place = STATE.run_or_queue(make_job(s), s)
+        if place == 0:
+            started += 1
+    label = STATE.short_label(serials[0]) if len(serials) == 1 else f"{len(serials)} × iPhone"
+    STATE.log(t("▶ Активация из меню: {label}", label=label))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1222,10 +1267,10 @@ def main():
         WINDOW.events.closing += _on_closing
 
         if sys.platform == "win32":
-            tray.start_windows_tray(WINDOW)
+            tray.start_windows_tray(WINDOW, on_activate=activate_connected)
             webview.start()
         else:
-            webview.start(menu=tray.mac_menu(WINDOW))  # macOS menu bar
+            webview.start(menu=tray.mac_menu(WINDOW, on_activate=activate_connected))  # macOS menu bar
     except Exception as e:
         # Creating or starting the native window failed. On Windows this is almost always a
         # missing or too-old Edge WebView2 Runtime (seen on older Windows 10 installs). Don't

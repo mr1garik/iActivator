@@ -42,6 +42,14 @@ def _show(title: str, message: str, ok: bool, sound: bool = True) -> None:
         pass
 
 
+def simple(title: str, message: str, ok: bool = True, sound: bool = True) -> None:
+    """A one-off system notification (not tied to a finished job) — e.g. the tray/menu "Activate"
+    action reporting there's no phone connected. Honours the notify setting and never raises."""
+    if not enabled():
+        return
+    threading.Thread(target=_show, args=(title, message[:200], ok, sound), daemon=True).start()
+
+
 def phone_done(label: str, action: str, ok: bool, detail: str = "", sound: bool = True) -> None:
     """Called when a job on one phone finishes (in the background, so it never delays it).
 

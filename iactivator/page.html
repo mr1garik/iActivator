@@ -302,8 +302,14 @@
   .updbar.star svg { color:#e0920a; }
   .updbar.star button.ghost { background:transparent; color:var(--muted); border-color:var(--line); }
   .updrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  /* the "try iFlasher too" offer shown alongside an available update */
+  .iflasher-offer { margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+    justify-content:space-between; }
+  .iflasher-offer span { font-size:12.5px; color:var(--muted); flex:1; min-width:0; }
+  .iflasher-offer .iflasher-get { flex:none; }
+  .updbar .iflasher-get { flex:none; }
   #updResult .upd-install, #updResult .upd-get { background:var(--brand); color:#fff; border-color:transparent; }
-  #updResult .upd-retry { background:transparent; color:var(--brand); border-color:var(--brand); }
+  #updResult .upd-retry, #updResult .iflasher-get { background:transparent; color:var(--brand); border-color:var(--brand); }
   .card.foldable > h2 { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
   .card.foldable > h2::after { content:""; margin-left:auto; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .15s; }
   .card.foldable.folded > h2 { margin-bottom:0; }
@@ -1055,6 +1061,11 @@
         <span>iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.</span>
         <button id="panicReader" title="Открыть iOS Panic Reader на GitHub"><svg><use href="#i-pulse"/></svg>iOS Panic Reader</button>
       </div>
+      <div class="sep"></div>
+      <div class="row" style="justify-content:space-between; gap:12px">
+        <span>iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.</span>
+        <button id="iflasherLink" title="Открыть iFlasher на GitHub"><svg><use href="#i-bolt"/></svg>iFlasher</button>
+      </div>
     </div>
     <div class="card foldable" data-fold="src">
       <h2>Исходный код</h2>
@@ -1501,6 +1512,10 @@ const T_EN = {
   "Открыть страницу загрузки": "Open download page", "Повторить": "Retry", "Загрузка": "Downloading", "Установка…": "Installing…",
   "Смотрите также": "See also",
   "Открыть iOS Panic Reader на GitHub": "Open iOS Panic Reader on GitHub",
+  "Открыть iFlasher на GitHub": "Open iFlasher on GitHub",
+  "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — another app of mine: convenient iPhone firmware flashing over USB. Handy when you need to restore or update the firmware.",
+  "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — convenient iPhone firmware flashing over USB. Open on GitHub.",
+  "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "While you’re updating — try iFlasher, my app for convenient iPhone firmware flashing over USB.",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — my other app: it reads an iPhone's panic logs over USB and tells you in plain words which part is faulty and what to do.",
   // actions and leftovers shown in History / Diagnostics
@@ -1841,6 +1856,10 @@ const T_UK = {
   "Открыть страницу загрузки": "Відкрити сторінку завантаження", "Повторить": "Повторити", "Загрузка": "Завантаження", "Установка…": "Встановлення…",
   "Смотрите также": "Дивіться також",
   "Открыть iOS Panic Reader на GitHub": "Відкрити iOS Panic Reader на GitHub",
+  "Открыть iFlasher на GitHub": "Відкрити iFlasher на GitHub",
+  "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ще одна моя програма: зручна перепрошивка iPhone по USB. Знадобиться, якщо треба відновити або оновити прошивку.",
+  "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — зручна перепрошивка iPhone по USB. Відкрити на GitHub.",
+  "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Поки оновлюєтесь — спробуйте iFlasher, мою програму для зручної перепрошивки iPhone по USB.",
   "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.":
     "iOS Panic Reader — моя друга програма: читає логи паніків iPhone по USB і простими словами каже, яка деталь винна і що робити.",
   // actions and leftovers shown in History / Diagnostics
@@ -2239,6 +2258,10 @@ const T_PL = {
   "Программа осталась прежней — скачайте новую версию со страницы загрузки.": "Program pozostał bez zmian — pobierz nową wersję ze strony pobierania.",
   "Смотрите также": "Zobacz także",
   "Открыть iOS Panic Reader на GitHub": "Otwórz iOS Panic Reader na GitHub",
+  "Открыть iFlasher на GitHub": "Otwórz iFlasher na GitHub",
+  "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — kolejny mój program: wygodne wgrywanie oprogramowania iPhone przez USB. Przyda się, gdy trzeba przywrócić lub zaktualizować firmware.",
+  "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — wygodne wgrywanie oprogramowania iPhone przez USB. Otwórz na GitHub.",
+  "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Podczas aktualizacji — wypróbuj iFlasher, mój program do wygodnego wgrywania oprogramowania iPhone przez USB.",
   "Подключение": "Połączenie",
   "Локатор и MDM": "Find My i MDM",
   "Стирание": "Wymazywanie",
@@ -2687,6 +2710,10 @@ const T_ES = {
   "Программа осталась прежней — скачайте новую версию со страницы загрузки.": "El programa no cambió — descarga la nueva versión desde la página de descargas.",
   "Смотрите также": "Véase también",
   "Открыть iOS Panic Reader на GitHub": "Abrir iOS Panic Reader en GitHub",
+  "Открыть iFlasher на GitHub": "Abrir iFlasher en GitHub",
+  "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — otro programa mío: reinstalación cómoda del firmware del iPhone por USB. Útil cuando necesitas restaurar o actualizar el firmware.",
+  "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — reinstalación cómoda del firmware del iPhone por USB. Abrir en GitHub.",
+  "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Mientras actualizas — prueba iFlasher, mi programa para reinstalar cómodamente el firmware del iPhone por USB.",
   "Подключение": "Conexión",
   "Локатор и MDM": "Find My y MDM",
   "Стирание": "Borrado",
@@ -3135,6 +3162,10 @@ const T_DE = {
   "Программа осталась прежней — скачайте новую версию со страницы загрузки.": "Das Programm wurde nicht verändert — lade die neue Version von der Download-Seite herunter.",
   "Смотрите также": "Siehe auch",
   "Открыть iOS Panic Reader на GitHub": "iOS Panic Reader auf GitHub öffnen",
+  "Открыть iFlasher на GitHub": "iFlasher auf GitHub öffnen",
+  "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.": "iFlasher — ein weiteres Programm von mir: bequemes Flashen der iPhone-Firmware über USB. Praktisch, wenn du die Firmware wiederherstellen oder aktualisieren musst.",
+  "iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.": "iFlasher — bequemes Flashen der iPhone-Firmware über USB. Auf GitHub öffnen.",
+  "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.": "Während du aktualisierst — probiere iFlasher, mein Programm zum bequemen Flashen der iPhone-Firmware über USB.",
   "Подключение": "Verbindung",
   "Локатор и MDM": "Find My & MDM",
   "Стирание": "Löschen",
@@ -4111,6 +4142,16 @@ function updActionsHtml(u) {
 function wireUpdActions(root) {
   root.querySelectorAll(".upd-install").forEach(b => b.onclick = startUpdateInstall);
   root.querySelectorAll(".upd-get").forEach(b => b.onclick = () => api("/api/update/open", {}));
+  root.querySelectorAll(".iflasher-get").forEach(b => b.onclick = () => api("/api/open-url", { url: iflasherUrl() }));
+}
+// Alongside an update, quietly suggest my other tool. Compact button for the banner…
+function iflasherBtnHtml() {
+  return `<button class="iflasher-get ghost" title="${T("iFlasher — удобная перепрошивка iPhone по USB. Открыть на GitHub.")}"><svg><use href="#i-bolt"/></svg>iFlasher</button>`;
+}
+// …and a fuller one-line offer for the About page.
+function iflasherOfferHtml() {
+  return `<div class="updrow iflasher-offer"><span>${T("Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.")}</span>`
+    + `<button class="iflasher-get ghost"><svg><use href="#i-bolt"/></svg>iFlasher</button></div>`;
 }
 // An honest reason for a failed check, not a blanket "no internet".
 function updErrorText(u) {
@@ -4136,7 +4177,7 @@ async function checkUpdate(force) {
         const items = u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("");
         msg += `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>${items}</ul></details>`;
       }
-      bar.innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${updActionsHtml(u)}`;
+      bar.innerHTML = `<svg><use href="#i-download"/></svg><span>${msg}</span>${updActionsHtml(u)}${iflasherBtnHtml()}`;
       wireUpdActions(bar);
     } else {
       bar.style.display = "none";
@@ -4169,7 +4210,8 @@ function renderAboutUpdate(u) {
                           : `${T("Есть новая версия")} ${esc(u.latest)}`;
     el.innerHTML = `<div class="updrow"><b>${head}</b>${updActionsHtml(u)}</div>`
       + (u.notes ? `<details class="updnotes"><summary>${T("Что нового")}</summary><ul>`
-          + u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("") + `</ul></details>` : "");
+          + u.notes.split("\n").map(l => `<li>${esc(l.replace(/^•\s*/, ""))}</li>`).join("") + `</ul></details>` : "")
+      + iflasherOfferHtml();
     wireUpdActions(el);
   } else {
     el.textContent = T("У вас последняя версия.");
@@ -4821,6 +4863,8 @@ $("status").onclick = () => show("log");
 $("todayBadge").onclick = () => show("history");
 $("openData").onclick = () => api("/api/open-data", {});
 $("panicReader").onclick = () => api("/api/open-url", { url: "https://github.com/mr1garik/ios-panic-reader" });
+$("iflasherLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.iflasher) || "https://github.com/mr1garik/iflasher" });
+function iflasherUrl() { return (aboutData && aboutData.iflasher) || "https://github.com/mr1garik/iflasher"; }
 $("repoLink").onclick = () => api("/api/open-url", { url: (aboutData && aboutData.repo) || "https://github.com/mr1garik/iActivator" });
 $("checkUpd").onclick = async () => {
   $("updResult").textContent = T("Проверяю…");
