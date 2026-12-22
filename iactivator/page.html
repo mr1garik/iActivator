@@ -490,8 +490,10 @@
   .celebrate .confetti i { position:absolute; left:50%; top:50%; width:8px; height:8px; border-radius:2px; opacity:0; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .page.on { animation: pageIn .28s var(--ease-out); }
-    @keyframes pageIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+    /* The main area slides in the direction of travel: pick a lower tab and it rises from
+       below, a higher one and it drops from above. --page-from is set per switch in show(). */
+    .page.on { animation: pageIn .32s var(--ease-out); }
+    @keyframes pageIn { from { opacity:0; transform:translateY(var(--page-from, 8px)); } to { opacity:1; transform:none; } }
 
     .info > div { animation: fadeUp .3s var(--ease-out) both; }
     .info > div:nth-child(2){animation-delay:.03s} .info > div:nth-child(3){animation-delay:.06s}
@@ -3411,7 +3413,19 @@ function fill(select, items, selected) {
   if (items.some(([, v]) => v === selected)) select.value = selected;
 }
 function show(page) {
-  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.page === page));
+  // Slide the incoming page in the direction of travel through the sidebar list.
+  const nav = [...document.querySelectorAll("nav a")];
+  const order = nav.map(a => a.dataset.page);
+  const curOn = document.querySelector("nav a.on");
+  const prevIdx = curOn ? order.indexOf(curOn.dataset.page) : -1;
+  const nextIdx = order.indexOf(page);
+  const target = $("p-" + page);
+  if (target) {
+    if (prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx)
+      target.style.setProperty("--page-from", (nextIdx > prevIdx ? 10 : -10) + "px");
+    else target.style.removeProperty("--page-from");  // first open / same page → default rise
+  }
+  nav.forEach(a => a.classList.toggle("on", a.dataset.page === page));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page));
   if (page === "history") loadHistory();
   if (page === "stats") loadStats();

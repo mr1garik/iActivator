@@ -14,7 +14,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 
 ## ✨ Improved
 - **A cleaner activation screen.** The connected-device panel now shows the iPhone silhouette in its own showcase card with an Apple-logo detail, the Find My / MDM / fault checks read as clear status chips, and fields highlight softly on hover.
-- **Smoother, livelier motion.** Refined spring animations for the step progress, the status line and the phone sliding in when it connects — all still fully off under Economy mode / Animation-off for weaker PCs.
+- **Smoother, livelier motion.** Refined spring animations for the step progress, the status line and the phone sliding in when it connects, and pages now slide in the direction you move through the sidebar — all still fully off under Economy mode / Animation-off for weaker PCs.
 - **Crisper graphics.** Icons, the logo and the device silhouettes now render with geometric precision, so curves stay smooth even while they scale or animate — most noticeable in the window on older Windows machines.
 
 Everything from 3.1.2 is included, including the fix that lets the macOS app launch on Sequoia (15.x) and earlier again.
