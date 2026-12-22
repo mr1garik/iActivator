@@ -82,6 +82,8 @@
     border-radius:9px; background:var(--card); color:var(--text); font:inherit; outline:none; transition:border-color .12s, box-shadow .12s; }
   input[type=text], input[type=password], select { flex:1; }
   textarea { height:auto; padding:8px 11px; }
+  input[type=text]:hover:not(:focus), input[type=password]:hover:not(:focus), select:hover:not(:focus), textarea:hover:not(:focus) {
+    border-color:color-mix(in srgb, var(--accent) 30%, var(--line)); }
   input:focus, select:focus, textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
   .hint { color:var(--muted); font-size:11.5px; margin:2px 0 6px; }
   .sep { height:1px; background:var(--line); margin:10px 0; }
@@ -129,24 +131,34 @@
   /* Connected-device silhouette (iFlasher line-art) shown beside the info grid. */
   .devbody { display:flex; gap:20px; align-items:flex-start; margin-top:16px; }
   .devbody .info { flex:1; min-width:0; margin-top:0; }
-  /* the silhouette sits in its own soft "showcase" card */
-  .devart { flex:none; width:132px; align-self:center; color:var(--muted); box-sizing:border-box;
-            display:flex; align-items:center; justify-content:center; position:relative;
-            padding:18px 16px; background:var(--field); border:1px solid var(--line); border-radius:16px; }
-  .devart::before { content:""; position:absolute; inset:16%; border-radius:40px;
-                    background:radial-gradient(58% 46% at 50% 42%, var(--accent-soft), transparent 72%); z-index:0; }
-  .devart svg { position:relative; z-index:1; width:100%; height:auto; max-height:172px;
-                filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--text) 12%, transparent)); }
+  /* the silhouette sits in its own soft "showcase" card — a little product shot */
+  .devart { flex:none; width:144px; align-self:stretch; color:color-mix(in srgb, var(--text) 50%, var(--muted));
+            box-sizing:border-box; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+            padding:20px 18px; border:1px solid var(--line); border-radius:18px;
+            background:linear-gradient(165deg, color-mix(in srgb, var(--card) 62%, var(--field)), var(--field));
+            box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent), var(--shadow); }
+  /* a warm accent spotlight behind the phone */
+  .devart::before { content:""; position:absolute; inset:6%; border-radius:46px; z-index:0;
+                    background:radial-gradient(60% 52% at 50% 36%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%); }
+  .devart svg { position:relative; z-index:1; width:100%; height:auto; max-height:190px;
+                filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--text) 16%, transparent)); }
   .devart[hidden] { display:none; }
-  @media (max-width: 560px) { .devart { width:104px; padding:14px 12px; } }
-  .badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  @media (max-width: 560px) { .devart { width:110px; padding:14px 12px; } }
+  .badges { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   .badges:empty { display:none; }
-  .badge { display:flex; gap:8px; align-items:flex-start; padding:7px 11px; border-radius:10px; background:var(--field); max-width:100%; }
-  .badge small, .item small { display:block; color:var(--muted); font-size:11.5px; }
+  .badge { display:flex; gap:10px; align-items:flex-start; padding:9px 13px; border-radius:12px; max-width:100%;
+           background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); }
+  .badge b { font-weight:600; }
+  .badge small, .item small { display:block; color:var(--muted); font-size:11.5px; margin-top:1px; }
   .good { color:var(--good); } .warn { color:var(--warn); } .bad { color:var(--danger); }
   .empty { color:var(--muted); }
   .st { width:8px; height:8px; border-radius:50%; margin-top:5px; flex:none; background:var(--muted); }
   .st.ok { background:var(--good); } .st.warn { background:var(--warn); } .st.bad { background:var(--danger); }
+  /* in a status chip the dot is a touch bigger and gets a soft halo in its own colour */
+  .badge .st { width:9px; height:9px; margin-top:4px; }
+  .badge .st.ok { box-shadow:0 0 0 3px color-mix(in srgb, var(--good) 20%, transparent); }
+  .badge .st.warn { box-shadow:0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent); }
+  .badge .st.bad { box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent); }
 
   .results { display:grid; grid-template-columns:1fr 1fr; gap:0 20px; }
   .item { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
