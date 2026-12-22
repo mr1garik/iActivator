@@ -1,4 +1,4 @@
-# iActivator 3.1.3
+# iActivator 3.1.4
 
 A free, open-source desktop app (Windows & macOS) for activating and setting up iPhones over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
 
