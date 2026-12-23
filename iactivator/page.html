@@ -141,13 +141,36 @@
   .dev { display:flex; gap:14px; align-items:center; }
   .phone { width:42px; height:42px; border-radius:11px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; flex:none; }
   .phone svg { width:22px; height:22px; }
-  /* mascot: a little helper robot in the device plate on the Activation screen.
-     It idles calmly, "revs up" while a job runs (html.working) and does a happy
-     hop when a job finishes (#mascot.done). All motion is opt-out (Economy / Anim-off). */
-  #mascot { cursor:default; overflow:visible; }
-  #mascot .mascot-svg { width:24px; height:24px; overflow:visible; transform-box:fill-box; transform-origin:50% 90%; }
-  #mascot .m-eye, #mascot .m-led { transform-box:fill-box; transform-origin:center; }
+  /* mascot: a detailed helper robot in the device plate on the Activation screen.
+     State is driven by classes: .s-search (no device), .s-ready (idle), transient
+     .s-found / .s-done / .s-error, plus html.working while a job runs, and :hover.
+     Parts are shown/hidden per state here; the motion lives in the reduced-motion block.
+     All motion is opt-out (Economy / Animation-off / prefers-reduced-motion). */
+  #mascot { cursor:default; overflow:visible; width:44px; height:44px; }
+  #mascot .mascot-svg { width:30px; height:30px; overflow:visible; transform-box:fill-box; transform-origin:50% 86%; }
+  #mascot .m-eye, #mascot .m-led, #mascot .m-chest, #mascot .m-star { transform-box:fill-box; transform-origin:center; }
+  #mascot .m-headwrap { transform-box:fill-box; transform-origin:50% 92%; }
+  /* parts hidden until a state calls for them */
+  #mascot .m-sig, #mascot .m-stars, #mascot .m-eyes-happy, #mascot .m-smile, #mascot .m-frown, #mascot .m-blush { opacity:0; }
+  #mascot .m-chest { opacity:.35; }
+  /* busy: plate fills with accent + show signal + chest active */
   html.working #mascot { background:var(--accent); color:var(--on-accent,#fff); }
+  html.working #mascot .m-sig { opacity:.9; }
+  /* searching: show signal arcs */
+  #mascot.s-search .m-sig { opacity:.75; }
+  /* found: brief smile + blush */
+  #mascot.s-found .m-smile, #mascot.s-found .m-blush { opacity:1; }
+  #mascot.s-found .m-neutral { opacity:0; }
+  /* success: happy eyes + big smile + blush + sparkles, hide normal eyes/mouth */
+  #mascot.s-done .m-eyes, #mascot.s-done .m-neutral { opacity:0; }
+  #mascot.s-done .m-eyes-happy, #mascot.s-done .m-smile, #mascot.s-done .m-blush, #mascot.s-done .m-stars { opacity:1; }
+  #mascot.s-done .m-led { color:var(--good); }
+  /* error: frown + red led, hide neutral mouth */
+  #mascot.s-error .m-frown { opacity:1; }
+  #mascot.s-error .m-neutral { opacity:0; }
+  #mascot.s-error .m-led, #mascot.s-error .m-frown { color:var(--danger); }
+  /* hover: a friendly smile (wink handled by animation) */
+  #mascot:hover .m-smile { opacity:1; } #mascot:hover .m-neutral { opacity:0; }
   .dev select { font-weight:600; font-size:14px; }
   .info { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px 20px; margin-top:16px; }
   .info:empty { display:none; }
@@ -581,22 +604,56 @@
     nav a.on svg { animation: navIcon .3s var(--ease-out) both; }
     @keyframes navIcon { from { transform:translateX(-3px); opacity:.5; } to { transform:none; opacity:1; } }
 
-    /* --- mascot (helper robot) --- */
-    #mascot .mascot-svg { animation: mFloat 3.6s ease-in-out infinite; }
-    #mascot .m-eye { animation: mBlink 4.6s infinite; }
+    /* --- mascot (helper robot) — full animation set --- */
+    /* idle: gentle float, slow LED pulse, blink (occasional double-blink), slow look-around */
+    #mascot .mascot-svg { animation: mFloat 3.8s ease-in-out infinite; }
+    #mascot .m-eye { animation: mBlink 5s infinite; }
+    #mascot .m-eye-r { animation-delay:.07s; }
+    #mascot .m-eyes { animation: mLook 9s ease-in-out infinite; }
     #mascot .m-led { animation: mLed 3s ease-in-out infinite; }
-    #mascot .m-eye-r { animation-delay:.08s; }
-    @keyframes mFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-1.5px) } }
-    @keyframes mBlink { 0%,93%,100% { transform:scaleY(1) } 96% { transform:scaleY(.12) } }
-    @keyframes mLed { 0%,100% { opacity:.45 } 50% { opacity:1 } }
-    /* "revs up" while a job runs */
-    html.working #mascot .mascot-svg { animation-duration:1.05s; }
-    html.working #mascot .m-eye { animation-duration:1.8s; }
+    @keyframes mFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-1.6px) } }
+    @keyframes mBlink { 0%,42%,48%,92%,100% { transform:scaleY(1) } 45%,95% { transform:scaleY(.1) } }
+    @keyframes mLook { 0%,18%,100% { transform:translateX(0) } 30%,42% { transform:translateX(1.3px) } 58%,72% { transform:translateX(-1.3px) } }
+    @keyframes mLed { 0%,100% { opacity:.4 } 50% { opacity:1 } }
+
+    /* searching (no device): antenna signal pulses outward, eyes scan faster */
+    #mascot.s-search .m-sig { animation: mSig 1.6s ease-out infinite; }
+    #mascot.s-search .m-eyes { animation: mLook 2.6s ease-in-out infinite; }
+    @keyframes mSig { 0% { opacity:0; transform:scale(.6) } 40% { opacity:.8 } 100% { opacity:0; transform:scale(1.15) } }
+
+    /* found (device just connected): quick pop + eyes widen */
+    #mascot.s-found .mascot-svg { animation: mPop .5s var(--ease-out); }
+    #mascot.s-found .m-eyes { animation: mWide .5s ease; }
+    @keyframes mPop { 0% { transform:scale(1) } 35% { transform:scale(1.18) translateY(-2px) } 100% { transform:scale(1) } }
+    @keyframes mWide { 0%,100% { transform:scale(1) } 40% { transform:scale(1.25) } }
+
+    /* working: revved-up float, fast LED, head tilt wiggle, chest activity, signal sweeps */
+    html.working #mascot .mascot-svg { animation: mWork 1.1s ease-in-out infinite; }
+    html.working #mascot .m-headwrap { animation: mTilt 1.1s ease-in-out infinite; }
     html.working #mascot .m-led { animation: mLed .5s ease-in-out infinite; }
-    /* happy hop when a job finishes, then back to calm */
-    #mascot.done .mascot-svg { animation: mHop .62s var(--ease-out); }
-    #mascot.done .m-led { animation: mLed .28s ease-in-out 4; }
-    @keyframes mHop { 0% { transform:translateY(0) } 28% { transform:translateY(-4px) } 52% { transform:translateY(0) } 70% { transform:translateY(-2px) } 100% { transform:translateY(0) } }
+    html.working #mascot .m-chest { animation: mChest .7s ease-in-out infinite; }
+    html.working #mascot .m-sig { animation: mSig 1.1s ease-out infinite; }
+    html.working #mascot .m-eye { animation-duration:2s; }
+    @keyframes mWork { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-2px) } }
+    @keyframes mTilt { 0%,100% { transform:rotate(-4deg) } 50% { transform:rotate(4deg) } }
+    @keyframes mChest { 0%,100% { opacity:.3 } 50% { opacity:1 } }
+
+    /* success: happy hop + sparkles twinkle */
+    #mascot.s-done .mascot-svg { animation: mHop .64s var(--ease-out); }
+    #mascot.s-done .m-led { animation: mLed .26s ease-in-out 5; }
+    #mascot.s-done .m-star-1 { animation: mTwinkle .7s ease .0s 2; }
+    #mascot.s-done .m-star-2 { animation: mTwinkle .7s ease .18s 2; }
+    @keyframes mHop { 0% { transform:translateY(0) } 26% { transform:translateY(-5px) } 50% { transform:translateY(0) } 68% { transform:translateY(-2.5px) } 100% { transform:translateY(0) } }
+    @keyframes mTwinkle { 0%,100% { opacity:0; transform:scale(.4) } 50% { opacity:1; transform:scale(1) } }
+
+    /* error: head shake "no", LED flashes red */
+    #mascot.s-error .m-headwrap { animation: mShake .5s ease-in-out 2; }
+    #mascot.s-error .m-led { animation: mLed .22s ease-in-out 5; }
+    @keyframes mShake { 0%,100% { transform:translateX(0) rotate(0) } 25% { transform:translateX(-2px) rotate(-5deg) } 75% { transform:translateX(2px) rotate(5deg) } }
+
+    /* hover: a quick wink of the left eye */
+    #mascot:hover .m-eye-l { animation: mWink 1s ease; }
+    @keyframes mWink { 0%,100% { transform:scaleY(1) } 20%,40% { transform:scaleY(.1) } }
 
     /* one-time reveal when the app window opens — the sidebar settles in while the
        main area fades up via pageIn. Shell elements mount once, so these run only at launch. */
@@ -763,13 +820,38 @@
 
     <div class="card">
       <div class="dev">
-        <div class="phone" id="mascot" title="Помощник активации"><svg class="mascot-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line class="m-ant" x1="14" y1="3.6" x2="14" y2="7.4"/>
-          <circle class="m-led" cx="14" cy="3" r="1.7" fill="currentColor" stroke="none"/>
-          <rect class="m-head" x="5.5" y="7.4" width="17" height="14.6" rx="5"/>
-          <circle class="m-eye m-eye-l" cx="11" cy="14.6" r="1.7" fill="currentColor" stroke="none"/>
-          <circle class="m-eye m-eye-r" cx="17" cy="14.6" r="1.7" fill="currentColor" stroke="none"/>
-          <path class="m-mouth" d="M11 18.7c1 .8 5 .8 6 0"/>
+        <div class="phone" id="mascot" title="Помощник активации"><svg class="mascot-svg" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <g class="m-sig" stroke-width="1.6" fill="none">
+            <path d="M20.5 6a4.2 4.2 0 0 1 0 6"/>
+            <path d="M23 3.6a7.8 7.8 0 0 1 0 10.8"/>
+          </g>
+          <g class="m-stars" fill="currentColor" stroke="none">
+            <path class="m-star m-star-1" d="M5 8l.7 1.8L7.5 10.5 5.7 11.2 5 13l-.7-1.8L2.5 10.5 4.3 9.8z"/>
+            <path class="m-star m-star-2" d="M27 10l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>
+          </g>
+          <line class="m-ant" x1="16" y1="3.4" x2="16" y2="7.4"/>
+          <circle class="m-led" cx="16" cy="2.8" r="1.9" fill="currentColor" stroke="none"/>
+          <rect class="m-ear m-ear-l" x="4" y="15" width="2.4" height="6" rx="1.2" fill="currentColor" stroke="none"/>
+          <rect class="m-ear m-ear-r" x="25.6" y="15" width="2.4" height="6" rx="1.2" fill="currentColor" stroke="none"/>
+          <g class="m-headwrap">
+            <rect class="m-head" x="6.5" y="8.6" width="19" height="16.4" rx="6"/>
+            <circle class="m-blush m-blush-l" cx="11" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+            <circle class="m-blush m-blush-r" cx="21" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+            <g class="m-eyes">
+              <circle class="m-eye m-eye-l" cx="12.5" cy="16.4" r="1.9" fill="currentColor" stroke="none"/>
+              <circle class="m-eye m-eye-r" cx="19.5" cy="16.4" r="1.9" fill="currentColor" stroke="none"/>
+            </g>
+            <g class="m-eyes-happy">
+              <path d="M10.6 17.1c.9-1.5 2.9-1.5 3.8 0"/>
+              <path d="M17.6 17.1c.9-1.5 2.9-1.5 3.8 0"/>
+            </g>
+            <path class="m-mouth m-neutral" d="M13.4 21.4h5.2"/>
+            <path class="m-mouth m-smile" d="M12.8 20.7c1.3 1.6 5.1 1.6 6.4 0"/>
+            <path class="m-mouth m-frown" d="M12.8 22.1c1.3-1.6 5.1-1.6 6.4 0"/>
+          </g>
+          <path class="m-neck" d="M12 25v2M20 25v2" stroke-width="2"/>
+          <path class="m-body" d="M8.5 32a7.5 7.5 0 0 1 15 0"/>
+          <circle class="m-chest" cx="16" cy="30.6" r="1.4" fill="currentColor" stroke="none"/>
         </svg></div>
         <select id="device"><option value="">Подключите iPhone кабелем…</option></select>
         <button class="icon" id="refresh" title="Обновить"><svg><use href="#i-refresh"/></svg></button>
@@ -3711,13 +3793,18 @@ const skRows = n => Array.from({length:n}, () => `<tr><td colspan="4"><div class
 const skTiles = n => Array.from({length:n}, () => `<div class="sk sk-tile"></div>`).join("");
 const emptyRich = (icon, msg) => `<div class="empty-rich"><svg><use href="#${icon}"/></svg><span>${msg}</span></div>`;
 // A short, tasteful "done" flourish over the window (only on a successful job, never on error).
-// the helper robot does a happy hop when a job finishes cleanly, then settles back to idle
-function mascotCheer() {
+// transient mascot reactions (happy hop on success, concerned shake on failure)
+function mascotReact(cls, ms) {
   const m = document.getElementById("mascot");
   if (!m || reduceMotion()) return;
-  m.classList.remove("done"); void m.offsetWidth; m.classList.add("done");
-  setTimeout(() => m.classList.remove("done"), 1400);
+  m.classList.remove("s-done", "s-error", "s-found");
+  void m.offsetWidth;                 // restart the animation
+  m.classList.add(cls);
+  clearTimeout(m._reactT);
+  m._reactT = setTimeout(() => m.classList.remove(cls), ms);
 }
+function mascotCheer() { mascotReact("s-done", 1500); }
+function mascotFret() { mascotReact("s-error", 1200); }
 function celebrateSuccess() {
   if (reduceMotion()) return;
   const el = document.createElement("div");
@@ -3782,6 +3869,7 @@ function setConn(label) {
 })();
 // Guided 1-2-3 flow on the Activation screen: step 1 until a phone is plugged in,
 // step 2 once it is connected and ready to configure, step 3 while a job is running.
+let _mascotHadDev = false;
 function setStage() {
   const hasDev = !!$("device").value;
   const busy = $("bar").classList.contains("busy");
@@ -3793,6 +3881,15 @@ function setStage() {
   });
   const hero = $("connectHero");
   if (hero) hero.style.display = hasDev ? "none" : "";
+  // drive the helper-robot mascot: searching when no device, ready when idle with one,
+  // and a quick "found" pop the moment a device first appears.
+  const m = $("mascot");
+  if (m) {
+    m.classList.toggle("s-search", !hasDev && !busy);
+    m.classList.toggle("s-ready", hasDev && !busy);
+    if (hasDev && !_mascotHadDev && !busy) mascotReact("s-found", 900);
+    _mascotHadDev = hasDev;
+  }
 }
 // ---- Apple driver (Windows) ----
 const DRIVER_FIX = { install: "Установить Apple Devices", restart: "Перезапустить службу Apple",
@@ -4833,6 +4930,7 @@ async function pollLog() {
     if (wasBusy && !res.busy) {  // job finished: refresh state, and celebrate a clean finish
       const failed = (res.steps || []).some(s => s.status === "error");
       if (!failed) { celebrateSuccess(); mascotCheer(); }
+      else mascotFret();
       if (soundOn && document.hasFocus()) playChime(!failed);  // the OS sound is suppressed while focused
       pollDevices(true); loadHistory();
     }
