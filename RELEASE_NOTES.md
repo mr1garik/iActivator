@@ -11,6 +11,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 ## ✨ New
 - **Activate from the tray / menu bar.** The Windows system tray and the macOS menu bar now have an **"Activate the connected iPhone"** item — plug a phone in and start activation without opening the window. It uses the settings you last had in the window; if several iPhones are connected, they're all queued. A quick notification tells you if nothing is connected.
 - **Jump straight to iOS Panic Reader from Diagnostics.** When a device check finds panic (unexpected-restart) logs, Diagnostics now shows a one-click link to open the details in iOS Panic Reader — my companion app that explains, in plain words, which part is likely to blame.
+- **A little helper robot.** A friendly robot mascot now lives on the Activation screen: it looks around while waiting for a phone, perks up when one connects, gets busy while a job runs, cheers on success and frowns on an error — a glanceable sign of what's going on. It's calm and stays out of the way, and goes completely still under Economy / Animation-off mode.
 
 ## ✨ Improved
 - **A cleaner activation screen.** The connected-device panel now shows the iPhone silhouette in its own showcase card with an Apple-logo detail, the Find My / MDM / fault checks read as clear status chips, and fields highlight softly on hover.
