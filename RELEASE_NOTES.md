@@ -18,6 +18,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 - **Crisper graphics.** Icons, the logo and the device silhouettes now render with geometric precision, so curves stay smooth even while they scale or animate — most noticeable in the window on older Windows machines.
 - **Clearer help when the USB connection keeps dropping.** If the link to the iPhone (`usbmuxd closed the connection`) drops several times in a row, iActivator now gives a specific tip — try another cable and port, skip USB hubs and adapters — instead of repeating the same short hint. Diagnostics also shows a **USB connection** check that flags how often it dropped this session.
 - **Smarter bug reports.** "Report a problem" now fills in the last error automatically, so a report carries the real problem even if you don't type anything.
+- **A consistent typeface.** The app now bundles the Inter font (works offline), so text looks the same crisp way on every Windows and Mac instead of varying with the system font — with tabular figures that keep numbers aligned in the Statistics and History tables.
 
 Everything from 3.1.2 is included, including the fix that lets the macOS app launch on Sequoia (15.x) and earlier again.
 
