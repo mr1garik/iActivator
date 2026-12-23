@@ -1091,6 +1091,10 @@ def _report_text(user_note: str = "") -> str:
              t("Номера устройств скрыты (***)."), ""]
     if user_note.strip():
         lines += [t("Что случилось:"), user_note.strip()[:4000], ""]
+    else:
+        err = _last_error_line()
+        if err:
+            lines += [t("Последняя ошибка:"), err, ""]
     entries, _ = applog.since(0)
     tail = entries[-300:]
     lines.append(t("=== Журнал (последние {n} записей) ===", n=len(tail)))
@@ -1101,14 +1105,31 @@ def _report_text(user_note: str = "") -> str:
     return _redact_ids(text, _device_identifiers())
 
 
+def _last_error_line() -> str:
+    """The most recent error/warning the user hit, redacted. Used to pre-fill a bug report so it
+    carries the actual problem instead of an empty template (many reports arrive with no detail)."""
+    try:
+        entries, _ = applog.since(0)
+    except Exception:
+        return ""
+    for e in reversed(entries):
+        if e.get("level") in ("error", "warn") and (e.get("text") or "").strip():
+            return _redact_ids(e["text"].strip(), _device_identifiers())[:300]
+    return ""
+
+
 def _github_issue_url(user_note: str) -> str:
     import urllib.parse
     a = _about()
-    title = f"iActivator {a['version']}: " + (user_note.strip().splitlines()[0][:60] if user_note.strip()
-                                              else t("сообщение об ошибке"))
-    body = (t("Опишите, что не работает, и приложите отчёт (кнопка «Скопировать отчёт» вставит его сюда).")
-            + f"\n\n```\n{t('Версия')}: {a['version']} · {a['system']} · pymobiledevice3 {a['pymobiledevice3']}\n```\n")
-    q = urllib.parse.urlencode({"title": title, "body": body})
+    note = user_note.strip()
+    err = _last_error_line()
+    headline = note.splitlines()[0][:60] if note else (err[:60] if err else t("сообщение об ошибке"))
+    title = f"iActivator {a['version']}: " + headline
+    lines = [t("Опишите, что не работает, и приложите отчёт (кнопка «Скопировать отчёт» вставит его сюда).")]
+    if not note and err:  # pre-fill the real error so the issue isn't an empty template
+        lines.append("\n" + t("Последняя ошибка:") + f"\n```\n{err}\n```")
+    lines.append(f"\n```\n{t('Версия')}: {a['version']} · {a['system']} · pymobiledevice3 {a['pymobiledevice3']}\n```")
+    q = urllib.parse.urlencode({"title": title, "body": "\n".join(lines) + "\n"})
     return f"{REPO}/issues/new?{q}"
 
 

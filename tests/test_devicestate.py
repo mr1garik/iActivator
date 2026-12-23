@@ -135,6 +135,63 @@ class DeviceStateHint(unittest.TestCase):
         self.assertIn("Trust This Computer", hint)
 
 
+class DropStreakEscalation(unittest.TestCase):
+    """Repeated connection drops escalate from the calm hint to a specific cable/port tip."""
+    def setUp(self):
+        i18n.set_lang("ru")
+        core._drop_streak = 0
+        core._drops_total = 0
+
+    def _drop(self):
+        return core.device_state_hint(Exception("usbmuxd closed the connection."))
+
+    def test_first_drops_stay_calm(self):
+        self.assertNotIn("USB", self._drop())   # 1st
+        self.assertNotIn("USB", self._drop())   # 2nd
+
+    def test_third_drop_in_a_row_escalates(self):
+        self._drop(); self._drop()
+        hint = self._drop()                     # 3rd in a row
+        self.assertIn("кабель", hint.lower())
+        self.assertIn("usb", hint.lower())
+
+    def test_success_resets_the_streak(self):
+        self._drop(); self._drop()
+        core._note_connection_ok()              # a connection succeeded
+        self.assertNotIn("USB", self._drop())   # streak restarted at 1
+
+    def test_escalation_is_translated(self):
+        i18n.set_lang("en")
+        self._drop(); self._drop()
+        self.assertIn("usb problem", self._drop().lower())
+
+
+class UsbConnectionCheck(unittest.TestCase):
+    """The diagnostics report whether the USB link held this session."""
+    def setUp(self):
+        i18n.set_lang("ru")
+        core._drops_total = 0
+
+    def test_ok_when_no_drops(self):
+        c = core._usb_connection_check()
+        self.assertEqual(c["status"], "ok")
+        self.assertIn("стабильно", c["detail"].lower())
+
+    def test_warns_with_count_after_drops(self):
+        core.device_state_hint(Exception("usbmuxd closed the connection."))
+        core.device_state_hint(Exception("usbmuxd closed the connection."))
+        c = core._usb_connection_check()
+        self.assertEqual(c["status"], "warn")
+        self.assertIn("2", c["detail"])
+        self.assertIn("кабель", c["detail"].lower())
+
+    def test_translated(self):
+        core.device_state_hint(Exception("usbmuxd closed the connection."))
+        i18n.set_lang("en")
+        c = core._usb_connection_check()
+        self.assertIn("USB connection", c["name"])
+
+
 class SimKind(unittest.TestCase):
     def test_dual_when_second_imei_present(self):
         self.assertEqual(core.sim_kind({"InternationalMobileEquipmentIdentity": "35",

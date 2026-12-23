@@ -197,6 +197,19 @@ def short_error(e: Optional[BaseException]) -> str:
     return text[:300]
 
 
+# Count dropped/gone-connection errors shown to the user. _drop_streak counts them in a row (a
+# one-off drop gets the calm "reconnect the cable" hint; a chronic one, a bad cable/port/hub, gets
+# a stronger tip) and resets on a successful connection. _drops_total is the running count this
+# session, surfaced as a USB-connection check in the diagnostics.
+_drop_streak = 0
+_drops_total = 0
+
+
+def _note_connection_ok() -> None:
+    global _drop_streak
+    _drop_streak = 0
+
+
 def device_state_hint(e: BaseException) -> Optional[str]:
     """A calm, actionable message for the *expected* device states that otherwise
     surface as a cryptic response dict or a traceback — the iPhone still booting or
@@ -215,8 +228,17 @@ def device_state_hint(e: BaseException) -> Optional[str]:
         return t("iPhone заблокирован код-паролем. Разблокируйте экран (введите код-пароль "
                  "устройства) и повторите.")
     if _is_device_gone(text) or _is_connection_dropped(text):
-        return t("iPhone отключился от компьютера. Переподключите кабель и подождите, пока "
-                 "устройство снова появится в списке.")
+        global _drop_streak, _drops_total
+        _drop_streak += 1
+        _drops_total += 1
+        msg = t("iPhone отключился от компьютера. Переподключите кабель и подождите, пока "
+                "устройство снова появится в списке.")
+        if _drop_streak >= 3:
+            msg += " " + t("Связь обрывается уже несколько раз подряд — обычно дело в USB. "
+                           "Смените кабель (оригинальный или сертифицированный MFi) и порт: "
+                           "лучше задний порт прямо на материнской плате, без USB-хаба, "
+                           "удлинителя или переходника. И разблокируйте iPhone.")
+        return msg
     if _is_trust_pending(text):
         return t("Нажмите «Доверять этому компьютеру» на экране iPhone (экран должен быть "
                  "разблокирован), затем повторите. Если нажали «Не доверять» — переподключите "
@@ -314,6 +336,7 @@ class _Connections:
             if self._now() - since < self.IDLE_SECONDS:
                 try:
                     await lockdown.get_value()  # refreshes all_values (activation state etc.)
+                    _note_connection_ok()
                     return lockdown
                 except Exception:
                     pass  # unplugged, locked or replugged: open a new one below
@@ -325,7 +348,9 @@ class _Connections:
         last: Optional[BaseException] = None
         for attempt in range(4):
             try:
-                return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+                lockdown = await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+                _note_connection_ok()
+                return lockdown
             except Exception as e:
                 last = e
                 if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))
@@ -526,6 +551,17 @@ PANIC_HINTS = [
 def _check(name, status, detail, **kw):
     """detail is a Russian template; values go in as keywords so it can be translated."""
     return {"name": t(name), "status": status, "detail": t(detail, **kw)}
+
+
+def _usb_connection_check() -> dict:
+    """Reaching the diagnostics means the USB link works now, but flag it if the connection kept
+    dropping this session — usually a cable/port/hub problem rather than the phone (issue #18)."""
+    if _drops_total:
+        return _check("USB-подключение", "warn",
+                      "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените "
+                      "USB-кабель и порт (лучше задний порт на материнской плате, без хаба, "
+                      "удлинителя или переходника).", n=_drops_total)
+    return _check("USB-подключение", "ok", "Стабильно, обрывов связи не было")
 
 
 async def _panic_checks(lockdown, days: int = 30) -> list[dict]:
@@ -1102,6 +1138,8 @@ async def run_health_check(serial: str, check_activation: bool = True,
             results.extend(await _panic_checks(lockdown))
         except Exception as e:
             results.append(_check("Перезагрузки (panic)", "warn", "Не удалось прочитать журналы: {e}", e=short_error(e)))
+
+        results.append(_usb_connection_check())
 
         results = await lock_checks(lockdown, _own_cert(), check_activation) + results
         return results

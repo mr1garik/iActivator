@@ -49,6 +49,11 @@ def t(s: str, **kw) -> str:
 # Russian source -> English. Placeholders use {named} fields filled at call sites.
 EN: dict[str, str] = {
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "The iPhone was disconnected from the computer. Reconnect the cable and wait for the device to appear in the list again.",
+    "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "The connection keeps dropping several times in a row — this is usually a USB problem. Try a different cable (original or MFi-certified) and port: ideally a rear port directly on the motherboard, without a USB hub, extension or adapter. And unlock the iPhone.",
+    "USB-подключение": "USB connection",
+    "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените USB-кабель и порт (лучше задний порт на материнской плате, без хаба, удлинителя или переходника).": "The connection dropped {n} times this session. If it keeps happening, try a different USB cable and port (ideally a rear port on the motherboard, without a hub, extension or adapter).",
+    "Стабильно, обрывов связи не было": "Stable, no connection drops",
+    "Последняя ошибка:": "Last error:",
     "Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран и нажмите «Доверять этому компьютеру», затем переподключите кабель. Если не поможет — перезапустите программу или компьютер.": "The Apple service refused to save the pairing with the iPhone. Unlock the screen and tap “Trust This Computer”, then reconnect the cable. If that doesn't help, restart the app or the computer.",
     # ---- language names (phone language dropdown) ----
     "Украинский": "Ukrainian", "Русский": "Russian", "Английский (США)": "English (US)",
@@ -532,6 +537,11 @@ EN: dict[str, str] = {
 # Russian source -> Ukrainian.
 UK: dict[str, str] = {
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone від'єднано від комп'ютера. Перепідключіть кабель і зачекайте, поки пристрій знову з'явиться у списку.",
+    "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Зв'язок обривається вже кілька разів поспіль — зазвичай це проблема з USB. Спробуйте інший кабель (оригінальний або сертифікований MFi) і порт: краще задній порт прямо на материнській платі, без USB-хаба, подовжувача чи перехідника. І розблокуйте iPhone.",
+    "USB-подключение": "USB-підключення",
+    "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените USB-кабель и порт (лучше задний порт на материнской плате, без хаба, удлинителя или переходника).": "Зв'язок переривався {n} разів за цю сесію. Якщо повторюється — змініть USB-кабель і порт (краще задній порт на материнській платі, без хаба, подовжувача чи перехідника).",
+    "Стабильно, обрывов связи не было": "Стабільно, обривів зв'язку не було",
+    "Последняя ошибка:": "Остання помилка:",
     "Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран и нажмите «Доверять этому компьютеру», затем переподключите кабель. Если не поможет — перезапустите программу или компьютер.": "Служба Apple відхилила збереження сполучення з iPhone. Розблокуйте екран і натисніть «Довіряти цьому комп'ютеру», потім перепідключіть кабель. Якщо не допомагає — перезапустіть програму або комп'ютер.",
     # language names
     "Украинский": "Українська", "Русский": "Російська", "Английский (США)": "Англійська (США)",
@@ -1016,6 +1026,11 @@ UK: dict[str, str] = {
 # falls back to English, then Russian (see t()).
 PL: dict[str, str] = {
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone został odłączony od komputera. Podłącz kabel ponownie i poczekaj, aż urządzenie znów pojawi się na liście.",
+    "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Połączenie zrywa się już kilka razy z rzędu — zwykle to problem z USB. Spróbuj innego kabla (oryginalnego lub z certyfikatem MFi) i portu: najlepiej tylnego portu bezpośrednio na płycie głównej, bez koncentratora USB, przedłużacza czy przejściówki. I odblokuj iPhone'a.",
+    "USB-подключение": "Połączenie USB",
+    "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените USB-кабель и порт (лучше задний порт на материнской плате, без хаба, удлинителя или переходника).": "Połączenie zrywało się {n} razy w tej sesji. Jeśli się powtarza — zmień kabel USB i port (najlepiej tylny port na płycie głównej, bez koncentratora, przedłużacza czy przejściówki).",
+    "Стабильно, обрывов связи не было": "Stabilne, bez zrywania połączenia",
+    "Последняя ошибка:": "Ostatni błąd:",
     "Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран и нажмите «Доверять этому компьютеру», затем переподключите кабель. Если не поможет — перезапустите программу или компьютер.": "Usługa Apple odmówiła zapisania sparowania z iPhone’em. Odblokuj ekran i naciśnij „Zaufaj temu komputerowi”, a potem podłącz kabel ponownie. Jeśli to nie pomoże — uruchom ponownie program lub komputer.",
     "Украинский": "ukraiński",
     "Русский": "rosyjski",
@@ -1486,6 +1501,11 @@ PL: dict[str, str] = {
 # Russian source -> Spanish. Full coverage of the English keys.
 ES: dict[str, str] = {
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "El iPhone se desconectó del ordenador. Vuelve a conectar el cable y espera a que el dispositivo aparezca de nuevo en la lista.",
+    "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "La conexión se cae varias veces seguidas: suele ser un problema de USB. Prueba otro cable (original o con certificación MFi) y otro puerto: mejor un puerto trasero directamente en la placa base, sin concentrador USB, alargador ni adaptador. Y desbloquea el iPhone.",
+    "USB-подключение": "Conexión USB",
+    "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените USB-кабель и порт (лучше задний порт на материнской плате, без хаба, удлинителя или переходника).": "La conexión se cayó {n} veces en esta sesión. Si se repite, cambia el cable USB y el puerto (mejor un puerto trasero en la placa base, sin concentrador, alargador ni adaptador).",
+    "Стабильно, обрывов связи не было": "Estable, sin cortes de conexión",
+    "Последняя ошибка:": "Último error:",
     "Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран и нажмите «Доверять этому компьютеру», затем переподключите кабель. Если не поможет — перезапустите программу или компьютер.": "El servicio de Apple rechazó guardar el emparejamiento con el iPhone. Desbloquea la pantalla y pulsa «Confiar en este ordenador»; luego vuelve a conectar el cable. Si no ayuda, reinicia el programa o el ordenador.",
     "Украинский": "ucraniano",
     "Русский": "ruso",
@@ -1956,6 +1976,11 @@ ES: dict[str, str] = {
 # Russian source -> German. Full coverage of the English keys.
 DE: dict[str, str] = {
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "Das iPhone wurde vom Computer getrennt. Schließe das Kabel erneut an und warte, bis das Gerät wieder in der Liste erscheint.",
+    "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Die Verbindung bricht mehrmals hintereinander ab — meist ein USB-Problem. Probiere ein anderes Kabel (original oder MFi-zertifiziert) und einen anderen Anschluss: am besten einen hinteren Anschluss direkt am Mainboard, ohne USB-Hub, Verlängerung oder Adapter. Und entsperre das iPhone.",
+    "USB-подключение": "USB-Verbindung",
+    "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените USB-кабель и порт (лучше задний порт на материнской плате, без хаба, удлинителя или переходника).": "Die Verbindung brach in dieser Sitzung {n}-mal ab. Wenn es wiederholt auftritt, wechsle USB-Kabel und Anschluss (am besten ein hinterer Anschluss am Mainboard, ohne Hub, Verlängerung oder Adapter).",
+    "Стабильно, обрывов связи не было": "Stabil, keine Verbindungsabbrüche",
+    "Последняя ошибка:": "Letzter Fehler:",
     "Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран и нажмите «Доверять этому компьютеру», затем переподключите кабель. Если не поможет — перезапустите программу или компьютер.": "Der Apple-Dienst hat das Speichern der Kopplung mit dem iPhone abgelehnt. Entsperre den Bildschirm und tippe auf „Diesem Computer vertrauen“, dann schließe das Kabel erneut an. Hilft das nicht, starte das Programm oder den Computer neu.",
     "Украинский": "Ukrainisch",
     "Русский": "Russisch",
