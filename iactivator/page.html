@@ -225,8 +225,8 @@
   .badge .st.warn { box-shadow:0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent); }
   .badge .st.bad { box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent); }
 
-  .results { display:grid; grid-template-columns:1fr 1fr; gap:0 20px; }
-  .item { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+  .results { column-count:2; column-gap:20px; }
+  .item { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); break-inside:avoid; }
   .item b { display:block; font-weight:600; }
   .summary { font-weight:600; font-size:14px; margin:2px 0 10px; }
   .verdict { display:inline-block; font-size:17px; font-weight:700; letter-spacing:.02em; padding:5px 16px; border-radius:10px; margin:0 0 10px; color:#fff; }
@@ -241,6 +241,17 @@
   .hist-filters { margin-top:8px; align-items:center; }
   .presets-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .statsvg { width:100%; height:auto; stroke:none; fill:none; }
+  .chartwrap { position:relative; }
+  .statsvg .hit { cursor:pointer; animation:none !important; }
+  .statsvg .hit:hover { fill:color-mix(in srgb, var(--text) 7%, transparent); }
+  .chart-tip { position:absolute; left:0; top:0; z-index:5; pointer-events:none; transform:translate(-50%, -100%);
+    background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:9px; padding:7px 10px;
+    box-shadow:var(--shadow-pop); font-size:12px; line-height:1.5; white-space:nowrap; }
+  .chart-tip b { display:block; margin-bottom:3px; font-size:11px; font-weight:600; color:var(--muted); }
+  .chart-tip .k { display:flex; align-items:center; gap:6px; }
+  .chart-tip .k::before { content:""; width:8px; height:8px; border-radius:2px; flex:none; }
+  .chart-tip .k.act::before { background:var(--brand); }
+  .chart-tip .k.chk::before { background:var(--muted); }
   .chart-legend { display:flex; gap:16px; margin-top:8px; font-size:12px; color:var(--muted); }
   .chart-legend span { display:flex; align-items:center; gap:6px; }
   .chart-legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
@@ -726,7 +737,7 @@
   html.noanim .bar.busy::before, html.noanim .sk::after { display:none !important; }
 
   @media (max-width: 860px) {
-    .grid, .results { grid-template-columns:1fr; }
+    .grid { grid-template-columns:1fr; } .results { column-count:1; }
     aside { width:62px; padding:14px 8px; } .brand div, nav a span, nav .count, .conn span { display:none; }
     .brand { padding:0 8px 16px; } nav a { justify-content:center; } .conn { justify-content:center; }
     nav .grp { background:transparent; border:0; padding:0; margin-bottom:12px; }
@@ -3718,16 +3729,43 @@ function statChart(days) {
   const max = Math.max(1, ...days.map(d => Math.max(d.act, d.check)));
   const W = 700, H = 150, pad = 18, bw = (W - pad * 2) / days.length;
   const y = v => H - pad - (v / max) * (H - pad * 2);
-  let bars = "";
+  let bars = "", hits = "";
   days.forEach((d, i) => {
     const x = pad + i * bw, w = Math.max(1, bw / 2 - 1);
-    bars += `<rect style="--i:${i}" x="${(x + 1).toFixed(1)}" y="${y(d.act).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.act)).toFixed(1)}" fill="var(--brand)"><title>${d.d}: ${T("Активации")} ${d.act}</title></rect>`;
-    bars += `<rect style="--i:${i}" x="${(x + 1 + w).toFixed(1)}" y="${y(d.check).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.check)).toFixed(1)}" fill="var(--muted)"><title>${d.d}: ${T("Проверки")} ${d.check}</title></rect>`;
+    bars += `<rect style="--i:${i}" x="${(x + 1).toFixed(1)}" y="${y(d.act).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.act)).toFixed(1)}" fill="var(--brand)"/>`;
+    bars += `<rect style="--i:${i}" x="${(x + 1 + w).toFixed(1)}" y="${y(d.check).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pad - y(d.check)).toFixed(1)}" fill="var(--muted)"/>`;
+    // full-height transparent hover target per day, carries that day's numbers for the tooltip
+    hits += `<rect class="hit" x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${(H - pad).toFixed(1)}" fill="transparent" data-d="${d.d}" data-a="${d.act}" data-c="${d.check}"/>`;
   });
   const labels = days.map((d, i) => (i % 5 === 0) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--muted)" text-anchor="middle">${d.d.slice(5)}</text>` : "").join("");
-  return `<svg class="statsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
-    <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${labels}</svg>`;
+  return `<div class="chartwrap">
+    <svg class="statsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${labels}
+      <g class="hits">${hits}</g>
+    </svg>
+    <div class="chart-tip" hidden></div>
+  </div>`;
 }
+// custom hover tooltip for the activity chart — instant, shows the full day (both series).
+// A plain readout, so it stays on even under Economy / Animation-off.
+(function initChartTip() {
+  const host = document.getElementById("statChart");
+  if (!host) return;
+  host.addEventListener("mousemove", e => {
+    const tip = host.querySelector(".chart-tip"), wrap = host.querySelector(".chartwrap");
+    const hit = e.target.closest ? e.target.closest(".hit") : null;
+    if (!hit || !wrap || !tip) { if (tip) tip.hidden = true; return; }
+    const r = wrap.getBoundingClientRect();
+    tip.innerHTML = `<b>${hit.dataset.d}</b><span class="k act">${T("Активации")}: ${hit.dataset.a}</span><span class="k chk">${T("Проверки")}: ${hit.dataset.c}</span>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    let lx = e.clientX - r.left;
+    lx = Math.max(tw / 2 + 2, Math.min(r.width - tw / 2 - 2, lx));
+    tip.style.left = lx + "px";
+    tip.style.top = Math.max(0, e.clientY - r.top - 12) + "px";
+  });
+  host.addEventListener("mouseleave", () => { const tip = host.querySelector(".chart-tip"); if (tip) tip.hidden = true; });
+})();
 
 // ---------- journal ----------
 // Entries come from the server ({time, level, serial, text}); the page's own messages go there too,
