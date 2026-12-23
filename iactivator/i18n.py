@@ -48,6 +48,7 @@ def t(s: str, **kw) -> str:
 
 # Russian source -> English. Placeholders use {named} fields filled at call sites.
 EN: dict[str, str] = {
+    "Помощник активации": "Activation helper",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "The iPhone was disconnected from the computer. Reconnect the cable and wait for the device to appear in the list again.",
     "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "The connection keeps dropping several times in a row — this is usually a USB problem. Try a different cable (original or MFi-certified) and port: ideally a rear port directly on the motherboard, without a USB hub, extension or adapter. And unlock the iPhone.",
     "USB-подключение": "USB connection",
@@ -536,6 +537,7 @@ EN: dict[str, str] = {
 
 # Russian source -> Ukrainian.
 UK: dict[str, str] = {
+    "Помощник активации": "Помічник активації",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone від'єднано від комп'ютера. Перепідключіть кабель і зачекайте, поки пристрій знову з'явиться у списку.",
     "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Зв'язок обривається вже кілька разів поспіль — зазвичай це проблема з USB. Спробуйте інший кабель (оригінальний або сертифікований MFi) і порт: краще задній порт прямо на материнській платі, без USB-хаба, подовжувача чи перехідника. І розблокуйте iPhone.",
     "USB-подключение": "USB-підключення",
@@ -1025,6 +1027,7 @@ UK: dict[str, str] = {
 # Russian source -> Polish. Full coverage of the English keys; anything missing still
 # falls back to English, then Russian (see t()).
 PL: dict[str, str] = {
+    "Помощник активации": "Asystent aktywacji",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone został odłączony od komputera. Podłącz kabel ponownie i poczekaj, aż urządzenie znów pojawi się na liście.",
     "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Połączenie zrywa się już kilka razy z rzędu — zwykle to problem z USB. Spróbuj innego kabla (oryginalnego lub z certyfikatem MFi) i portu: najlepiej tylnego portu bezpośrednio na płycie głównej, bez koncentratora USB, przedłużacza czy przejściówki. I odblokuj iPhone'a.",
     "USB-подключение": "Połączenie USB",
@@ -1500,6 +1503,7 @@ PL: dict[str, str] = {
 
 # Russian source -> Spanish. Full coverage of the English keys.
 ES: dict[str, str] = {
+    "Помощник активации": "Asistente de activación",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "El iPhone se desconectó del ordenador. Vuelve a conectar el cable y espera a que el dispositivo aparezca de nuevo en la lista.",
     "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "La conexión se cae varias veces seguidas: suele ser un problema de USB. Prueba otro cable (original o con certificación MFi) y otro puerto: mejor un puerto trasero directamente en la placa base, sin concentrador USB, alargador ni adaptador. Y desbloquea el iPhone.",
     "USB-подключение": "Conexión USB",
@@ -1975,6 +1979,7 @@ ES: dict[str, str] = {
 
 # Russian source -> German. Full coverage of the English keys.
 DE: dict[str, str] = {
+    "Помощник активации": "Aktivierungs-Assistent",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "Das iPhone wurde vom Computer getrennt. Schließe das Kabel erneut an und warte, bis das Gerät wieder in der Liste erscheint.",
     "Связь обрывается уже несколько раз подряд — обычно дело в USB. Смените кабель (оригинальный или сертифицированный MFi) и порт: лучше задний порт прямо на материнской плате, без USB-хаба, удлинителя или переходника. И разблокируйте iPhone.": "Die Verbindung bricht mehrmals hintereinander ab — meist ein USB-Problem. Probiere ein anderes Kabel (original oder MFi-zertifiziert) und einen anderen Anschluss: am besten einen hinteren Anschluss direkt am Mainboard, ohne USB-Hub, Verlängerung oder Adapter. Und entsperre das iPhone.",
     "USB-подключение": "USB-Verbindung",

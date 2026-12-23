@@ -141,6 +141,13 @@
   .dev { display:flex; gap:14px; align-items:center; }
   .phone { width:42px; height:42px; border-radius:11px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; flex:none; }
   .phone svg { width:22px; height:22px; }
+  /* mascot: a little helper robot in the device plate on the Activation screen.
+     It idles calmly, "revs up" while a job runs (html.working) and does a happy
+     hop when a job finishes (#mascot.done). All motion is opt-out (Economy / Anim-off). */
+  #mascot { cursor:default; overflow:visible; }
+  #mascot .mascot-svg { width:24px; height:24px; overflow:visible; transform-box:fill-box; transform-origin:50% 90%; }
+  #mascot .m-eye, #mascot .m-led { transform-box:fill-box; transform-origin:center; }
+  html.working #mascot { background:var(--accent); color:var(--on-accent,#fff); }
   .dev select { font-weight:600; font-size:14px; }
   .info { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px 20px; margin-top:16px; }
   .info:empty { display:none; }
@@ -574,6 +581,23 @@
     nav a.on svg { animation: navIcon .3s var(--ease-out) both; }
     @keyframes navIcon { from { transform:translateX(-3px); opacity:.5; } to { transform:none; opacity:1; } }
 
+    /* --- mascot (helper robot) --- */
+    #mascot .mascot-svg { animation: mFloat 3.6s ease-in-out infinite; }
+    #mascot .m-eye { animation: mBlink 4.6s infinite; }
+    #mascot .m-led { animation: mLed 3s ease-in-out infinite; }
+    #mascot .m-eye-r { animation-delay:.08s; }
+    @keyframes mFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-1.5px) } }
+    @keyframes mBlink { 0%,93%,100% { transform:scaleY(1) } 96% { transform:scaleY(.12) } }
+    @keyframes mLed { 0%,100% { opacity:.45 } 50% { opacity:1 } }
+    /* "revs up" while a job runs */
+    html.working #mascot .mascot-svg { animation-duration:1.05s; }
+    html.working #mascot .m-eye { animation-duration:1.8s; }
+    html.working #mascot .m-led { animation: mLed .5s ease-in-out infinite; }
+    /* happy hop when a job finishes, then back to calm */
+    #mascot.done .mascot-svg { animation: mHop .62s var(--ease-out); }
+    #mascot.done .m-led { animation: mLed .28s ease-in-out 4; }
+    @keyframes mHop { 0% { transform:translateY(0) } 28% { transform:translateY(-4px) } 52% { transform:translateY(0) } 70% { transform:translateY(-2px) } 100% { transform:translateY(0) } }
+
     /* one-time reveal when the app window opens — the sidebar settles in while the
        main area fades up via pageIn. Shell elements mount once, so these run only at launch. */
     .logo { animation: bootLogo .5s var(--ease-spring) both; }
@@ -739,7 +763,14 @@
 
     <div class="card">
       <div class="dev">
-        <div class="phone"><svg><use href="#i-phone"/></svg></div>
+        <div class="phone" id="mascot" title="Помощник активации"><svg class="mascot-svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line class="m-ant" x1="14" y1="3.6" x2="14" y2="7.4"/>
+          <circle class="m-led" cx="14" cy="3" r="1.7" fill="currentColor" stroke="none"/>
+          <rect class="m-head" x="5.5" y="7.4" width="17" height="14.6" rx="5"/>
+          <circle class="m-eye m-eye-l" cx="11" cy="14.6" r="1.7" fill="currentColor" stroke="none"/>
+          <circle class="m-eye m-eye-r" cx="17" cy="14.6" r="1.7" fill="currentColor" stroke="none"/>
+          <path class="m-mouth" d="M11 18.7c1 .8 5 .8 6 0"/>
+        </svg></div>
         <select id="device"><option value="">Подключите iPhone кабелем…</option></select>
         <button class="icon" id="refresh" title="Обновить"><svg><use href="#i-refresh"/></svg></button>
         <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button>
@@ -3680,6 +3711,13 @@ const skRows = n => Array.from({length:n}, () => `<tr><td colspan="4"><div class
 const skTiles = n => Array.from({length:n}, () => `<div class="sk sk-tile"></div>`).join("");
 const emptyRich = (icon, msg) => `<div class="empty-rich"><svg><use href="#${icon}"/></svg><span>${msg}</span></div>`;
 // A short, tasteful "done" flourish over the window (only on a successful job, never on error).
+// the helper robot does a happy hop when a job finishes cleanly, then settles back to idle
+function mascotCheer() {
+  const m = document.getElementById("mascot");
+  if (!m || reduceMotion()) return;
+  m.classList.remove("done"); void m.offsetWidth; m.classList.add("done");
+  setTimeout(() => m.classList.remove("done"), 1400);
+}
 function celebrateSuccess() {
   if (reduceMotion()) return;
   const el = document.createElement("div");
@@ -4790,10 +4828,11 @@ async function pollLog() {
     renderQueue(res);
     for (const id of ["start", "wifiOnly", "erase"]) $(id).disabled = res.busy;
     $("bar").classList.toggle("busy", res.busy);
+    document.documentElement.classList.toggle("working", res.busy);  // mascot "revs up" while a job runs
     setStage();
     if (wasBusy && !res.busy) {  // job finished: refresh state, and celebrate a clean finish
       const failed = (res.steps || []).some(s => s.status === "error");
-      if (!failed) celebrateSuccess();
+      if (!failed) { celebrateSuccess(); mascotCheer(); }
       if (soundOn && document.hasFocus()) playChime(!failed);  // the OS sound is suppressed while focused
       pollDevices(true); loadHistory();
     }
