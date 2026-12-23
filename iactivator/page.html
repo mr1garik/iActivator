@@ -649,6 +649,20 @@
     nav .grp { background:transparent; border:0; padding:0; margin-bottom:12px; }
     main { padding:16px; } .bar { padding:10px 16px; }
   }
+
+  /* Narrow window / phone: wrap the toolbar actions onto their own row and
+     compact the top stepper so nothing runs off the right edge. */
+  @media (max-width: 560px) {
+    .dev { flex-wrap:wrap; row-gap:8px; }
+    .dev select { flex:1 1 120px; }
+    .dev .report-btn, .dev .passport-btn { flex:1 1 calc(50% - 4px); justify-content:center; }
+    /* the Diagnostics header carries the same two actions */
+    h2 { flex-wrap:wrap; row-gap:8px; }
+    h2 .report-btn, h2 .passport-btn { flex:1 1 calc(50% - 4px); justify-content:center; }
+    /* top stepper → numbered dots with connectors, labels hidden to fit */
+    .flow { padding:9px 12px; gap:6px; }
+    .flow .fl { display:none; }
+  }
 </style>
 </head>
 <body>
