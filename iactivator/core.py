@@ -216,6 +216,14 @@ def device_state_hint(e: BaseException) -> Optional[str]:
     in restore mode, or not trusted yet. Returns None for a real error, which is
     then reported as usual."""
     text = str(e).lower()
+    if ("device enrollment program" in text or "mccloudconfigerrordomain" in text
+            or "'errorcode': 33004" in text):
+        return t("Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он "
+                 "числится за организацией. iOS требует настраивать его через эту программу, поэтому "
+                 "пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, "
+                 "iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-"
+                 "владелец должна снять его с регистрации в Apple Business/School Manager, после чего "
+                 "iPhone можно стереть и настроить заново.")
     if "configuration profile" in text and "prohibit" in text:
         return t("Этим iPhone управляет организация — профиль конфигурации (MDM или контролируемый "
                  "режим) запрещает сопряжение с новыми компьютерами, поэтому активировать и читать "

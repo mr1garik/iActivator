@@ -48,6 +48,24 @@ class DeviceStateHint(unittest.TestCase):
         i18n.set_lang("en")
         self.assertIn("managed by an organization", core.device_state_hint(e))
 
+    def test_dep_enrollment_is_recognised(self):
+        # Issue #19: SetCloudConfiguration is rejected on a DEP-enrolled device with
+        # MCCloudConfigErrorDomain code 33004. The device's own LocalizedDescription is in the
+        # user's chosen device locale (here Ukrainian), so detect by the stable English text/domain.
+        e = Exception("The device rejected the profile request: {'ErrorChain': [{'ErrorCode': 33004, "
+                      "'ErrorDomain': 'MCCloudConfigErrorDomain', "
+                      "'LocalizedDescription': 'Цей пристрій потрібно налагодити через Програму реєстрації пристроїв.', "
+                      "'USEnglishDescription': 'This device must be configured using the Device Enrollment Program.'}], "
+                      "'Status': 'Error'}")
+        hint = core.device_state_hint(e)
+        self.assertIsNotNone(hint)
+        self.assertIn("dep", hint.lower())
+        self.assertIn("не обходит", hint.lower())  # honest: iActivator does not bypass it
+        i18n.set_lang("en")
+        en = core.device_state_hint(e)
+        self.assertIn("Device Enrollment Program", en)
+        self.assertIn("does not bypass", en.lower())
+
     def test_transient_usbmux_rejection_is_recognised(self):
         e = Exception("usbmuxd rejected the Connect request: {'MessageType': 'Result', 'Number': 3}")
         hint = core.device_state_hint(e)

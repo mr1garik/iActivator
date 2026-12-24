@@ -22,6 +22,9 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 - **Small interface refinements.** Thin scrollbars that match the theme, accent-tinted text selection, and a clear focus ring when you move around with the keyboard (Tab) — so the app is easier to use without a mouse. In a narrow window the toolbar buttons now wrap neatly onto their own row and the top step indicator stays compact, so nothing runs off the edge.
 - **A consistent typeface.** The app now bundles the Inter font (works offline), so text looks the same crisp way on every Windows and Mac instead of varying with the system font — with tabular figures that keep numbers aligned in the Statistics and History tables, finer letter-spacing and a touch more breathing room between the sidebar tabs. Serial numbers and IMEIs now use a bundled monospace (JetBrains Mono) so every character lines up and a zero never looks like an O — identical on every Windows and Mac.
 
+## 🐛 Fixed
+- **A clear message for DEP-enrolled iPhones.** When a device is registered in Apple's Device Enrollment Program (it belongs to an organization), iOS refuses to skip the setup screens. Instead of a raw error and a stack trace, iActivator now explains plainly what's going on — honestly, it does **not** bypass DEP — and what the owner would need to do (release it in Apple Business/School Manager, then erase). Shown in your language, not the phone's.
+
 Everything from 3.1.2 is included, including the fix that lets the macOS app launch on Sequoia (15.x) and earlier again.
 
 ---
