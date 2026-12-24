@@ -108,6 +108,7 @@
     box-shadow:0 1px 2px #0003; transition:transform .15s; }
   .sw input:checked { background:var(--accent); } .sw input:checked::after { transform:translateX(13px); }
   .sw .t { flex:1; } .sw .t small { display:block; color:var(--muted); font-size:11.5px; }
+  .sw.locked { opacity:.45; } .sw.locked input { pointer-events:none; }
   .mini { display:flex; gap:6px; align-items:center; white-space:nowrap; color:var(--muted); cursor:pointer; }
   .mini input { accent-color:var(--accent); margin:0; }
 
@@ -5080,10 +5081,17 @@ document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
   applyTheme(b.dataset.theme);
   api("/api/settings/ui", { theme: b.dataset.theme });
 });
+function syncAnimRow() {  // Economy mode already kills animation, so the Animation toggle is moot then
+  const row = $("animOn").closest(".sw");
+  if (!row) return;
+  $("animOn").disabled = LITE;
+  row.classList.toggle("locked", LITE);
+}
 function applyLite(on) {
   LITE = !!on;
   document.documentElement.classList.toggle("lite", LITE);
   $("liteOn").checked = LITE;
+  syncAnimRow();
   try { localStorage.setItem("lite", LITE ? "1" : "0"); } catch {}
 }
 $("liteOn").onchange = () => { applyLite($("liteOn").checked); api("/api/settings/ui", { lite: LITE }); };
