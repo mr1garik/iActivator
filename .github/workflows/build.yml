@@ -12,6 +12,7 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,6 +45,7 @@ jobs:
 
   build-macos:
     runs-on: macos-latest
+    timeout-minutes: 30
     env:
       # Belt-and-suspenders: anything compiled during the build targets this floor too.
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -82,6 +84,10 @@ jobs:
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   release:
     needs: [build-windows, build-macos]
+    # Ship as soon as Windows is built. macOS is still awaited (so its asset attaches when it
+    # builds), but a cancelled or unavailable macOS runner no longer discards the whole release:
+    # the draft gets the fresh Windows build and is flagged "macOS pending" (see the notes step).
+    if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,13 +107,25 @@ jobs:
             ( cd "$(dirname "$f")" && sha256sum "$(basename "$f")" ) >> "$GITHUB_WORKSPACE/SHA256SUMS.txt"
           done
           cat SHA256SUMS.txt
+      # When a platform's runner was unavailable its artifact is missing; flag it in the draft so
+      # nobody publishes a half-built version by mistake. Re-run the missing job to attach it.
+      - name: Release notes (flag any missing platform)
+        run: |
+          cp RELEASE_NOTES.md RELEASE_BODY.md
+          missing=""
+          [ -z "$(find artifacts -name 'iActivator-windows-setup.exe' | head -1)" ] && missing="$missing Windows"
+          [ -z "$(find artifacts -name 'iActivator-macos.zip' | head -1)" ] && missing="$missing macOS"
+          if [ -n "$missing" ]; then
+            printf '\n> ⚠️ Pending build(s):%s — the asset for this version was not attached (a CI runner was unavailable). Re-run the missing build job; do not publish until the asset appears.\n' "$missing" >> RELEASE_BODY.md
+            echo "Flagged pending:$missing"
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: iActivator v${{ steps.ver.outputs.v }}
           draft: true
           # The text users see; without it GitHub shows the last commit message.
-          body_path: RELEASE_NOTES.md
+          body_path: RELEASE_BODY.md
           fail_on_unmatched_files: false
           # ** so the match works regardless of the sub-directory the artifact unpacks into.
           files: |
