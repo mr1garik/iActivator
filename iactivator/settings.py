@@ -198,6 +198,8 @@ def save_ui(values: dict) -> None:
             data["ui"]["anim"] = values["anim"]
         if isinstance(values.get("festive"), bool):
             data["ui"]["festive"] = values["festive"]
+        if isinstance(values.get("pinned"), bool):
+            data["ui"]["pinned"] = values["pinned"]
         if isinstance(values.get("gpu_accel"), bool):
             data["ui"]["gpu_accel"] = values["gpu_accel"]
         if isinstance(values.get("start_top"), bool):

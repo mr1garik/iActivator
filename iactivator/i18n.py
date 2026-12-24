@@ -48,6 +48,8 @@ def t(s: str, **kw) -> str:
 
 # Russian source -> English. Placeholders use {named} fields filled at call sites.
 EN: dict[str, str] = {
+    "Закреплённый активатор: {state}": "Pinned activator: {state}",
+    "Не удалось изменить окно: {e}": "Could not change the window: {e}",
     "Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он числится за организацией. iOS требует настраивать его через эту программу, поэтому пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-владелец должна снять его с регистрации в Apple Business/School Manager, после чего iPhone можно стереть и настроить заново.": "This iPhone is registered in Apple's Device Enrollment Program (DEP) — it belongs to an organization. iOS requires it to be set up through that program, so the setup screens can't be skipped and the configuration can't be applied. This is an Apple restriction, and iActivator does not bypass it. To use the device freely, the owning organization must release it in Apple Business/School Manager, after which the iPhone can be erased and set up again.",
     "Помощник активации": "Activation helper",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "The iPhone was disconnected from the computer. Reconnect the cable and wait for the device to appear in the list again.",
@@ -538,6 +540,8 @@ EN: dict[str, str] = {
 
 # Russian source -> Ukrainian.
 UK: dict[str, str] = {
+    "Закреплённый активатор: {state}": "Закріплений активатор: {state}",
+    "Не удалось изменить окно: {e}": "Не вдалося змінити вікно: {e}",
     "Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он числится за организацией. iOS требует настраивать его через эту программу, поэтому пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-владелец должна снять его с регистрации в Apple Business/School Manager, после чего iPhone можно стереть и настроить заново.": "Цей iPhone зареєстрований у Програмі реєстрації пристроїв Apple (DEP) — він закріплений за організацією. iOS вимагає налаштовувати його через цю програму, тому пропустити екрани налаштування та застосувати конфігурацію не можна. Це обмеження Apple, iActivator його не обходить. Щоб користуватися пристроєм вільно, організація-власник має зняти його з реєстрації в Apple Business/School Manager, після чого iPhone можна стерти й налаштувати заново.",
     "Помощник активации": "Помічник активації",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone від'єднано від комп'ютера. Перепідключіть кабель і зачекайте, поки пристрій знову з'явиться у списку.",
@@ -1029,6 +1033,8 @@ UK: dict[str, str] = {
 # Russian source -> Polish. Full coverage of the English keys; anything missing still
 # falls back to English, then Russian (see t()).
 PL: dict[str, str] = {
+    "Закреплённый активатор: {state}": "Przypięty aktywator: {state}",
+    "Не удалось изменить окно: {e}": "Nie udało się zmienić okna: {e}",
     "Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он числится за организацией. iOS требует настраивать его через эту программу, поэтому пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-владелец должна снять его с регистрации в Apple Business/School Manager, после чего iPhone можно стереть и настроить заново.": "Ten iPhone jest zarejestrowany w programie Apple Device Enrollment Program (DEP) — należy do organizacji. iOS wymaga skonfigurowania go przez ten program, dlatego nie można pominąć ekranów konfiguracji ani zastosować konfiguracji. To ograniczenie Apple, a iActivator go nie omija. Aby swobodnie korzystać z urządzenia, organizacja będąca właścicielem musi wyrejestrować je w Apple Business/School Manager, po czym iPhone'a można wymazać i skonfigurować od nowa.",
     "Помощник активации": "Asystent aktywacji",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "iPhone został odłączony od komputera. Podłącz kabel ponownie i poczekaj, aż urządzenie znów pojawi się na liście.",
@@ -1506,6 +1512,8 @@ PL: dict[str, str] = {
 
 # Russian source -> Spanish. Full coverage of the English keys.
 ES: dict[str, str] = {
+    "Закреплённый активатор: {state}": "Activador fijado: {state}",
+    "Не удалось изменить окно: {e}": "No se pudo cambiar la ventana: {e}",
     "Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он числится за организацией. iOS требует настраивать его через эту программу, поэтому пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-владелец должна снять его с регистрации в Apple Business/School Manager, после чего iPhone можно стереть и настроить заново.": "Este iPhone está registrado en el Programa de Inscripción de Dispositivos de Apple (DEP): pertenece a una organización. iOS exige configurarlo mediante ese programa, por lo que no se pueden omitir las pantallas de configuración ni aplicar la configuración. Es una restricción de Apple, e iActivator no la elude. Para usar el dispositivo con libertad, la organización propietaria debe darlo de baja en Apple Business/School Manager; después el iPhone se puede borrar y configurar de nuevo.",
     "Помощник активации": "Asistente de activación",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "El iPhone se desconectó del ordenador. Vuelve a conectar el cable y espera a que el dispositivo aparezca de nuevo en la lista.",
@@ -1983,6 +1991,8 @@ ES: dict[str, str] = {
 
 # Russian source -> German. Full coverage of the English keys.
 DE: dict[str, str] = {
+    "Закреплённый активатор: {state}": "Angeheftetes Fenster: {state}",
+    "Не удалось изменить окно: {e}": "Fenster konnte nicht geändert werden: {e}",
     "Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он числится за организацией. iOS требует настраивать его через эту программу, поэтому пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-владелец должна снять его с регистрации в Apple Business/School Manager, после чего iPhone можно стереть и настроить заново.": "Dieses iPhone ist in Apples Device Enrollment Program (DEP) registriert — es gehört einer Organisation. iOS verlangt, es über dieses Programm einzurichten, daher lassen sich die Einrichtungsbildschirme nicht überspringen und die Konfiguration nicht anwenden. Das ist eine Einschränkung von Apple, die iActivator nicht umgeht. Um das Gerät frei zu nutzen, muss die besitzende Organisation es in Apple Business/School Manager freigeben; danach kann das iPhone gelöscht und neu eingerichtet werden.",
     "Помощник активации": "Aktivierungs-Assistent",
     "iPhone отключился от компьютера. Переподключите кабель и подождите, пока устройство снова появится в списке.": "Das iPhone wurde vom Computer getrennt. Schließe das Kabel erneut an und warte, bis das Gerät wieder in der Liste erscheint.",

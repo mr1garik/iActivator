@@ -368,6 +368,10 @@
   /* action bar */
   .bar { border-top:1px solid var(--line); background:var(--card); padding:10px 24px; display:flex; gap:10px; align-items:center; }
   .bar .status { flex:1; min-width:0; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .bar .pinbtn { flex:none; }
+  .pinbtn svg { width:16px; height:16px; }
+  .pinbtn.on { background:var(--accent-soft); color:var(--accent-ink); border-color:transparent; }
+  .pinbtn.on svg { transform:rotate(-8deg); }
   /* "today" tally — a quiet pill at the far end of the run bar, a glance at the shift's result */
   .bar .today { flex:none; display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px; cursor:pointer;
     background:var(--accent-soft); color:var(--accent-ink); font-size:12px; font-weight:600; white-space:nowrap; }
@@ -1335,6 +1339,9 @@
   <i class="spin"></i>
   <div class="status" id="status" title="Открыть журнал">Готово</div>
   <div class="today" id="todayBadge" title="Активировано за сегодня — открыть историю" hidden></div>
+  <button class="icon pinbtn" id="pinBtn" title="Закреплённый активатор: поверх окон и компактно" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M9 4h6l-1 7 2 2v1H8v-1l2-2z"/></svg>
+  </button>
 </div>
 </div>
 
@@ -1510,6 +1517,9 @@ if (!ANIM) document.documentElement.classList.add("noanim");
 let FESTIVE = true;  // holiday graphics (snow, hearts…); off via Settings or the logo
 try { if (localStorage.getItem("festive") === "0") FESTIVE = false; } catch {}
 const T_EN = {
+  "Закреплённый активатор: поверх окон и компактно": "Pinned activator: on top and compact",
+  "Открепить активатор (обычное окно)": "Unpin the activator (normal window)",
+  "Закрепление доступно только в приложении, не в браузере": "Pinning works only in the app, not in a browser",
   "Привет! 👋": "Hi! 👋",
   "Готов помочь": "Ready to help",
   "Поехали!": "Let's go!",
@@ -1900,6 +1910,9 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Закреплённый активатор: поверх окон и компактно": "Закріплений активатор: поверх вікон і компактно",
+  "Открепить активатор (обычное окно)": "Відкріпити активатор (звичайне вікно)",
+  "Закрепление доступно только в приложении, не в браузере": "Закріплення доступне лише в застосунку, не в браузері",
   "Привет! 👋": "Привіт! 👋",
   "Готов помочь": "Готовий допомогти",
   "Поехали!": "Поїхали!",
@@ -2283,6 +2296,9 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Закреплённый активатор: поверх окон и компактно": "Przypięty aktywator: na wierzchu i kompaktowo",
+  "Открепить активатор (обычное окно)": "Odepnij aktywator (zwykłe okno)",
+  "Закрепление доступно только в приложении, не в браузере": "Przypinanie działa tylko w aplikacji, nie w przeglądarce",
   "Привет! 👋": "Cześć! 👋",
   "Готов помочь": "Gotów pomóc",
   "Поехали!": "Jedziemy!",
@@ -2769,6 +2785,9 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Закреплённый активатор: поверх окон и компактно": "Activador fijado: encima y compacto",
+  "Открепить активатор (обычное окно)": "Desfijar el activador (ventana normal)",
+  "Закрепление доступно только в приложении, не в браузере": "La fijación solo funciona en la app, no en el navegador",
   "Привет! 👋": "¡Hola! 👋",
   "Готов помочь": "Listo para ayudar",
   "Поехали!": "¡Vamos!",
@@ -3255,6 +3274,9 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Закреплённый активатор: поверх окон и компактно": "Angeheftetes Fenster: im Vordergrund und kompakt",
+  "Открепить активатор (обычное окно)": "Fenster lösen (normales Fenster)",
+  "Закрепление доступно только в приложении, не в браузере": "Anheften geht nur in der App, nicht im Browser",
   "Привет! 👋": "Hallo! 👋",
   "Готов помочь": "Bereit zu helfen",
   "Поехали!": "Los geht's!",
@@ -4584,6 +4606,7 @@ async function loadSettings(applyLast) {
   try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
   if (!FESTIVE && window.stopFestive) window.stopFestive();
   $("gpuAccel").checked = s.ui.gpu_accel === true;
+  applyPinned(s.ui.pinned === true);
   $("startTop").checked = s.ui.start_top === true;
   applyStartTop(s.ui.start_top === true);
   $("confirmRun").checked = s.ui.confirm_run !== false;  // default on: confirm before running
@@ -5319,6 +5342,26 @@ function applyStartTop(on) { document.documentElement.classList.toggle("start-to
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
 $("confirmRun").onchange = () => { api("/api/settings/ui", { confirm_run: $("confirmRun").checked }); };
 $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAccel").checked }); $("gpuNote").style.display = ""; };
+
+// Pinned activator: keep the window above others and shrink it to a compact size.
+let PINNED = false;
+function applyPinned(on) {
+  PINNED = !!on;
+  $("pinBtn").classList.toggle("on", PINNED);
+  $("pinBtn").setAttribute("aria-pressed", PINNED ? "true" : "false");
+  $("pinBtn").title = T(PINNED ? "Открепить активатор (обычное окно)" : "Закреплённый активатор: поверх окон и компактно");
+}
+$("pinBtn").onclick = async () => {
+  const want = !PINNED;
+  applyPinned(want);
+  try {
+    const r = await api("/api/window/pin", { on: want });
+    if (r && r.applied === false) {  // browser fallback: there is no native window to pin
+      applyPinned(false);
+      addLog(T("Закрепление доступно только в приложении, не в браузере"), "warn");
+    }
+  } catch { applyPinned(!want); }
+};
 
 // ---------- festive easter eggs (holiday engine) ----------
 // A gentle decorative overlay that drifts in on its own during a few holidays and

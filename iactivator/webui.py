@@ -579,6 +579,12 @@ class Handler(BaseHTTPRequestHandler):
             on = autostart.set_enabled(bool(d.get("on")))
             STATE.log(t("Автозапуск с Windows: {state}", state=t("включён") if on else t("выключен")))
             return self._send(200, {"autostart": on})
+        if self.path == "/api/window/pin":
+            on = bool(d.get("on"))
+            applied = _set_pinned(on)
+            settings.save_ui({"pinned": on})
+            STATE.log(t("Закреплённый активатор: {state}", state=t("включён") if on else t("выключен")), level="debug")
+            return self._send(200, {"pinned": on, "applied": applied})
         if self.path == "/api/settings/ui":
             settings.save_ui(d)
             if "cleanup_days" in d:
@@ -974,6 +980,31 @@ def _driver_status() -> dict:
 THEME_NAMES = {"auto": "как в системе", "light": "светлая", "dark": "тёмная",
                "night": "синяя ночь", "mint": "мятная", "graphite": "графит"}
 WINDOW = None  # pywebview window, for native file dialogs
+_PRE_PIN = None  # window size before it was pinned, to restore on unpin
+PIN_W, PIN_H = 460, 720  # compact size for the pinned activator
+
+
+def _set_pinned(on: bool) -> bool:
+    """Pinned activator: keep the window above others and shrink it to a compact size.
+    The narrow layout kicks in on its own at this width. No-op in the browser fallback."""
+    global _PRE_PIN
+    if WINDOW is None:
+        return False
+    try:
+        WINDOW.on_top = bool(on)
+        if on:
+            w = getattr(WINDOW, "width", None) or 0
+            h = getattr(WINDOW, "height", None) or 0
+            if w and h and (w, h) != (PIN_W, PIN_H):
+                _PRE_PIN = (w, h)
+            WINDOW.resize(PIN_W, PIN_H)
+        else:
+            WINDOW.resize(*(_PRE_PIN or (DEFAULT_W, DEFAULT_H)))  # restore prior size, or the design size
+            _PRE_PIN = None
+        return True
+    except Exception as e:
+        STATE.log(t("Не удалось изменить окно: {e}", e=e), level="warn")
+        return False
 
 
 def _save_path(name: str):
@@ -1288,6 +1319,9 @@ def main():
             return tray.on_closing(WINDOW)  # on Windows: hide to tray instead of quitting
 
         WINDOW.events.closing += _on_closing
+
+        if settings.load()["ui"].get("pinned"):  # restore the pinned activator the user left on
+            WINDOW.events.shown += lambda: _set_pinned(True)
 
         if sys.platform == "win32":
             tray.start_windows_tray(WINDOW, on_activate=activate_connected)
