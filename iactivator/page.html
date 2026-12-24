@@ -1164,6 +1164,8 @@
         <small>Плавные переходы, появление элементов и пульсация логотипа. Выключите, если хотите строгий интерфейс без движения (тени и оформление остаются).</small></span></label>
       <label class="sw"><input type="checkbox" id="liteOn"><span class="t">Экономный режим
         <small>Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил</small></span></label>
+      <label class="sw"><input type="checkbox" id="festiveOn" checked><span class="t">Праздничная графика
+        <small>Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.</small></span></label>
       <label class="sw" id="gpuRow" style="display:none"><input type="checkbox" id="gpuAccel"><span class="t">Аппаратное ускорение графики
         <small>По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.</small></span></label>
       <p class="hint" id="gpuNote" style="display:none;margin:-4px 0 0 52px">Перезапустите программу, чтобы применить.</p>
@@ -1505,7 +1507,11 @@ if (LITE) document.documentElement.classList.add("lite");
 let ANIM = true;
 try { if (localStorage.getItem("anim") === "0") ANIM = false; } catch {}
 if (!ANIM) document.documentElement.classList.add("noanim");
+let FESTIVE = true;  // holiday graphics (snow, hearts…); off via Settings or the logo
+try { if (localStorage.getItem("festive") === "0") FESTIVE = false; } catch {}
 const T_EN = {
+  "Праздничная графика": "Holiday graphics",
+  "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Light holiday effects by date (snow at New Year, hearts, pumpkins, etc.) and a short greeting. Turn it off if you don't want it. You can also toggle it by clicking the logo.",
   "Бесспорно": "It is certain",
   "Мне кажется — да": "I think so — yes",
   "Скорее всего": "Most likely",
@@ -1887,6 +1893,8 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Праздничная графика": "Святкова графіка",
+  "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Легкі святкові ефекти за датами (сніг на Новий рік, сердечка, гарбузи тощо) і коротке привітання. Вимкніть, якщо не потрібні. Їх також можна вмикати й вимикати кліком по логотипу.",
   "Бесспорно": "Безперечно",
   "Мне кажется — да": "Гадаю, що так",
   "Скорее всего": "Найімовірніше",
@@ -2261,6 +2269,8 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Праздничная графика": "Grafika świąteczna",
+  "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Lekkie efekty świąteczne według dat (śnieg na Nowy Rok, serca, dynie itp.) i krótkie życzenia. Wyłącz, jeśli nie chcesz. Można je też włączać i wyłączać kliknięciem w logo.",
   "Бесспорно": "Bez wątpienia",
   "Мне кажется — да": "Myślę, że tak",
   "Скорее всего": "Najprawdopodobniej",
@@ -2738,6 +2748,8 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Праздничная графика": "Gráficos festivos",
+  "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Efectos festivos ligeros según la fecha (nieve en Año Nuevo, corazones, calabazas, etc.) y un breve saludo. Desactívalo si no lo quieres. También puedes activarlo o desactivarlo haciendo clic en el logo.",
   "Бесспорно": "Es seguro",
   "Мне кажется — да": "Creo que sí",
   "Скорее всего": "Lo más probable",
@@ -3215,6 +3227,8 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Праздничная графика": "Festtagsgrafik",
+  "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Dezente Feiertagseffekte nach Datum (Schnee zu Neujahr, Herzen, Kürbisse usw.) und ein kurzer Gruß. Abschalten, wenn nicht gewünscht. Lässt sich auch per Klick aufs Logo ein- und ausschalten.",
   "Бесспорно": "Ganz sicher",
   "Мне кажется — да": "Ich denke — ja",
   "Скорее всего": "Höchstwahrscheinlich",
@@ -4530,6 +4544,10 @@ async function loadSettings(applyLast) {
     applyLite(s.ui.lite === true);
   }
   applyAnim(s.ui.anim !== false);  // default on; the saved choice wins
+  FESTIVE = s.ui.festive !== false;  // holiday graphics, default on
+  $("festiveOn").checked = FESTIVE;
+  try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
+  if (!FESTIVE && window.stopFestive) window.stopFestive();
   $("gpuAccel").checked = s.ui.gpu_accel === true;
   $("startTop").checked = s.ui.start_top === true;
   applyStartTop(s.ui.start_top === true);
@@ -5255,6 +5273,13 @@ function applyAnim(on) {
   try { localStorage.setItem("anim", ANIM ? "1" : "0"); } catch {}
 }
 $("animOn").onchange = () => { applyAnim($("animOn").checked); api("/api/settings/ui", { anim: ANIM }); };
+$("festiveOn").onchange = () => {
+  FESTIVE = $("festiveOn").checked;
+  try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
+  api("/api/settings/ui", { festive: FESTIVE });
+  if (!FESTIVE) { if (window.stopFestive) window.stopFestive(); }
+  else { try { sessionStorage.removeItem("fxOff"); } catch {} }
+};
 function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
 $("confirmRun").onchange = () => { api("/api/settings/ui", { confirm_run: $("confirmRun").checked }); };
@@ -5350,16 +5375,25 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
     setTimeout(() => el.remove(), 4000);
   }
   function toggle() {
+    if (!FESTIVE) return;  // the Settings switch is the master control
     if (canvas) { stop(); try { sessionStorage.setItem("fxOff", "1"); } catch {} return; }
     const h = activeHoliday() || HOLIDAYS[0];  // off-season the logo still drops a little snow
     start(h); if (canvas) { greet(h); try { sessionStorage.removeItem("fxOff"); } catch {} }
   }
+  window.stopFestive = () => { stop(); try { sessionStorage.setItem("fxOff", "1"); } catch {} };
+  // Free the animation when the window is hidden (lock / minimise) and bring it
+  // back on return, so it never ends up in a half-painted state.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (canvas) stop(); }
+    else if (FESTIVE && activeHoliday() && !reduceMotion() && !sessionStorage.getItem("fxOff"))
+      start(activeHoliday());
+  });
   const active = activeHoliday();
   document.documentElement.dataset.holiday = active ? active.id : "";  // e.g. the mascot's NY hat
   const brand = document.querySelector(".brand");
   if (brand) { brand.style.cursor = "pointer"; if (active) brand.title = T(active.greet); brand.addEventListener("click", toggle); }
   try {
-    if (active && !reduceMotion() && !sessionStorage.getItem("fxOff"))
+    if (active && FESTIVE && !reduceMotion() && !sessionStorage.getItem("fxOff"))
       setTimeout(() => { start(active); if (canvas) greet(active); }, 900);
   } catch {}
 })();

@@ -196,6 +196,8 @@ def save_ui(values: dict) -> None:
             data["ui"]["lite"] = values["lite"]
         if isinstance(values.get("anim"), bool):
             data["ui"]["anim"] = values["anim"]
+        if isinstance(values.get("festive"), bool):
+            data["ui"]["festive"] = values["festive"]
         if isinstance(values.get("gpu_accel"), bool):
             data["ui"]["gpu_accel"] = values["gpu_accel"]
         if isinstance(values.get("start_top"), bool):
