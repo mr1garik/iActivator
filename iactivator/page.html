@@ -437,8 +437,9 @@
           background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
   .fstep { display:flex; align-items:center; gap:11px; flex:none; }
   .fnum { width:30px; height:30px; border-radius:50%; flex:none; display:grid; place-items:center;
-          font-size:13px; font-weight:700; background:var(--field); color:var(--muted);
+          font-size:13px; font-weight:700; line-height:1; background:var(--field); color:var(--muted);
           border:1.5px solid var(--line); transition:background .25s, color .25s, border-color .25s, box-shadow .25s; }
+  .fnum span { display:block; transform:translateY(.5px); }  /* optical centering: digits sit a hair high otherwise */
   .fnum svg { width:16px; height:16px; display:none; }
   .fl { display:flex; flex-direction:column; line-height:1.22; }
   .fl b { font-size:13px; color:var(--muted); font-weight:600; transition:color .25s; }
