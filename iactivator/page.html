@@ -790,14 +790,9 @@
     .about .hero #checkUpd { margin-left:0; flex:1 1 100%; justify-content:center; }
     /* long IMEI/serial copy chips wrap instead of pushing the card wider */
     .info b.cp { overflow-wrap:anywhere; }
-  }
-
-  /* Very narrow: stack the device panel — phone art on top, specs full width in
-     one column — so the spec grid and its copy chips stop clipping at the edge. */
-  @media (max-width: 430px) {
-    .devbody { flex-direction:column; align-items:stretch; }
-    .devart { width:140px; align-self:center; }
-    .info { grid-template-columns:1fr; }
+    /* the decorative phone silhouette would stretch tall beside the specs here —
+       hide it and give the spec grid the full width instead */
+    .devbody .devart { display:none; }
   }
 </style>
 </head>
