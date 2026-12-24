@@ -447,6 +447,22 @@
   .fstep.done .fl b { color:var(--text); }
   .fstep.done + .fsep { background:var(--accent); }
   @media (max-width:620px) { .flow { padding:12px 14px; gap:4px; } .fl small { display:none; } .fl b { font-size:12px; } .fstep { gap:8px; } }
+  /* easter egg: the step circles double as a little fortune ball */
+  .fnum { cursor:pointer; }
+  .oracle { position:fixed; z-index:56; transform:translate(-50%,-100%); pointer-events:none;
+    display:flex; align-items:center; gap:6px; max-width:240px; padding:7px 13px; border-radius:13px;
+    background:#0b1533; color:#dce6ff; border:1px solid #2a3b73; font-size:12.5px; font-weight:700;
+    box-shadow:0 12px 32px rgba(5,10,40,.55); opacity:0; transition:opacity .35s ease, transform .35s ease; }
+  .oracle.show { opacity:1; }
+  .oracle::after { content:""; position:absolute; left:50%; bottom:-6px; transform:translateX(-50%);
+    border:6px solid transparent; border-top-color:#0b1533; }
+  .oracle.below { transform:translate(-50%,0); }
+  .oracle.below::after { bottom:auto; top:-6px; border-top-color:transparent; border-bottom-color:#0b1533; }
+  .oracle .orb { color:#5b8cff; }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes fnumShake { 0%,100%{transform:translateX(0) rotate(0)} 20%{transform:translateX(-2px) rotate(-7deg)} 40%{transform:translateX(2px) rotate(7deg)} 60%{transform:translateX(-2px) rotate(-5deg)} 80%{transform:translateX(2px) rotate(5deg)} }
+    .fnum.shake { animation:fnumShake .5s ease; }
+  }
 
   /* connect hero (shown until an iPhone is plugged in) */
   .chero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; padding:12px 16px 10px; }
@@ -1490,6 +1506,19 @@ let ANIM = true;
 try { if (localStorage.getItem("anim") === "0") ANIM = false; } catch {}
 if (!ANIM) document.documentElement.classList.add("noanim");
 const T_EN = {
+  "Бесспорно": "It is certain",
+  "Мне кажется — да": "I think so — yes",
+  "Скорее всего": "Most likely",
+  "Хорошие перспективы": "Outlook good",
+  "Знаки говорят — да": "Signs point to yes",
+  "Пока неясно, попробуй снова": "Unclear, try again",
+  "Спроси позже": "Ask again later",
+  "Лучше не говорить сейчас": "Better not say now",
+  "Сосредоточься и спроси опять": "Concentrate and ask again",
+  "Даже не думай": "Don't count on it",
+  "Мой ответ — нет": "My answer is no",
+  "Весьма сомнительно": "Very doubtful",
+  "Шар предсказаний": "Fortune ball",
   "С 8 Марта!": "Happy Women's Day!",
   "Со Светлой Пасхой!": "Happy Easter!",
   "С Днём независимости США!": "Happy Independence Day!",
@@ -1858,6 +1887,19 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Бесспорно": "Безперечно",
+  "Мне кажется — да": "Гадаю, що так",
+  "Скорее всего": "Найімовірніше",
+  "Хорошие перспективы": "Перспективи добрі",
+  "Знаки говорят — да": "Знаки вказують на так",
+  "Пока неясно, попробуй снова": "Незрозуміло, спробуй ще",
+  "Спроси позже": "Запитай пізніше",
+  "Лучше не говорить сейчас": "Краще не казати зараз",
+  "Сосредоточься и спроси опять": "Зосередься і запитай знову",
+  "Даже не думай": "Навіть не думай",
+  "Мой ответ — нет": "Моя відповідь — ні",
+  "Весьма сомнительно": "Вельми сумнівно",
+  "Шар предсказаний": "Куля передбачень",
   "С 8 Марта!": "Зі святом 8 Березня!",
   "Со Светлой Пасхой!": "Христос воскрес!",
   "С Днём независимости США!": "З Днем незалежності США!",
@@ -2219,6 +2261,19 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Бесспорно": "Bez wątpienia",
+  "Мне кажется — да": "Myślę, że tak",
+  "Скорее всего": "Najprawdopodobniej",
+  "Хорошие перспективы": "Widoki dobre",
+  "Знаки говорят — да": "Znaki wskazują na tak",
+  "Пока неясно, попробуй снова": "Niejasne, spróbuj znów",
+  "Спроси позже": "Zapytaj później",
+  "Лучше не говорить сейчас": "Lepiej teraz nie mówić",
+  "Сосредоточься и спроси опять": "Skup się i zapytaj znów",
+  "Даже не думай": "Nie licz na to",
+  "Мой ответ — нет": "Moja odpowiedź to nie",
+  "Весьма сомнительно": "Bardzo wątpliwe",
+  "Шар предсказаний": "Kula wróżb",
   "С 8 Марта!": "Dzień Kobiet!",
   "Со Светлой Пасхой!": "Wesołych Świąt Wielkanocnych!",
   "С Днём независимости США!": "Święto Niepodległości USA!",
@@ -2683,6 +2738,19 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Бесспорно": "Es seguro",
+  "Мне кажется — да": "Creo que sí",
+  "Скорее всего": "Lo más probable",
+  "Хорошие перспективы": "Buen pronóstico",
+  "Знаки говорят — да": "Las señales dicen que sí",
+  "Пока неясно, попробуй снова": "No está claro, prueba otra vez",
+  "Спроси позже": "Pregunta más tarde",
+  "Лучше не говорить сейчас": "Mejor no decirlo ahora",
+  "Сосредоточься и спроси опять": "Concéntrate y pregunta otra vez",
+  "Даже не думай": "Ni lo pienses",
+  "Мой ответ — нет": "Mi respuesta es no",
+  "Весьма сомнительно": "Muy dudoso",
+  "Шар предсказаний": "Bola de la fortuna",
   "С 8 Марта!": "¡Feliz Día de la Mujer!",
   "Со Светлой Пасхой!": "¡Felices Pascuas!",
   "С Днём независимости США!": "¡Feliz 4 de Julio!",
@@ -3147,6 +3215,19 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Бесспорно": "Ganz sicher",
+  "Мне кажется — да": "Ich denke — ja",
+  "Скорее всего": "Höchstwahrscheinlich",
+  "Хорошие перспективы": "Aussichten gut",
+  "Знаки говорят — да": "Zeichen deuten auf ja",
+  "Пока неясно, попробуй снова": "Unklar, versuch es nochmal",
+  "Спроси позже": "Frag später nochmal",
+  "Лучше не говорить сейчас": "Sag ich jetzt lieber nicht",
+  "Сосредоточься и спроси опять": "Konzentrier dich und frag nochmal",
+  "Даже не думай": "Rechne nicht damit",
+  "Мой ответ — нет": "Meine Antwort ist nein",
+  "Весьма сомнительно": "Sehr zweifelhaft",
+  "Шар предсказаний": "Wahrsagekugel",
   "С 8 Марта!": "Zum Frauentag!",
   "Со Светлой Пасхой!": "Frohe Ostern!",
   "С Днём независимости США!": "Unabhängigkeitstag der USA!",
@@ -5281,6 +5362,39 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
     if (active && !reduceMotion() && !sessionStorage.getItem("fxOff"))
       setTimeout(() => { start(active); if (canvas) greet(active); }, 900);
   } catch {}
+})();
+
+// ---------- fortune ball (easter egg) ----------
+// Click a step circle and it gives a playful, random answer, like a magic
+// 8-ball. It's purely a toy — the answers mean nothing about the device or
+// whether anything will activate, and it changes nothing in the app.
+(function fortuneBall() {
+  const ANSWERS = ["Бесспорно", "Мне кажется — да", "Скорее всего", "Хорошие перспективы",
+    "Знаки говорят — да", "Пока неясно, попробуй снова", "Спроси позже", "Лучше не говорить сейчас",
+    "Сосредоточься и спроси опять", "Даже не думай", "Мой ответ — нет", "Весьма сомнительно"];
+  let bubble = null, hideT = null, gcT = null;
+  function ask(el) {
+    const msg = T(ANSWERS[Math.floor(Math.random() * ANSWERS.length)]);
+    if (!reduceMotion()) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    if (!bubble) {
+      bubble = document.createElement("div"); bubble.className = "oracle"; bubble.setAttribute("aria-hidden", "true");
+      bubble.innerHTML = '<span class="orb">🎱</span><span class="txt"></span>'; document.body.appendChild(bubble);
+    }
+    bubble.querySelector(".txt").textContent = msg;
+    const r = el.getBoundingClientRect();
+    const below = r.top < 56;  // near the top → drop the bubble under the circle instead
+    bubble.classList.toggle("below", below);
+    bubble.style.left = (r.left + r.width / 2) + "px";
+    bubble.style.top = (below ? r.bottom + 8 : r.top - 8) + "px";
+    requestAnimationFrame(() => bubble && bubble.classList.add("show"));
+    clearTimeout(hideT); clearTimeout(gcT);
+    hideT = setTimeout(() => { if (bubble) bubble.classList.remove("show"); }, 2600);
+    gcT = setTimeout(() => { if (bubble) { bubble.remove(); bubble = null; } }, 3100);
+  }
+  document.querySelectorAll("#flow .fnum").forEach(el => {
+    el.setAttribute("title", T("Шар предсказаний"));
+    el.addEventListener("click", () => ask(el));
+  });
 })();
 $("exportBtn").onclick = async () => {
   $("exportBtn").disabled = true;
