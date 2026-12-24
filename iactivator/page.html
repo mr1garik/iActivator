@@ -760,6 +760,11 @@
     /* top stepper → numbered dots with connectors, labels hidden to fit */
     .flow { padding:9px 12px; gap:6px; }
     .flow .fl { display:none; }
+    /* form rows stack (label above control) so themes, selects and fields get full width */
+    .card .row { flex-direction:column; align-items:stretch; gap:4px; min-height:0; }
+    .card .row > .lbl { width:auto; }
+    .card .row select[style*="max-width"] { max-width:none !important; }
+    .themes button { flex:1 1 calc(50% - 4px); }
   }
 </style>
 </head>
