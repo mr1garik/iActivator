@@ -258,6 +258,14 @@
   .chart-legend { display:flex; gap:16px; margin-top:8px; font-size:12px; color:var(--muted); }
   .chart-legend span { display:flex; align-items:center; gap:6px; }
   .chart-legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  /* takeaway line above the activity chart: daily average + busiest day, from the same data */
+  .chart-sub { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:0 0 12px; font-size:12px; color:var(--muted); }
+  .chart-sub b { color:var(--text); font-weight:650; }
+  .chart-sub .k { display:inline-flex; align-items:center; gap:6px; }
+  .chart-sub .k::before { content:""; width:8px; height:8px; border-radius:2px; flex:none; }
+  .chart-sub .k.act::before { background:var(--brand); }
+  .chart-sub .k.chk::before { background:var(--muted); }
+  .chart-sub .sep { width:1px; height:12px; background:var(--line); }
   dl.keys { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0; }
   dl.keys dt { white-space:nowrap; } dl.keys dd { margin:0; color:var(--muted); }
   kbd { font:inherit; font-size:12px; background:var(--field); border:1px solid var(--line); border-bottom-width:2px;
@@ -1444,6 +1452,8 @@ let ANIM = true;
 try { if (localStorage.getItem("anim") === "0") ANIM = false; } catch {}
 if (!ANIM) document.documentElement.classList.add("noanim");
 const T_EN = {
+  "Среднее в день": "Daily average",
+  "Пик": "Peak",
   "Впервые подключён": "First connected",
   "Этот iPhone уже был у вас": "You've seen this iPhone before",
   // sidebar / nav
@@ -1802,6 +1812,8 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Среднее в день": "У середньому за день",
+  "Пик": "Пік",
   "Впервые подключён": "Вперше підключено",
   "Этот iPhone уже был у вас": "Цей iPhone уже був у вас",
   "Активация": "Активація", "Диагностика": "Діагностика", "История": "Історія",
@@ -2153,6 +2165,8 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Среднее в день": "Średnio dziennie",
+  "Пик": "Szczyt",
   "Впервые подключён": "Pierwsze podłączenie",
   "Этот iPhone уже был у вас": "Ten iPhone już u ciebie był",
   "Позже": "Później",
@@ -2607,6 +2621,8 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Среднее в день": "Promedio diario",
+  "Пик": "Pico",
   "Впервые подключён": "Primera conexión",
   "Этот iPhone уже был у вас": "Ya has visto este iPhone antes",
   "Позже": "Más tarde",
@@ -3061,6 +3077,8 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Среднее в день": "Täglicher Durchschnitt",
+  "Пик": "Spitze",
   "Впервые подключён": "Erstmals verbunden",
   "Этот iPhone уже был у вас": "Dieses iPhone war schon bei dir",
   "Позже": "Später",
@@ -3768,7 +3786,20 @@ function statChart(days) {
     hits += `<rect class="hit" x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${(H - pad).toFixed(1)}" fill="transparent" data-d="${d.d}" data-a="${d.act}" data-c="${d.check}"/>`;
   });
   const labels = days.map((d, i) => (i % 5 === 0) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" font-size="9" fill="var(--muted)" text-anchor="middle">${d.d.slice(5)}</text>` : "").join("");
-  return `<div class="chartwrap">
+  // takeaway: daily average of each series and the single busiest day (activations + checks)
+  const n = days.length;
+  const avgA = Math.round(days.reduce((s, d) => s + (+d.act || 0), 0) / n);
+  const avgC = Math.round(days.reduce((s, d) => s + (+d.check || 0), 0) / n);
+  const peak = days.reduce((m, d) => ((+d.act || 0) + (+d.check || 0)) > ((+m.act || 0) + (+m.check || 0)) ? d : m, days[0]);
+  const peakTot = (+peak.act || 0) + (+peak.check || 0);
+  const sub = `<div class="chart-sub">
+    <span>${T("Среднее в день")}</span>
+    <span class="k act">${T("Активации")} <b>${avgA}</b></span>
+    <span class="k chk">${T("Проверки")} <b>${avgC}</b></span>
+    <span class="sep"></span>
+    <span>${T("Пик")}: <b>${String(peak.d).slice(5)}</b> (${peakTot})</span>
+  </div>`;
+  return `${sub}<div class="chartwrap">
     <svg class="statsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
       <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${labels}
       <g class="hits">${hits}</g>
