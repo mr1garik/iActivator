@@ -224,6 +224,8 @@
   .badge small, .item small { display:block; color:var(--muted); font-size:11.5px; margin-top:1px; }
   .good { color:var(--good); } .warn { color:var(--warn); } .bad { color:var(--danger); }
   .empty { color:var(--muted); }
+  /* Visually hidden but readable by screen readers (used by the "Озвучивание для незрячих" announcer). */
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .st { width:8px; height:8px; border-radius:50%; margin-top:5px; flex:none; background:var(--muted); }
   .st.ok { background:var(--good); } .st.warn { background:var(--warn); } .st.bad { background:var(--danger); }
   /* In a status chip the indicator carries an icon (✓ / ! / ✕), so the meaning does not depend on
@@ -912,7 +914,7 @@
 
     <div class="card">
       <div class="dev">
-        <div class="phone" id="mascot" title="Помощник активации"><svg class="mascot-svg" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="phone" id="mascot" title="Помощник активации" aria-hidden="true"><svg class="mascot-svg" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="m-sig" stroke-width="1.6" fill="none">
             <path d="M20.5 6a4.2 4.2 0 0 1 0 6"/>
             <path d="M23 3.6a7.8 7.8 0 0 1 0 10.8"/>
@@ -951,7 +953,7 @@
           <circle class="m-chest" cx="16" cy="30.6" r="1.4" fill="currentColor" stroke="none"/>
         </svg></div>
         <select id="device"><option value="">Подключите iPhone кабелем…</option></select>
-        <button class="icon" id="refresh" title="Обновить"><svg><use href="#i-refresh"/></svg></button>
+        <button class="icon" id="refresh" title="Обновить" aria-label="Обновить данные устройства"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <button class="report-btn" title="Проверить iPhone и сохранить PDF-отчёт с датой и временем"><svg><use href="#i-file"/></svg>PDF-отчёт</button>
         <button class="passport-btn" title="Паспорт устройства одной страницей для продажи: модель, память, батарея, IMEI и статус активации"><svg><use href="#i-file"/></svg>Паспорт</button>
       </div>
@@ -1030,7 +1032,7 @@
       <div class="row"><span class="lbl">Сохранённые</span>
         <select id="saved"><option value="">— новая сеть —</option></select>
         <button id="saveNet">Сохранить</button>
-        <button id="delNet" class="icon ghost-danger" title="Удалить сохранённую сеть"><svg><use href="#i-trash"/></svg></button></div>
+        <button id="delNet" class="icon ghost-danger" title="Удалить сохранённую сеть" aria-label="Удалить сохранённую сеть"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></div>
       <div class="sep"></div>
       <div class="row"><span class="lbl">Сеть (SSID)</span><input type="text" id="ssid" autocomplete="off" placeholder="не ставить Wi-Fi"></div>
       <div class="row"><span class="lbl">Пароль</span><input type="password" id="password" autocomplete="off">
@@ -1180,6 +1182,8 @@
         <small>Отключает анимации, тени и плавные переходы — для слабых и старых ПК (например, Core i5 2‑го поколения), чтобы интерфейс не тормозил</small></span></label>
       <label class="sw"><input type="checkbox" id="festiveOn" checked><span class="t">Праздничная графика
         <small>Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.</small></span></label>
+      <label class="sw"><input type="checkbox" id="a11yOn"><span class="t">Озвучивание для незрячих
+        <small>Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.</small></span></label>
       <label class="sw" id="gpuRow" style="display:none"><input type="checkbox" id="gpuAccel"><span class="t">Аппаратное ускорение графики
         <small>По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.</small></span></label>
       <p class="hint" id="gpuNote" style="display:none;margin:-4px 0 0 52px">Перезапустите программу, чтобы применить.</p>
@@ -1347,10 +1351,10 @@
 <div class="bar" id="bar">
   <button class="primary" id="start"><svg><use href="#i-play"/></svg>Запустить</button>
   <i class="spin"></i>
-  <div class="status" id="status" title="Открыть журнал">Готово</div>
+  <div class="status" id="status" title="Открыть журнал" role="status" aria-live="polite" aria-atomic="true">Готово</div>
   <div class="today" id="todayBadge" title="Активировано за сегодня — открыть историю" hidden></div>
-  <button class="icon pinbtn" id="pinBtn" title="Закреплённый активатор: поверх окон и компактно" aria-pressed="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"/><path d="M9 4h6l-1 7 2 2v1H8v-1l2-2z"/></svg>
+  <button class="icon pinbtn" id="pinBtn" title="Закреплённый активатор: поверх окон и компактно" aria-pressed="false" aria-label="Закреплённый активатор: поверх окон и компактно">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M9 4h6l-1 7 2 2v1H8v-1l2-2z"/></svg>
   </button>
 </div>
 </div>
@@ -1378,12 +1382,14 @@
   </div>
 </div>
 
-<div id="errToast" class="err-toast" style="display:none">
-  <svg><use href="#i-alert"/></svg>
+<div id="errToast" class="err-toast" style="display:none" role="alert" aria-live="assertive">
+  <svg aria-hidden="true"><use href="#i-alert"/></svg>
   <span id="errToastText"></span>
   <button id="errToastSend">Сообщить</button>
-  <button id="errToastClose" class="icon" title="Закрыть">✕</button>
+  <button id="errToastClose" class="icon" title="Закрыть" aria-label="Закрыть">✕</button>
 </div>
+<!-- Screen-reader announcer for the "Озвучивание для незрячих" setting (visually hidden). -->
+<div id="srlive" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 
 <div class="modal" id="bugReport">
   <div class="box" style="max-width:480px">
@@ -1526,7 +1532,23 @@ try { if (localStorage.getItem("anim") === "0") ANIM = false; } catch {}
 if (!ANIM) document.documentElement.classList.add("noanim");
 let FESTIVE = true;  // holiday graphics (snow, hearts…); off via Settings or the logo
 try { if (localStorage.getItem("festive") === "0") FESTIVE = false; } catch {}
+let A11Y = false;  // "Озвучивание для незрячих": announce section changes via the SR-only live region
+try { if (localStorage.getItem("a11y") === "1") A11Y = true; } catch {}
+// Speak a short message through the screen reader (only when the setting is on). Clearing first
+// forces the live region to re-announce even if the text repeats.
+function announce(msg) {
+  try {
+    if (!A11Y || !msg) return;
+    const el = document.getElementById("srlive");
+    if (!el) return;
+    el.textContent = "";
+    setTimeout(() => { el.textContent = msg; }, 40);
+  } catch {}
+}
 const T_EN = {
+  "Озвучивание для незрячих": "Voice feedback for blind users",
+  "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "A screen reader (NVDA, VoiceOver) reads the opened section aloud. Button labels, status and errors are read even without this — turn it on for spoken cues when navigating.",
+  "Озвучивание включено": "Voice feedback on",
   "Закреплённый активатор: поверх окон и компактно": "Pinned activator: on top and compact",
   "Открепить активатор (обычное окно)": "Unpin the activator (normal window)",
   "Закрепление доступно только в приложении, не в браузере": "Pinning works only in the app, not in a browser",
@@ -1920,6 +1942,9 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Озвучивание для незрячих": "Озвучення для незрячих",
+  "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Екранний диктор (NVDA, VoiceOver) озвучує відкритий розділ. Підписи кнопок, статус і помилки читаються й без цього — увімкніть для голосових підказок під час переходів.",
+  "Озвучивание включено": "Озвучення увімкнено",
   "Закреплённый активатор: поверх окон и компактно": "Закріплений активатор: поверх вікон і компактно",
   "Открепить активатор (обычное окно)": "Відкріпити активатор (звичайне вікно)",
   "Закрепление доступно только в приложении, не в браузере": "Закріплення доступне лише в застосунку, не в браузері",
@@ -2306,6 +2331,9 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Озвучивание для незрячих": "Udźwiękowienie dla niewidomych",
+  "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Czytnik ekranu (NVDA, VoiceOver) odczytuje otwartą sekcję na głos. Etykiety przycisków, status i błędy są odczytywane także bez tego — włącz, aby słyszeć podpowiedzi przy przechodzeniu.",
+  "Озвучивание включено": "Udźwiękowienie włączone",
   "Закреплённый активатор: поверх окон и компактно": "Przypięty aktywator: na wierzchu i kompaktowo",
   "Открепить активатор (обычное окно)": "Odepnij aktywator (zwykłe okno)",
   "Закрепление доступно только в приложении, не в браузере": "Przypinanie działa tylko w aplikacji, nie w przeglądarce",
@@ -2795,6 +2823,9 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Озвучивание для незрячих": "Locución para personas ciegas",
+  "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Un lector de pantalla (NVDA, VoiceOver) lee en voz alta la sección abierta. Las etiquetas de los botones, el estado y los errores se leen incluso sin esto; actívalo para oír indicaciones al navegar.",
+  "Озвучивание включено": "Locución activada",
   "Закреплённый активатор: поверх окон и компактно": "Activador fijado: encima y compacto",
   "Открепить активатор (обычное окно)": "Desfijar el activador (ventana normal)",
   "Закрепление доступно только в приложении, не в браузере": "La fijación solo funciona en la app, no en el navegador",
@@ -3284,6 +3315,9 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Озвучивание для незрячих": "Sprachausgabe für blinde Nutzer",
+  "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Ein Screenreader (NVDA, VoiceOver) liest den geöffneten Bereich vor. Schaltflächen-Beschriftungen, Status und Fehler werden auch ohne dies vorgelesen — zum Vorlesen von Hinweisen beim Wechseln einschalten.",
+  "Озвучивание включено": "Sprachausgabe ein",
   "Закреплённый активатор: поверх окон и компактно": "Angeheftetes Fenster: im Vordergrund und kompakt",
   "Открепить активатор (обычное окно)": "Fenster lösen (normales Fenster)",
   "Закрепление доступно только в приложении, не в браузере": "Anheften geht nur in der App, nicht im Browser",
@@ -3809,6 +3843,7 @@ function applyLang(lang) {
   try { localStorage.setItem("lang", LANG); } catch {}
   document.documentElement.lang = LANG;
   translateStatic();
+  if (typeof labelNav === "function") labelNav();  // keep sidebar aria-labels in the chosen language
   refreshDynamic();
 }
 const CHECK_DEFAULT = "Батарея, зарядка, Wi-Fi, Bluetooth, модем, память, журналы сбоев за 30 дней, Локатор и MDM. iPhone должен быть разблокирован.";
@@ -3881,7 +3916,11 @@ function show(page) {
       target.style.setProperty("--page-from", (nextIdx > prevIdx ? 10 : -10) + "px");
     else target.style.removeProperty("--page-from");  // first open / same page → default rise
   }
-  nav.forEach(a => a.classList.toggle("on", a.dataset.page === page));
+  let openName = page;
+  nav.forEach(a => { const on = a.dataset.page === page; a.classList.toggle("on", on);
+    if (on) { a.setAttribute("aria-current", "page"); openName = a.getAttribute("aria-label") || a.textContent.trim() || page; }
+    else a.removeAttribute("aria-current"); });
+  announce(openName);  // speak the opened section for the "Озвучивание для незрячих" setting
   positionNavInd();
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page));
   if (page === "history") loadHistory();
@@ -4428,7 +4467,7 @@ async function loadInfo(record) {
     if (b.level != null) items.push(["Заряд", `${b.level}%${b.charging ? " ⚡" : ""}`]);
     if (b.cycles != null) items.push(["Циклы", esc(b.cycles)]);
   }
-  box.innerHTML = items.map(([k, v, c]) => `<div><span>${T(k)}</span><b${c ? ` class="cp" data-copy="${esc(c)}" title="${T("Нажмите, чтобы скопировать")}"` : ""}>${v}</b></div>`).join("");
+  box.innerHTML = items.map(([k, v, c]) => `<div><span>${T(k)}</span><b${c ? ` class="cp" data-copy="${esc(c)}" role="button" tabindex="0" aria-label="${esc(T(k) + ": " + c + ", " + T("Нажмите, чтобы скопировать"))}" title="${T("Нажмите, чтобы скопировать")}"` : ""}>${v}</b></div>`).join("");
   // let the battery-health ring sweep up to its value (instant under Economy / Animation-off)
   const ring = box.querySelector(".bring[data-p]");
   if (ring) {
@@ -4442,6 +4481,16 @@ async function loadInfo(record) {
 $("info").addEventListener("click", e => {
   const el = e.target.closest("b.cp");
   if (!el) return;
+  copyText(el.dataset.copy, T("Скопировано"));
+  el.classList.add("copied");
+  setTimeout(() => el.classList.remove("copied"), 950);
+});
+$("info").addEventListener("keydown", e => {  // copy fields are keyboard-operable for screen-reader users
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const el = e.target.closest("b.cp");
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();  // don't let the global "Enter = Run" fire when copying a field
   copyText(el.dataset.copy, T("Скопировано"));
   el.classList.add("copied");
   setTimeout(() => el.classList.remove("copied"), 950);
@@ -4613,6 +4662,9 @@ async function loadSettings(applyLast) {
   applyAnim(s.ui.anim !== false);  // default on; the saved choice wins
   FESTIVE = s.ui.festive !== false;  // holiday graphics, default on
   $("festiveOn").checked = FESTIVE;
+  A11Y = s.ui.a11y === true;  // screen-reader announcements, default off
+  $("a11yOn").checked = A11Y;
+  try { localStorage.setItem("a11y", A11Y ? "1" : "0"); } catch {}
   try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
   if (!FESTIVE && window.stopFestive) window.stopFestive();
   $("gpuAccel").checked = s.ui.gpu_accel === true;
@@ -5348,6 +5400,12 @@ $("festiveOn").onchange = () => {
   if (!FESTIVE) { if (window.stopFestive) window.stopFestive(); }
   else { try { sessionStorage.removeItem("fxOff"); } catch {} }
 };
+$("a11yOn").onchange = () => {
+  A11Y = $("a11yOn").checked;
+  try { localStorage.setItem("a11y", A11Y ? "1" : "0"); } catch {}
+  api("/api/settings/ui", { a11y: A11Y });
+  if (A11Y) announce(T("Озвучивание включено"));  // confirm aloud that it is now on
+};
 function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
 $("confirmRun").onchange = () => { api("/api/settings/ui", { confirm_run: $("confirmRun").checked }); };
@@ -5724,7 +5782,22 @@ async function init() {
   try { addLog("Старт: интерфейс готов за " + (performance.now() / 1000).toFixed(1) + " с", "debug"); } catch {}
 }
 
-document.querySelectorAll("nav a").forEach(a => a.onclick = () => show(a.dataset.page));
+// Sidebar items are <a> without href: make them real keyboard-operable controls for screen readers,
+// and keep an aria-label so the name survives when the sidebar collapses to icons (span is hidden).
+function labelNav() {
+  document.querySelectorAll("nav a").forEach(a => {
+    const t = a.querySelector("span")?.textContent?.trim();
+    if (t) a.setAttribute("aria-label", t);
+  });
+}
+document.querySelectorAll("nav a").forEach(a => {
+  a.setAttribute("role", "link");
+  a.setAttribute("tabindex", "0");
+  a.onclick = () => show(a.dataset.page);
+  a.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); show(a.dataset.page); } });  // stopPropagation: don't let the global "Enter = Run" fire on a focused nav item
+});
+labelNav();
+document.querySelector("nav a.on")?.setAttribute("aria-current", "page");  // mark the page open at start
 $("refresh").onclick = () => pollDevices(true);
 $("device").onchange = () => { setConn($("device").selectedOptions[0]?.textContent); onDevice(false); };
 $("check").onclick = runCheck;
