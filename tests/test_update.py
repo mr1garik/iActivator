@@ -233,10 +233,10 @@ class Installer(unittest.TestCase):
         self.assertIn(f"OutputBaseFilename={Path(update.ASSET_WINDOWS).stem}", self.iss)
         # Windows is built by the workflow; macOS is built locally (see build_mac.sh),
         # since GitHub's macOS runners are unavailable to this account.
-        workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
         for name in (update.ASSET_WINDOWS, update.ASSET_WINDOWS_PORTABLE):
             self.assertIn(name, workflow)
-        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text())
+        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text(encoding="utf-8"))
 
     def test_installs_what_build_py_makes_for_the_current_user(self):
         self.assertIn(r'Source: "..\dist\iActivator\*"', self.iss)
@@ -305,8 +305,8 @@ class ReleaseNames(unittest.TestCase):
         # v3.0's installer must never find these files (see update.ASSET_* comment).
         self.assertNotIn(update.ASSET_WINDOWS, ("iActivator.exe", "iActivator-mac.zip"))
         self.assertNotIn(update.ASSET_MACOS, ("iActivator.exe", "iActivator-mac.zip"))
-        self.assertIn(update.ASSET_WINDOWS, (ROOT / ".github" / "workflows" / "build.yml").read_text())
-        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text())
+        self.assertIn(update.ASSET_WINDOWS, (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8"))
+        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text(encoding="utf-8"))
 
 
 @unittest.skipIf(sys.platform == "win32" or not shutil.which("zip") or not shutil.which("unzip"), "needs zip/unzip")
