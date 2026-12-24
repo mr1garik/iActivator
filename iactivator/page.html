@@ -1490,6 +1490,11 @@ let ANIM = true;
 try { if (localStorage.getItem("anim") === "0") ANIM = false; } catch {}
 if (!ANIM) document.documentElement.classList.add("noanim");
 const T_EN = {
+  "С 8 Марта!": "Happy Women's Day!",
+  "Со Светлой Пасхой!": "Happy Easter!",
+  "С Днём независимости США!": "Happy Independence Day!",
+  "С Днём независимости Украины!": "Happy Independence Day of Ukraine!",
+  "С Днём благодарения!": "Happy Thanksgiving!",
   "С Днём святого Валентина!": "Happy Valentine's Day!",
   "Счастливого Хэллоуина!": "Happy Halloween!",
   "С наступающими праздниками!": "Happy holidays!",
@@ -1853,6 +1858,11 @@ const T_EN = {
 
 };
 const T_UK = {
+  "С 8 Марта!": "Зі святом 8 Березня!",
+  "Со Светлой Пасхой!": "Христос воскрес!",
+  "С Днём независимости США!": "З Днем незалежності США!",
+  "С Днём независимости Украины!": "З Днем Незалежності України!",
+  "С Днём благодарения!": "З Днем подяки!",
   "С Днём святого Валентина!": "З Днем святого Валентина!",
   "Счастливого Хэллоуина!": "Щасливого Гелловіну!",
   "С наступающими праздниками!": "Веселих свят!",
@@ -2209,6 +2219,11 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "С 8 Марта!": "Dzień Kobiet!",
+  "Со Светлой Пасхой!": "Wesołych Świąt Wielkanocnych!",
+  "С Днём независимости США!": "Święto Niepodległości USA!",
+  "С Днём независимости Украины!": "Dzień Niepodległości Ukrainy!",
+  "С Днём благодарения!": "Święto Dziękczynienia!",
   "С Днём святого Валентина!": "Walentynki!",
   "Счастливого Хэллоуина!": "Wesołego Halloween!",
   "С наступающими праздниками!": "Wesołych świąt!",
@@ -2668,6 +2683,11 @@ const T_PL = {
 
 };
 const T_ES = {
+  "С 8 Марта!": "¡Feliz Día de la Mujer!",
+  "Со Светлой Пасхой!": "¡Felices Pascuas!",
+  "С Днём независимости США!": "¡Feliz 4 de Julio!",
+  "С Днём независимости Украины!": "¡Feliz Día de la Independencia de Ucrania!",
+  "С Днём благодарения!": "¡Feliz Día de Acción de Gracias!",
   "С Днём святого Валентина!": "¡Feliz San Valentín!",
   "Счастливого Хэллоуина!": "¡Feliz Halloween!",
   "С наступающими праздниками!": "¡Felices fiestas!",
@@ -3127,6 +3147,11 @@ const T_ES = {
 
 };
 const T_DE = {
+  "С 8 Марта!": "Zum Frauentag!",
+  "Со Светлой Пасхой!": "Frohe Ostern!",
+  "С Днём независимости США!": "Unabhängigkeitstag der USA!",
+  "С Днём независимости Украины!": "Unabhängigkeitstag der Ukraine!",
+  "С Днём благодарения!": "Frohes Erntedankfest!",
   "С Днём святого Валентина!": "Frohen Valentinstag!",
   "Счастливого Хэллоуина!": "Frohes Halloween!",
   "С наступающими праздниками!": "Frohe Feiertage!",
@@ -5161,14 +5186,34 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
 // it's fully off under Economy / Animation-off / reduced-motion. To add a holiday,
 // just add a row to HOLIDAYS. Nothing here touches the app's real work.
 (function festiveFx() {
-  // kind: "snow" = soft white flakes; "fall" = gently falling emoji (glyph).
-  // hit(month0, day) decides the date window (month is 0-based: 0=Jan … 11=Dec).
+  // --- date helpers for the moving holidays ---
+  function within(dt, target, before, after) {               // dt within [target-before, target+after] whole days
+    const a = new Date(target); a.setDate(a.getDate() - before); a.setHours(0, 0, 0, 0);
+    const b = new Date(target); b.setDate(b.getDate() + after); b.setHours(23, 59, 59, 999);
+    return dt >= a && dt <= b;
+  }
+  function nthWeekday(y, m, weekday, n) {                     // n-th `weekday` (0=Sun) of month m (0-based)
+    const first = new Date(y, m, 1);
+    return new Date(y, m, 1 + ((weekday - first.getDay() + 7) % 7) + (n - 1) * 7);
+  }
+  function orthodoxEaster(y) {                                // Gregorian date of Orthodox Easter (valid 1900–2099)
+    const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+    const month = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+    const jul = new Date(y, month - 1, day); jul.setDate(jul.getDate() + 13); return jul;
+  }
+  // kind: "snow" = soft white flakes; "fall" = gently falling emoji (glyph, or random of glyphs).
+  // hit(dt) decides the date window. To add a holiday, just add a row.
   const HOLIDAYS = [
-    { id: "ny",        kind: "snow",            emoji: "❄",  greet: "С наступающими праздниками!", hit: (m, d) => (m === 11 && d >= 20) || (m === 0 && d <= 7) }, // 20 Dec – 7 Jan
-    { id: "valentine", kind: "fall", glyph: "❤️", emoji: "❤", greet: "С Днём святого Валентина!",   hit: (m, d) => m === 1 && d >= 13 && d <= 14 },               // 13–14 Feb
-    { id: "halloween", kind: "fall", glyph: "🎃", emoji: "🎃", greet: "Счастливого Хэллоуина!",      hit: (m, d) => m === 9 && d >= 29 && d <= 31 },               // 29–31 Oct
+    { id: "ny",           kind: "snow",                      emoji: "❄",   greet: "С наступающими праздниками!",   hit: dt => { const m = dt.getMonth(), d = dt.getDate(); return (m === 11 && d >= 20) || (m === 0 && d <= 7); } }, // 20 Dec – 7 Jan
+    { id: "valentine",    kind: "fall", glyph: "❤️",          emoji: "❤",   greet: "С Днём святого Валентина!",     hit: dt => dt.getMonth() === 1 && dt.getDate() >= 13 && dt.getDate() <= 14 },        // 13–14 Feb
+    { id: "march8",       kind: "fall", glyph: "🌷",          emoji: "💐",  greet: "С 8 Марта!",                    hit: dt => dt.getMonth() === 2 && dt.getDate() >= 7 && dt.getDate() <= 8 },          // 7–8 Mar
+    { id: "easter",       kind: "fall", glyphs: ["🥚", "🌸"], emoji: "🥚",  greet: "Со Светлой Пасхой!",            hit: dt => within(dt, orthodoxEaster(dt.getFullYear()), 1, 1) },                     // Orthodox Easter ±1d
+    { id: "july4",        kind: "fall", glyph: "🎆",          emoji: "🎆",  greet: "С Днём независимости США!",     hit: dt => dt.getMonth() === 6 && dt.getDate() === 4 },                              // 4 Jul
+    { id: "uaindep",      kind: "fall", glyphs: ["💙", "💛"], emoji: "💙",  greet: "С Днём независимости Украины!", hit: dt => dt.getMonth() === 7 && dt.getDate() === 24 },                             // 24 Aug
+    { id: "halloween",    kind: "fall", glyph: "🎃",          emoji: "🎃",  greet: "Счастливого Хэллоуина!",        hit: dt => dt.getMonth() === 9 && dt.getDate() >= 29 && dt.getDate() <= 31 },        // 29–31 Oct
+    { id: "thanksgiving", kind: "fall", glyph: "🦃",          emoji: "🦃",  greet: "С Днём благодарения!",          hit: dt => within(dt, nthWeekday(dt.getFullYear(), 10, 4, 4), 0, 0) },               // 4th Thu of Nov
   ];
-  function activeHoliday() { const dt = new Date(), m = dt.getMonth(), d = dt.getDate(); return HOLIDAYS.find(h => h.hit(m, d)) || null; }
+  function activeHoliday() { const dt = new Date(); return HOLIDAYS.find(h => h.hit(dt)) || null; }
 
   let raf = null, canvas = null, parts = [], onResize = null;
   function stop() {
@@ -5188,13 +5233,14 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
     onResize(); window.addEventListener("resize", onResize);
     const N = emoji ? Math.max(14, Math.min(32, Math.round(innerWidth / 30)))
                     : Math.max(40, Math.min(95, Math.round(innerWidth / 11)));
+    const glyphs = h.glyphs || (h.glyph ? [h.glyph] : [""]);
     parts = Array.from({ length: N }, () => ({
       x: Math.random() * W, y: Math.random() * H,
       r: (emoji ? (Math.random() * 7 + 10) : (Math.random() * 2.4 + 1.5)) * DPR,
       s: (Math.random() * 0.5 + (emoji ? 0.35 : 0.3)) * DPR,
       a: Math.random() * Math.PI * 2, sw: Math.random() * 0.6 + 0.2,
       o: emoji ? (Math.random() * 0.25 + 0.75) : (Math.random() * 0.35 + 0.6),
-      rot: Math.random() * 0.5 - 0.25 }));
+      rot: Math.random() * 0.5 - 0.25, g: glyphs[Math.floor(Math.random() * glyphs.length)] }));
     if (emoji) { ctx.textAlign = "center"; ctx.textBaseline = "middle"; }
     const frame = () => {
       ctx.clearRect(0, 0, W, H);
@@ -5204,7 +5250,7 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
         if (emoji) {
           ctx.save(); ctx.globalAlpha = f.o; ctx.translate(f.x, f.y);
           ctx.rotate(Math.sin(f.a) * 0.25 + f.rot); ctx.font = f.r + "px serif";
-          ctx.fillText(h.glyph, 0, 0); ctx.restore();
+          ctx.fillText(f.g, 0, 0); ctx.restore();
         } else {
           ctx.beginPath(); ctx.fillStyle = "rgba(255,255,255," + f.o + ")";
           ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
