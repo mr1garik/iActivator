@@ -981,26 +981,45 @@ THEME_NAMES = {"auto": "как в системе", "light": "светлая", "d
                "night": "синяя ночь", "mint": "мятная", "graphite": "графит"}
 WINDOW = None  # pywebview window, for native file dialogs
 _PRE_PIN = None  # window size before it was pinned, to restore on unpin
-PIN_W, PIN_H = 460, 720  # compact size for the pinned activator
+PIN_W, PIN_H = 400, 640  # compact size for the pinned activator
+
+
+def _animate_resize(w0: int, h0: int, w1: int, h1: int, steps: int = 14) -> None:
+    """Ease the native window from one size to another over a few frames, so pinning
+    glides into the compact size instead of snapping. pywebview's resize is
+    cross-platform, so this works the same on Windows and macOS."""
+    if (w0, h0) == (w1, h1):
+        return
+    for i in range(1, steps + 1):
+        e = 1 - (1 - i / steps) ** 3  # ease-out cubic
+        try:
+            WINDOW.resize(int(w0 + (w1 - w0) * e), int(h0 + (h1 - h0) * e))
+        except Exception:
+            return
+        time.sleep(0.016)
 
 
 def _set_pinned(on: bool) -> bool:
-    """Pinned activator: keep the window above others and shrink it to a compact size.
+    """Pinned activator: keep the window above others and glide it to a compact size.
     The narrow layout kicks in on its own at this width. No-op in the browser fallback."""
     global _PRE_PIN
     if WINDOW is None:
         return False
     try:
+        w = int(getattr(WINDOW, "width", 0) or 0)
+        h = int(getattr(WINDOW, "height", 0) or 0)
         WINDOW.on_top = bool(on)
         if on:
-            w = getattr(WINDOW, "width", None) or 0
-            h = getattr(WINDOW, "height", None) or 0
             if w and h and (w, h) != (PIN_W, PIN_H):
                 _PRE_PIN = (w, h)
-            WINDOW.resize(PIN_W, PIN_H)
+            target = (PIN_W, PIN_H)
         else:
-            WINDOW.resize(*(_PRE_PIN or (DEFAULT_W, DEFAULT_H)))  # restore prior size, or the design size
+            target = _PRE_PIN or (DEFAULT_W, DEFAULT_H)  # restore prior size, or the design size
             _PRE_PIN = None
+        if w and h:  # animate the shrink/grow on a background thread so the HTTP call returns at once
+            threading.Thread(target=_animate_resize, args=(w, h, target[0], target[1]), daemon=True).start()
+        else:
+            WINDOW.resize(*target)
         return True
     except Exception as e:
         STATE.log(t("Не удалось изменить окно: {e}", e=e), level="warn")
@@ -1176,7 +1195,7 @@ def _free_port(preferred: int = 8765) -> int:
 
 
 DEFAULT_W, DEFAULT_H = 1120, 780
-MIN_W, MIN_H = 640, 560
+MIN_W, MIN_H = 360, 480  # low enough that the pinned compact activator can actually shrink
 
 
 def _window_geometry(webview):
