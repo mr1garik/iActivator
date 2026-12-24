@@ -72,3 +72,7 @@ print("inserted", len(pairs), "string(s) x5 languages")
    `missing=0 extra=0`, and that your new key isn't flagged `UNTX` (value == Russian).
 2. Run the `run-tests` skill — i18n has its own tests.
 3. If the string is new in the code too, make sure the call site uses `t("<same Russian>")`.
+4. If the **same** Russian is also shown in the page (`page.html` T_* tables — see the
+   `add-ui-string` skill), use the identical translation in both. `i18n.py` is the source of truth,
+   and the `Shared` test in `tests/test_i18n.py` fails on any mismatch (bar the `SHARED_MAY_DIFFER`
+   allowlist).

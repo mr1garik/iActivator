@@ -84,3 +84,10 @@ print("inserted", len(pairs), "string(s) x5 languages")
    A new `T(...)` call without a matching entry, or a missing language, fails these.
 3. If the string is new in the page too, make sure the call site wraps it in `T("<same Russian>")`,
    or that the static HTML carries that exact Russian text so `translateStatic()` can swap it.
+
+## Shared strings (same Russian in i18n.py too)
+If the Russian source is **also** translated in the back end (`iactivator/i18n.py`), the two layers
+must agree: `i18n.py` is the source of truth. Use the **same** translation here as there, or the
+`Shared` drift-guard in `tests/test_i18n.py` fails. The only sanctioned exceptions are listed in that
+test's `SHARED_MAY_DIFFER` (e.g. a language's own name, shown as an endonym in the picker but
+translated in a report) — add a key there only for a genuine reason, not to silence a mismatch.
