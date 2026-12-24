@@ -56,13 +56,16 @@
   .logo .bolt { transform-box:fill-box; transform-origin:center; transition:fill .22s ease; }
   .brand:hover .logo .bolt { fill:var(--accent); }
   .brand b { display:block; font-size:14px; } .brand small { color:var(--muted); font-size:11px; }
-  nav a { position:relative; display:flex; gap:11px; align-items:center; padding:9px 12px; border-radius:10px; color:var(--text); text-decoration:none; cursor:pointer; margin-bottom:3px; transition:background .12s, transform .08s ease; }
-  nav a svg { color:var(--muted); transition:color .12s; }
-  nav a:hover { background:var(--line); }
+  nav { position:relative; }
+  nav a { position:relative; display:flex; gap:11px; align-items:center; padding:9px 12px; border-radius:10px; color:var(--text); text-decoration:none; cursor:pointer; margin-bottom:3px; transition:background .14s, color .14s, transform .08s ease; }
+  nav a svg { color:var(--muted); transition:color .14s, transform .14s var(--ease-out); }
+  nav a:hover { background:color-mix(in srgb, var(--text) 6%, transparent); }
+  nav a:hover svg { color:var(--text); transform:translateX(1px); }
   nav a.on { background:var(--accent-soft); font-weight:600; }
   nav a.on, nav a.on svg { color:var(--accent-ink); }
-  /* accent bar on the active nav item (grows in under "reduce motion: no-preference") */
-  nav a.on::before { content:""; position:absolute; left:3px; top:50%; transform:translateY(-50%); width:3px; height:56%; border-radius:3px; background:var(--accent); }
+  nav a.on:hover svg { transform:none; }
+  /* single accent indicator that slides between nav items (positioned by JS) */
+  nav .nav-ind { position:absolute; left:3px; width:3px; border-radius:3px; background:var(--accent); top:0; height:0; opacity:0; pointer-events:none; will-change:transform; }
   nav .count { margin-left:auto; font-size:11px; color:var(--muted); }
   /* grouped-card navigation: Основное / Записи / Система */
   nav .grp { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:5px; margin-bottom:10px; }
@@ -612,11 +615,11 @@
     nav a:active { transform:scale(.97); }
     .stat:active, .al-choice:active, .locktag:active { transform:scale(.98); }
     /* the active-nav accent bar slides in on each switch */
-    nav a.on::before { animation: navBar .3s var(--ease-out) both; }
-    @keyframes navBar { from { height:0; opacity:0; } to { height:56%; opacity:1; } }
-    /* icons in the nav settle when the item becomes active */
-    nav a.on svg { animation: navIcon .3s var(--ease-out) both; }
-    @keyframes navIcon { from { transform:translateX(-3px); opacity:.5; } to { transform:none; opacity:1; } }
+    /* the single accent indicator glides between items */
+    nav .nav-ind { transition:transform .34s var(--ease-out), height .34s var(--ease-out), opacity .2s ease; }
+    /* the icon gives a little pop when its item becomes active */
+    nav a.on svg { animation: navIcon .34s var(--ease-out) both; }
+    @keyframes navIcon { 0% { transform:scale(.6); opacity:.4; } 55% { transform:scale(1.18); } 100% { transform:scale(1); opacity:1; } }
 
     /* --- mascot (helper robot) — full animation set --- */
     /* idle: gentle float, slow LED pulse, blink (occasional double-blink), slow look-around */
@@ -796,6 +799,7 @@
     <div><b>iActivator</b><small id="ver">версия —</small></div>
   </div>
   <nav>
+    <span class="nav-ind" aria-hidden="true"></span>
     <div class="grp">
       <a data-page="activate" class="on"><svg><use href="#i-bolt"/></svg><span>Активация</span></a>
       <a data-page="wifi"><svg><use href="#i-wifi"/></svg><span>Wi-Fi</span><span class="count" id="netCount"></span></a>
@@ -3583,6 +3587,24 @@ function fill(select, items, selected) {
   }
   if (items.some(([, v]) => v === selected)) select.value = selected;
 }
+// Position the single accent indicator next to the active nav item; it glides there via CSS.
+function positionNavInd() {
+  const nav = document.querySelector("nav");
+  const ind = nav && nav.querySelector(".nav-ind");
+  const on = nav && nav.querySelector("a.on");
+  if (!nav || !ind) return;
+  if (!on) { ind.style.opacity = "0"; return; }
+  // measure relative to <nav> via rects — items sit inside .grp wrappers, so offsetTop would reset per group
+  const navR = nav.getBoundingClientRect(), onR = on.getBoundingClientRect();
+  const h = Math.round(onR.height * 0.56);
+  const top = Math.round(onR.top - navR.top + (onR.height - h) / 2);
+  ind.style.height = h + "px";
+  ind.style.transform = `translateY(${top}px)`;
+  ind.style.opacity = "1";
+}
+window.addEventListener("resize", positionNavInd);
+window.addEventListener("load", positionNavInd);
+
 function show(page) {
   // Slide the incoming page in the direction of travel through the sidebar list.
   const nav = [...document.querySelectorAll("nav a")];
@@ -3597,6 +3619,7 @@ function show(page) {
     else target.style.removeProperty("--page-from");  // first open / same page → default rise
   }
   nav.forEach(a => a.classList.toggle("on", a.dataset.page === page));
+  positionNavInd();
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page));
   if (page === "history") loadHistory();
   if (page === "stats") loadStats();
