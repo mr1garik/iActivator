@@ -1510,6 +1510,13 @@ if (!ANIM) document.documentElement.classList.add("noanim");
 let FESTIVE = true;  // holiday graphics (snow, hearts…); off via Settings or the logo
 try { if (localStorage.getItem("festive") === "0") FESTIVE = false; } catch {}
 const T_EN = {
+  "Привет! 👋": "Hi! 👋",
+  "Готов помочь": "Ready to help",
+  "Поехали!": "Let's go!",
+  "Всё под контролем": "All under control",
+  "Бип-буп 🤖": "Beep-boop 🤖",
+  "Рад тебя видеть": "Good to see you",
+  "Секрет разблокирован!": "Secret unlocked!",
   "Праздничная графика": "Holiday graphics",
   "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Light holiday effects by date (snow at New Year, hearts, pumpkins, etc.) and a short greeting. Turn it off if you don't want it. You can also toggle it by clicking the logo.",
   "Бесспорно": "It is certain",
@@ -1893,6 +1900,13 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Привет! 👋": "Привіт! 👋",
+  "Готов помочь": "Готовий допомогти",
+  "Поехали!": "Поїхали!",
+  "Всё под контролем": "Усе під контролем",
+  "Бип-буп 🤖": "Біп-буп 🤖",
+  "Рад тебя видеть": "Радий тебе бачити",
+  "Секрет разблокирован!": "Секрет розблоковано!",
   "Праздничная графика": "Святкова графіка",
   "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Легкі святкові ефекти за датами (сніг на Новий рік, сердечка, гарбузи тощо) і коротке привітання. Вимкніть, якщо не потрібні. Їх також можна вмикати й вимикати кліком по логотипу.",
   "Бесспорно": "Безперечно",
@@ -2269,6 +2283,13 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Привет! 👋": "Cześć! 👋",
+  "Готов помочь": "Gotów pomóc",
+  "Поехали!": "Jedziemy!",
+  "Всё под контролем": "Wszystko pod kontrolą",
+  "Бип-буп 🤖": "Bip-bup 🤖",
+  "Рад тебя видеть": "Miło cię widzieć",
+  "Секрет разблокирован!": "Sekret odblokowany!",
   "Праздничная графика": "Grafika świąteczna",
   "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Lekkie efekty świąteczne według dat (śnieg na Nowy Rok, serca, dynie itp.) i krótkie życzenia. Wyłącz, jeśli nie chcesz. Można je też włączać i wyłączać kliknięciem w logo.",
   "Бесспорно": "Bez wątpienia",
@@ -2748,6 +2769,13 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Привет! 👋": "¡Hola! 👋",
+  "Готов помочь": "Listo para ayudar",
+  "Поехали!": "¡Vamos!",
+  "Всё под контролем": "Todo bajo control",
+  "Бип-буп 🤖": "Bip-bup 🤖",
+  "Рад тебя видеть": "Me alegra verte",
+  "Секрет разблокирован!": "¡Secreto desbloqueado!",
   "Праздничная графика": "Gráficos festivos",
   "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Efectos festivos ligeros según la fecha (nieve en Año Nuevo, corazones, calabazas, etc.) y un breve saludo. Desactívalo si no lo quieres. También puedes activarlo o desactivarlo haciendo clic en el logo.",
   "Бесспорно": "Es seguro",
@@ -3227,6 +3255,13 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Привет! 👋": "Hallo! 👋",
+  "Готов помочь": "Bereit zu helfen",
+  "Поехали!": "Los geht's!",
+  "Всё под контролем": "Alles im Griff",
+  "Бип-буп 🤖": "Bip-bup 🤖",
+  "Рад тебя видеть": "Schön, dich zu sehen",
+  "Секрет разблокирован!": "Geheimnis freigeschaltet!",
   "Праздничная графика": "Festtagsgrafik",
   "Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.": "Dezente Feiertagseffekte nach Datum (Schnee zu Neujahr, Herzen, Kürbisse usw.) und ein kurzer Gruß. Abschalten, wenn nicht gewünscht. Lässt sich auch per Klick aufs Logo ein- und ausschalten.",
   "Бесспорно": "Ganz sicher",
@@ -5232,7 +5267,7 @@ async function pollLog() {
     setStage();
     if (wasBusy && !res.busy) {  // job finished: refresh state, and celebrate a clean finish
       const failed = (res.steps || []).some(s => s.status === "error");
-      if (!failed) { celebrateSuccess(); mascotCheer(); }
+      if (!failed) { celebrateSuccess(); mascotCheer(); if (window.confettiBurst) window.confettiBurst(); }
       else mascotFret();
       if (soundOn && document.hasFocus()) playChime(!failed);  // the OS sound is suppressed while focused
       pollDevices(true); loadHistory();
@@ -5318,6 +5353,9 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
     { id: "uaindep",      kind: "fall", glyphs: ["💙", "💛"], emoji: "💙",  greet: "С Днём независимости Украины!", hit: dt => dt.getMonth() === 7 && dt.getDate() === 24 },                             // 24 Aug
     { id: "halloween",    kind: "fall", glyph: "🎃",          emoji: "🎃",  greet: "Счастливого Хэллоуина!",        hit: dt => dt.getMonth() === 9 && dt.getDate() >= 29 && dt.getDate() <= 31 },        // 29–31 Oct
     { id: "thanksgiving", kind: "fall", glyph: "🦃",          emoji: "🦃",  greet: "С Днём благодарения!",          hit: dt => within(dt, nthWeekday(dt.getFullYear(), 10, 4, 4), 0, 0) },               // 4th Thu of Nov
+    // seasons are the low-priority fallback: subtle, all-month, no greeting; a real holiday above wins on its day
+    { id: "autumn",       kind: "fall", glyphs: ["🍂", "🍁"], emoji: "🍂",  greet: null, light: true,              hit: dt => [8, 9, 10].includes(dt.getMonth()) },                                     // Sep–Nov
+    { id: "spring",       kind: "fall", glyphs: ["🌸", "🌷"], emoji: "🌸",  greet: null, light: true,              hit: dt => [2, 3, 4].includes(dt.getMonth()) },                                      // Mar–May
   ];
   function activeHoliday() { const dt = new Date(); return HOLIDAYS.find(h => h.hit(dt)) || null; }
 
@@ -5337,15 +5375,17 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
     onResize = () => { W = canvas.width = innerWidth * DPR; H = canvas.height = innerHeight * DPR;
       canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px"; };
     onResize(); window.addEventListener("resize", onResize);
-    const N = emoji ? Math.max(14, Math.min(32, Math.round(innerWidth / 30)))
+    const light = h.light === true;  // seasonal ambience: fewer, slower, dimmer
+    const N = light ? Math.max(8, Math.min(16, Math.round(innerWidth / 70)))
+            : emoji ? Math.max(14, Math.min(32, Math.round(innerWidth / 30)))
                     : Math.max(40, Math.min(95, Math.round(innerWidth / 11)));
     const glyphs = h.glyphs || (h.glyph ? [h.glyph] : [""]);
     parts = Array.from({ length: N }, () => ({
       x: Math.random() * W, y: Math.random() * H,
       r: (emoji ? (Math.random() * 7 + 10) : (Math.random() * 2.4 + 1.5)) * DPR,
-      s: (Math.random() * 0.5 + (emoji ? 0.35 : 0.3)) * DPR,
+      s: (Math.random() * 0.5 + (emoji ? 0.35 : 0.3)) * (light ? 0.7 : 1) * DPR,
       a: Math.random() * Math.PI * 2, sw: Math.random() * 0.6 + 0.2,
-      o: emoji ? (Math.random() * 0.25 + 0.75) : (Math.random() * 0.35 + 0.6),
+      o: (emoji ? (Math.random() * 0.25 + 0.75) : (Math.random() * 0.35 + 0.6)) * (light ? 0.78 : 1),
       rot: Math.random() * 0.5 - 0.25, g: glyphs[Math.floor(Math.random() * glyphs.length)] }));
     if (emoji) { ctx.textAlign = "center"; ctx.textBaseline = "middle"; }
     const frame = () => {
@@ -5428,6 +5468,86 @@ $("gpuAccel").onchange = () => { api("/api/settings/ui", { gpu_accel: $("gpuAcce
   document.querySelectorAll("#flow .fnum").forEach(el => {
     el.setAttribute("title", T("Шар предсказаний"));
     el.addEventListener("click", () => ask(el));
+  });
+})();
+
+// ---------- confetti burst (shared) ----------
+// One-shot colourful confetti, used on a genuine success and by the Konami code.
+// Respects reduced-motion; the holiday switch governs the success use (force
+// bypasses it for the deliberate Konami trigger). Nothing about the device.
+window.confettiBurst = function (opts) {
+  opts = opts || {};
+  if (!opts.force && typeof FESTIVE !== "undefined" && !FESTIVE) return;
+  if (reduceMotion()) return;
+  const cv = document.createElement("canvas"); cv.className = "confetti-fx"; cv.setAttribute("aria-hidden", "true");
+  cv.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:58";
+  document.body.appendChild(cv);
+  const ctx = cv.getContext("2d"), DPR = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.width = innerWidth * DPR, H = cv.height = innerHeight * DPR;
+  cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+  const COLORS = ["#ff5a3c", "#ffd13c", "#30d158", "#3c9bff", "#b35bff", "#ff5aa8"];
+  const N = opts.n || Math.max(70, Math.min(150, Math.round(innerWidth / 8)));
+  const ox = (opts.x != null ? opts.x : 0.5) * W, oy = (opts.y != null ? opts.y : 0.4) * H;
+  const pieces = Array.from({ length: N }, () => {
+    const ang = -Math.PI / 2 + (Math.random() * 1.7 - 0.85), sp = (6 + Math.random() * 7) * DPR;
+    return { x: ox + (Math.random() * 140 - 70) * DPR, y: oy, vx: Math.cos(ang) * sp * (0.5 + Math.random()),
+      vy: Math.sin(ang) * sp, g: (0.17 + Math.random() * 0.12) * DPR, w: (4 + Math.random() * 4) * DPR,
+      h: (6 + Math.random() * 6) * DPR, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+      c: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  });
+  const t0 = performance.now(); let raf;
+  const frame = () => {
+    const t = performance.now() - t0; ctx.clearRect(0, 0, W, H); let alive = 0;
+    for (const p of pieces) {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.rot += p.vr;
+      const a = t < 1400 ? 1 : Math.max(0, 1 - (t - 1400) / 600);
+      if (p.y < H + 20 && a > 0) alive++;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if (t < 2200 && alive > 0) raf = requestAnimationFrame(frame); else cv.remove();
+  };
+  frame();
+};
+
+// ---------- mascot says hi (easter egg) ----------
+// Click the helper robot and it blinks and pops a short friendly line.
+(function mascotPlay() {
+  const m = document.getElementById("mascot");
+  if (!m) return;
+  const LINES = ["Привет! 👋", "Готов помочь", "Поехали!", "Всё под контролем", "Бип-буп 🤖", "Рад тебя видеть"];
+  let b = null, t1 = null, t2 = null;
+  m.addEventListener("click", () => {
+    if (typeof mascotReact === "function") mascotReact("s-found", 900);
+    if (!b) { b = document.createElement("div"); b.className = "oracle below"; b.setAttribute("aria-hidden", "true");
+      b.innerHTML = '<span class="orb">🤖</span><span class="txt"></span>'; document.body.appendChild(b); }
+    b.querySelector(".txt").textContent = T(LINES[Math.floor(Math.random() * LINES.length)]);
+    const r = m.getBoundingClientRect();
+    b.style.left = (r.left + r.width / 2) + "px"; b.style.top = (r.bottom + 8) + "px";
+    requestAnimationFrame(() => b && b.classList.add("show"));
+    clearTimeout(t1); clearTimeout(t2);
+    t1 = setTimeout(() => { if (b) b.classList.remove("show"); }, 2200);
+    t2 = setTimeout(() => { if (b) { b.remove(); b = null; } }, 2700);
+  });
+})();
+
+// ---------- Konami code (easter egg) ----------
+// ↑↑↓↓←→←→ B A → a quick confetti burst and a wink. Deliberate secret.
+(function konami() {
+  const SEQ = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
+  let i = 0;
+  document.addEventListener("keydown", e => {
+    const k = (e.key || "").toLowerCase();
+    i = (k === SEQ[i]) ? i + 1 : (k === SEQ[0] ? 1 : 0);
+    if (i === SEQ.length) {
+      i = 0;
+      if (window.confettiBurst) window.confettiBurst({ force: true, n: 170 });
+      const el = document.createElement("div"); el.className = "festive-toast";
+      el.textContent = "🎉 " + T("Секрет разблокирован!");
+      document.body.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; }, 2600);
+      setTimeout(() => el.remove(), 3100);
+    }
   });
 })();
 $("exportBtn").onclick = async () => {
