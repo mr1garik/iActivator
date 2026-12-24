@@ -534,6 +534,7 @@
   .info .bringwrap { display:inline-flex; align-items:center; gap:7px; }
   .info .bring { --p:0; display:inline-block; width:18px; height:18px; border-radius:50%; position:relative; flex:none; margin:0;
            background:conic-gradient(var(--rc, var(--good)) calc(var(--p)*1%), var(--line) 0); }
+  @property --p { syntax:"<number>"; inherits:false; initial-value:0; }
   .info .bring::before { content:""; position:absolute; inset:2.5px; border-radius:50%; background:var(--card); }
   .info .bring.good { --rc:var(--good); } .info .bring.warn { --rc:var(--warn); } .info .bring.bad { --rc:var(--danger); }
 
@@ -3722,6 +3723,7 @@ async function loadStats() {
   const row = t => tile("Сегодня", t.today) + tile("7 дней", t.week) + tile("30 дней", t.month) + tile("Всего", t.all);
   $("statAct").innerHTML = row(r.totals.act);
   $("statCheck").innerHTML = row(r.totals.check);
+  countUpTiles($("statAct")); countUpTiles($("statCheck"));
   $("statChart").innerHTML = statChart(r.days);
 }
 function statChart(days) {
@@ -3829,6 +3831,24 @@ async function api(path, body) {
 const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dot = s => `<i class="st ${s}"></i>`;
 const reduceMotion = () => LITE || !ANIM || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+// a small number that counts up from 0 to its target (instant under Economy / Animation-off).
+function countUp(el, target) {
+  target = +target || 0;
+  if (!el) return;
+  if (reduceMotion() || target <= 0) { el.textContent = target; return; }
+  const dur = 650, t0 = performance.now();
+  el._cu && cancelAnimationFrame(el._cu);
+  (function step(t) {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);  // easeOutCubic
+    el.textContent = Math.round(target * e);
+    if (k < 1) el._cu = requestAnimationFrame(step); else el.textContent = target;
+  })(t0);
+}
+// count-up every <b> inside the stat tiles of a container (reads each tile's final number).
+function countUpTiles(host) {
+  if (!host) return;
+  host.querySelectorAll(".stat > b").forEach(b => { const n = b.textContent.trim(); if (/^\d+$/.test(n)) countUp(b, n); });
+}
 const skRows = n => Array.from({length:n}, () => `<tr><td colspan="4"><div class="sk sk-row"></div></td></tr>`).join("");
 const skTiles = n => Array.from({length:n}, () => `<div class="sk sk-tile"></div>`).join("");
 const emptyRich = (icon, msg) => `<div class="empty-rich"><svg><use href="#${icon}"/></svg><span>${msg}</span></div>`;
@@ -4103,13 +4123,20 @@ async function loadInfo(record) {
     if (b.health != null) {
       const h = Math.min(b.health, 100);
       const cls = b.health >= 85 ? "good" : b.health >= 80 ? "warn" : "bad";
-      items.push(["Ёмкость батареи", `<span class="bringwrap"><span class="bring ${cls}" style="--p:${h}"></span>${h}%</span>`
+      items.push(["Ёмкость батареи", `<span class="bringwrap"><span class="bring ${cls}" data-p="${h}" style="--p:0"></span>${h}%</span>`
         + (b.health > 100 ? ` <small class="empty">${T("новая батарея")}</small>` : "")]);
     }
     if (b.level != null) items.push(["Заряд", `${b.level}%${b.charging ? " ⚡" : ""}`]);
     if (b.cycles != null) items.push(["Циклы", esc(b.cycles)]);
   }
   box.innerHTML = items.map(([k, v, c]) => `<div><span>${T(k)}</span><b${c ? ` class="cp" data-copy="${esc(c)}" title="${T("Нажмите, чтобы скопировать")}"` : ""}>${v}</b></div>`).join("");
+  // let the battery-health ring sweep up to its value (instant under Economy / Animation-off)
+  const ring = box.querySelector(".bring[data-p]");
+  if (ring) {
+    const p = ring.dataset.p;
+    if (reduceMotion()) ring.style.setProperty("--p", p);
+    else { ring.style.transition = "--p .9s var(--ease-out)"; requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty("--p", p))); }
+  }
   setDevArt(d.art);  // stylized silhouette of the connected iPhone beside its specs
 }
 // copy a device field (serial / IMEI / model) on click, with a short "copied" flash
@@ -4687,9 +4714,9 @@ async function loadHistory() {
   if (active && !$("histBody").children.length) $("histBody").innerHTML = skRows(4);  // shimmer while the first load lands
   try { hist = await api("/api/history"); } catch { return; }
   const st = hist.stats;
-  $("sTotal").textContent = st.total; $("sToday").textContent = st.today;
-  $("sActivated").textContent = st.activated; $("sFaulty").textContent = st.faulty;
-  $("sLocked").textContent = st.locked || 0;
+  countUp($("sTotal"), st.total); countUp($("sToday"), st.today);
+  countUp($("sActivated"), st.activated); countUp($("sFaulty"), st.faulty);
+  countUp($("sLocked"), st.locked || 0);
   $("histCount").textContent = st.total || "";
   const tb = $("todayBadge");  // show the day's activations right on the run bar
   if (st.today > 0) { tb.hidden = false; tb.innerHTML = `${T("Сегодня")}: <b>${st.today}</b>`; }
