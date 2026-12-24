@@ -271,6 +271,7 @@
   dl.keys dt { white-space:nowrap; } dl.keys dd { margin:0; color:var(--muted); }
   kbd { font:inherit; font-size:12px; background:var(--field); border:1px solid var(--line); border-bottom-width:2px;
         border-radius:5px; padding:1px 6px; }
+  .tbl-scroll { overflow-x:auto; }
   .lbl-lines { display:grid; grid-template-columns:repeat(2, minmax(150px, 1fr)); gap:4px 16px; font-size:13px; }
   .lbl-lines label { display:flex; gap:6px; align-items:center; }
   .lbl-preview { display:flex; flex-direction:column; gap:4px; }
@@ -779,6 +780,24 @@
     .card .row > .lbl { width:auto; }
     .card .row select[style*="max-width"] { max-width:none !important; }
     .themes button { flex:1 1 calc(50% - 4px); }
+    /* label "what to print" checkboxes: one column so they never run past the edge */
+    .lbl-lines { grid-template-columns:1fr; }
+    /* toolbars (Journal, History filters): let every control take the full row */
+    .tools select, .tools input, .tools button { flex:1 1 100%; max-width:100%; min-width:0; }
+    #logSearch { min-width:0; }
+    /* About header: the update button drops below the name instead of overflowing */
+    .about .hero { flex-wrap:wrap; }
+    .about .hero #checkUpd { margin-left:0; flex:1 1 100%; justify-content:center; }
+    /* long IMEI/serial copy chips wrap instead of pushing the card wider */
+    .info b.cp { overflow-wrap:anywhere; }
+  }
+
+  /* Very narrow: stack the device panel — phone art on top, specs full width in
+     one column — so the spec grid and its copy chips stop clipping at the edge. */
+  @media (max-width: 430px) {
+    .devbody { flex-direction:column; align-items:stretch; }
+    .devart { width:140px; align-self:center; }
+    .info { grid-template-columns:1fr; }
   }
 </style>
 </head>
@@ -1045,10 +1064,12 @@
         <span id="filesUsage" class="empty"></span>
         <button id="filesClear" class="ghost-danger" title="Удалить историю устройств, TXT-файлы и PDF-отчёты">Очистить всё</button>
       </div>
+      <div class="tbl-scroll">
       <table>
         <thead><tr><th>Модель</th><th>Серийный №</th><th>IMEI</th><th>Последнее действие</th></tr></thead>
         <tbody id="histBody"></tbody>
       </table>
+      </div>
       <div id="histEmpty" class="empty" style="padding:10px 8px">Пока пусто — устройства появятся здесь после подключения.</div>
     </div>
   </section>
