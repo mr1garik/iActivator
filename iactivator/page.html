@@ -502,6 +502,11 @@
   #p-activate .actrow { display:flex; gap:12px; align-items:stretch; }
   #p-activate .actrow > .card { width:300px; flex:none; margin:0; }
   @media (max-width:880px){ #p-activate .actrow { flex-direction:column; } #p-activate .actrow > .card { width:auto; } }
+  /* Empty state: no device yet — the device card's own "connect" hero is the whole message,
+     so drop the second panel and center the card instead of leaving an empty column. */
+  #p-activate .actrow.solo { justify-content:center; }
+  #p-activate .actrow.solo #actPanel { display:none; }
+  #p-activate .actrow.solo > .card { width:100%; max-width:440px; }
   #actPanel { flex:1; min-width:0; display:flex; }
   .actpanel-card { flex:1; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:16px;
     box-shadow:var(--shadow); padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
@@ -4592,6 +4597,8 @@ function setActState(state, probs) {
   for (const [id, st] of [["apEmpty", "empty"], ["apSummary", "ready"], ["apPreflight", "warn"], ["apProgress", "progress"]]) {
     const el = $(id); if (el) el.classList.toggle("on", st === state);
   }
+  const _row = document.querySelector("#p-activate .actrow");
+  if (_row) _row.classList.toggle("solo", state === "empty");
   const start = $("start");
   if (state === "ready") {
     const ssid = actWifi();
