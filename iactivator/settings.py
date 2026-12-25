@@ -82,6 +82,7 @@ def load() -> dict:
     data["ui"].setdefault("anim", True)
     data["ui"].setdefault("gpu_accel", False)
     data["ui"].setdefault("start_top", False)
+    data["ui"].setdefault("confirm_run", True)
     data["ui"].setdefault("cleanup_days", 0)
     data["ui"].setdefault("shop", {"name": "", "phone": "", "address": "", "warranty_months": 0})
     data.setdefault("presets", {})
@@ -195,10 +196,18 @@ def save_ui(values: dict) -> None:
             data["ui"]["lite"] = values["lite"]
         if isinstance(values.get("anim"), bool):
             data["ui"]["anim"] = values["anim"]
+        if isinstance(values.get("festive"), bool):
+            data["ui"]["festive"] = values["festive"]
+        if isinstance(values.get("pinned"), bool):
+            data["ui"]["pinned"] = values["pinned"]
+        if isinstance(values.get("a11y"), bool):
+            data["ui"]["a11y"] = values["a11y"]
         if isinstance(values.get("gpu_accel"), bool):
             data["ui"]["gpu_accel"] = values["gpu_accel"]
         if isinstance(values.get("start_top"), bool):
             data["ui"]["start_top"] = values["start_top"]
+        if isinstance(values.get("confirm_run"), bool):
+            data["ui"]["confirm_run"] = values["confirm_run"]
         if values.get("cleanup_days") in CLEANUP_DAYS:
             data["ui"]["cleanup_days"] = values["cleanup_days"]
         if isinstance(values.get("labels"), dict):

@@ -55,9 +55,10 @@ ACTIVATION = {"Activated": "активирован", "Unactivated": "не акт
 # Shown on the About page. Wallets: (coin and network, address).
 INSTAGRAM = "https://www.instagram.com/perminov.george"
 PANIC_READER = "https://github.com/mr1garik/ios-panic-reader"
+IFLASHER = update.IFLASHER_URL
 REPO = "https://github.com/mr1garik/iActivator"
 # Links the About page is allowed to open in the browser via /api/open-url.
-OPEN_URL_ALLOWED = {INSTAGRAM, PANIC_READER, REPO}
+OPEN_URL_ALLOWED = {INSTAGRAM, PANIC_READER, IFLASHER, REPO}
 WALLETS: list[tuple[str, str]] = [("USDT (TRC20)", "TQKtZpsdz7pm9cuXWPE3ZQEboPHva4Uuas")]
 
 PAGE = (Path(__file__).parent / "page.html").read_text(encoding="utf-8")
@@ -97,6 +98,9 @@ def _about() -> dict:
         "data_dir": str(core.app_data_dir()),
         "instagram": INSTAGRAM,
         "repo": REPO,
+        # Empty at startup; the update check reports whether iFlasher has a published release
+        # yet and the page enables the promo from /api/update (update.IFLASHER_URL).
+        "iflasher": "",
         "wallets": _wallets_with_qr(),
         "autostart_supported": autostart.supported(),
         "driver_supported": driver.supported(),
@@ -368,6 +372,49 @@ def _options(d: dict) -> core.SetupOptions:
     )
 
 
+def activate_connected(serial: str = "") -> None:
+    """Start activation for the connected iPhone(s) straight from the tray / menu bar, using the
+    settings last used in the window — so the tech can plug a phone in and hit "Activate" without
+    opening the window. With no serial it acts on every connected phone (one runs, the rest queue).
+
+    Safe to call from the tray / GUI thread: it only schedules work on the background loop and
+    never raises. Shows a system notification when there's nothing to do, since the window may be
+    hidden in the tray at the time."""
+    try:
+        serials = [serial] if serial else STATE.run(core.connected_serials(), timeout=10)
+    except Exception as e:
+        STATE.log(t("⚠ Активация из меню: не удалось прочитать устройства: {e}", e=e), level="warn")
+        notify.simple(t("iActivator"), t("Не удалось прочитать подключённые устройства."), ok=False)
+        return
+    serials = [s for s in serials if s]
+    if not serials:
+        STATE.log(t("Активация из меню: нет подключённого iPhone"), level="debug")
+        notify.simple(t("iActivator"), t("Нет подключённого iPhone. Подключите кабель и нажмите «Доверять»."), ok=False)
+        return
+
+    d = (settings.load().get("last") or {})
+    opts = _options(d)
+    action = "Активация" if opts.activate else "Настройка"
+    detail = f"{opts.language}, {opts.region}" + (f", Wi-Fi «{opts.wifi.ssid}»" if opts.wifi else "")
+    names = ([core.STEP_ACTIVATE] if opts.activate else []) + [core.STEP_LANG]
+    names += [core.STEP_SKIP] if opts.skip_setup else []
+    names += [core.STEP_WIFI] if opts.wifi else []
+
+    def make_job(s: str):
+        async def job():
+            STATE.set_steps(names)  # only once it really starts, not while another phone runs
+            await _with_activator(s, lambda a: a.run(opts), action, detail)
+        return job
+
+    started = 0
+    for s in serials:
+        place = STATE.run_or_queue(make_job(s), s)
+        if place == 0:
+            started += 1
+    label = STATE.short_label(serials[0]) if len(serials) == 1 else f"{len(serials)} × iPhone"
+    STATE.log(t("▶ Активация из меню: {label}", label=label))
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -532,6 +579,12 @@ class Handler(BaseHTTPRequestHandler):
             on = autostart.set_enabled(bool(d.get("on")))
             STATE.log(t("Автозапуск с Windows: {state}", state=t("включён") if on else t("выключен")))
             return self._send(200, {"autostart": on})
+        if self.path == "/api/window/pin":
+            on = bool(d.get("on"))
+            applied = _set_pinned(on)
+            settings.save_ui({"pinned": on})
+            STATE.log(t("Закреплённый активатор: {state}", state=t("включён") if on else t("выключен")), level="debug")
+            return self._send(200, {"pinned": on, "applied": applied})
         if self.path == "/api/settings/ui":
             settings.save_ui(d)
             if "cleanup_days" in d:
@@ -927,6 +980,50 @@ def _driver_status() -> dict:
 THEME_NAMES = {"auto": "как в системе", "light": "светлая", "dark": "тёмная",
                "night": "синяя ночь", "mint": "мятная", "graphite": "графит"}
 WINDOW = None  # pywebview window, for native file dialogs
+_PRE_PIN = None  # window size before it was pinned, to restore on unpin
+PIN_W, PIN_H = 400, 640  # compact size for the pinned activator
+
+
+def _animate_resize(w0: int, h0: int, w1: int, h1: int, steps: int = 14) -> None:
+    """Ease the native window from one size to another over a few frames, so pinning
+    glides into the compact size instead of snapping. pywebview's resize is
+    cross-platform, so this works the same on Windows and macOS."""
+    if (w0, h0) == (w1, h1):
+        return
+    for i in range(1, steps + 1):
+        e = 1 - (1 - i / steps) ** 3  # ease-out cubic
+        try:
+            WINDOW.resize(int(w0 + (w1 - w0) * e), int(h0 + (h1 - h0) * e))
+        except Exception:
+            return
+        time.sleep(0.016)
+
+
+def _set_pinned(on: bool) -> bool:
+    """Pinned activator: keep the window above others and glide it to a compact size.
+    The narrow layout kicks in on its own at this width. No-op in the browser fallback."""
+    global _PRE_PIN
+    if WINDOW is None:
+        return False
+    try:
+        w = int(getattr(WINDOW, "width", 0) or 0)
+        h = int(getattr(WINDOW, "height", 0) or 0)
+        WINDOW.on_top = bool(on)
+        if on:
+            if w and h and (w, h) != (PIN_W, PIN_H):
+                _PRE_PIN = (w, h)
+            target = (PIN_W, PIN_H)
+        else:
+            target = _PRE_PIN or (DEFAULT_W, DEFAULT_H)  # restore prior size, or the design size
+            _PRE_PIN = None
+        if w and h:  # animate the shrink/grow on a background thread so the HTTP call returns at once
+            threading.Thread(target=_animate_resize, args=(w, h, target[0], target[1]), daemon=True).start()
+        else:
+            WINDOW.resize(*target)
+        return True
+    except Exception as e:
+        STATE.log(t("Не удалось изменить окно: {e}", e=e), level="warn")
+        return False
 
 
 def _save_path(name: str):
@@ -1044,6 +1141,10 @@ def _report_text(user_note: str = "") -> str:
              t("Номера устройств скрыты (***)."), ""]
     if user_note.strip():
         lines += [t("Что случилось:"), user_note.strip()[:4000], ""]
+    else:
+        err = _last_error_line()
+        if err:
+            lines += [t("Последняя ошибка:"), err, ""]
     entries, _ = applog.since(0)
     tail = entries[-300:]
     lines.append(t("=== Журнал (последние {n} записей) ===", n=len(tail)))
@@ -1054,14 +1155,31 @@ def _report_text(user_note: str = "") -> str:
     return _redact_ids(text, _device_identifiers())
 
 
+def _last_error_line() -> str:
+    """The most recent error/warning the user hit, redacted. Used to pre-fill a bug report so it
+    carries the actual problem instead of an empty template (many reports arrive with no detail)."""
+    try:
+        entries, _ = applog.since(0)
+    except Exception:
+        return ""
+    for e in reversed(entries):
+        if e.get("level") in ("error", "warn") and (e.get("text") or "").strip():
+            return _redact_ids(e["text"].strip(), _device_identifiers())[:300]
+    return ""
+
+
 def _github_issue_url(user_note: str) -> str:
     import urllib.parse
     a = _about()
-    title = f"iActivator {a['version']}: " + (user_note.strip().splitlines()[0][:60] if user_note.strip()
-                                              else t("сообщение об ошибке"))
-    body = (t("Опишите, что не работает, и приложите отчёт (кнопка «Скопировать отчёт» вставит его сюда).")
-            + f"\n\n```\n{t('Версия')}: {a['version']} · {a['system']} · pymobiledevice3 {a['pymobiledevice3']}\n```\n")
-    q = urllib.parse.urlencode({"title": title, "body": body})
+    note = user_note.strip()
+    err = _last_error_line()
+    headline = note.splitlines()[0][:60] if note else (err[:60] if err else t("сообщение об ошибке"))
+    title = f"iActivator {a['version']}: " + headline
+    lines = [t("Опишите, что не работает, и приложите отчёт (кнопка «Скопировать отчёт» вставит его сюда).")]
+    if not note and err:  # pre-fill the real error so the issue isn't an empty template
+        lines.append("\n" + t("Последняя ошибка:") + f"\n```\n{err}\n```")
+    lines.append(f"\n```\n{t('Версия')}: {a['version']} · {a['system']} · pymobiledevice3 {a['pymobiledevice3']}\n```")
+    q = urllib.parse.urlencode({"title": title, "body": "\n".join(lines) + "\n"})
     return f"{REPO}/issues/new?{q}"
 
 
@@ -1077,7 +1195,7 @@ def _free_port(preferred: int = 8765) -> int:
 
 
 DEFAULT_W, DEFAULT_H = 1120, 780
-MIN_W, MIN_H = 640, 560
+MIN_W, MIN_H = 360, 480  # low enough that the pinned compact activator can actually shrink
 
 
 def _window_geometry(webview):
@@ -1221,11 +1339,14 @@ def main():
 
         WINDOW.events.closing += _on_closing
 
+        if settings.load()["ui"].get("pinned"):  # restore the pinned activator the user left on
+            WINDOW.events.shown += lambda: _set_pinned(True)
+
         if sys.platform == "win32":
-            tray.start_windows_tray(WINDOW)
+            tray.start_windows_tray(WINDOW, on_activate=activate_connected)
             webview.start()
         else:
-            webview.start(menu=tray.mac_menu(WINDOW))  # macOS menu bar
+            webview.start(menu=tray.mac_menu(WINDOW, on_activate=activate_connected))  # macOS menu bar
     except Exception as e:
         # Creating or starting the native window failed. On Windows this is almost always a
         # missing or too-old Edge WebView2 Runtime (seen on older Windows 10 installs). Don't

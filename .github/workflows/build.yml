@@ -1,7 +1,8 @@
-# Builds iActivator for Windows on GitHub's machines.
-# Run it from the repository's Actions tab ("Run workflow"); the results appear as artifacts.
-# macOS is built locally on a Mac (see build_mac.sh): GitHub's Apple Silicon runners are not
-# available to this account and the Intel runners never pick the job up, so no macOS job here.
+# Builds iActivator for Windows and macOS on GitHub's own machines.
+# Run it from the repository's Actions tab ("Run workflow"); the results appear as artifacts
+# and, for a tag push, are attached to a DRAFT release.
+# macOS is built on GitHub's Apple Silicon runner (free for this public repo). For a local
+# Mac build see build_mac.sh.
 name: build
 on:
   workflow_dispatch:
@@ -11,6 +12,7 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,12 +43,51 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      # Belt-and-suspenders: anything compiled during the build targets this floor too.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      # Use the OFFICIAL python.org universal2 build, NOT the runner's Homebrew Python. Homebrew's
+      # Python is compiled for the runner's current macOS, so the bundled runtime references a
+      # libSystem symbol (_dup3) that doesn't exist on macOS Sequoia and earlier — the app then
+      # fails to launch there (issue #13). The python.org universal2 build has a low deployment
+      # target, so the app runs on old macOS.
+      - name: Install python.org universal2 Python
+        run: |
+          set -e
+          PYPKG=python-3.12.8-macos11.pkg
+          curl -fsSLo "/tmp/$PYPKG" "https://www.python.org/ftp/python/3.12.8/$PYPKG"
+          sudo installer -pkg "/tmp/$PYPKG" -target /
+      - name: Tests and build
+        run: |
+          set -e
+          PY=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
+          "$PY" --version
+          "$PY" -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt -c constraints.txt
+          .venv/bin/python -m unittest discover tests
+          .venv/bin/python build.py
+          # Package the app the way the auto-update expects (ASSET_MACOS = iActivator-macos.zip).
+          # ditto keeps the executable bit and symlinks inside the bundle; a plain zip drops them.
+          cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iActivator-macOS
+          path: dist/iActivator-macos.zip
+
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
-  # The macOS archive is built locally and attached to the draft by hand; a draft already
-  # carrying one keeps it across re-runs (missing files do not fail the upload).
   release:
-    needs: build-windows
+    needs: [build-windows, build-macos]
+    # Ship as soon as Windows is built. macOS is still awaited (so its asset attaches when it
+    # builds), but a cancelled or unavailable macOS runner no longer discards the whole release:
+    # the draft gets the fresh Windows build and is flagged "macOS pending" (see the notes step).
+    if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -66,16 +107,29 @@ jobs:
             ( cd "$(dirname "$f")" && sha256sum "$(basename "$f")" ) >> "$GITHUB_WORKSPACE/SHA256SUMS.txt"
           done
           cat SHA256SUMS.txt
+      # When a platform's runner was unavailable its artifact is missing; flag it in the draft so
+      # nobody publishes a half-built version by mistake. Re-run the missing job to attach it.
+      - name: Release notes (flag any missing platform)
+        run: |
+          cp RELEASE_NOTES.md RELEASE_BODY.md
+          missing=""
+          [ -z "$(find artifacts -name 'iActivator-windows-setup.exe' | head -1)" ] && missing="$missing Windows"
+          [ -z "$(find artifacts -name 'iActivator-macos.zip' | head -1)" ] && missing="$missing macOS"
+          if [ -n "$missing" ]; then
+            printf '\n> ⚠️ Pending build(s):%s — the asset for this version was not attached (a CI runner was unavailable). Re-run the missing build job; do not publish until the asset appears.\n' "$missing" >> RELEASE_BODY.md
+            echo "Flagged pending:$missing"
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: iActivator v${{ steps.ver.outputs.v }}
           draft: true
           # The text users see; without it GitHub shows the last commit message.
-          body_path: RELEASE_NOTES.md
+          body_path: RELEASE_BODY.md
           fail_on_unmatched_files: false
           # ** so the match works regardless of the sub-directory the artifact unpacks into.
           files: |
             artifacts/**/iActivator-windows-setup.exe
             artifacts/**/iActivator-windows-portable.zip
+            artifacts/**/iActivator-macos.zip
             SHA256SUMS.txt

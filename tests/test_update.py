@@ -233,10 +233,10 @@ class Installer(unittest.TestCase):
         self.assertIn(f"OutputBaseFilename={Path(update.ASSET_WINDOWS).stem}", self.iss)
         # Windows is built by the workflow; macOS is built locally (see build_mac.sh),
         # since GitHub's macOS runners are unavailable to this account.
-        workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text()
+        workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
         for name in (update.ASSET_WINDOWS, update.ASSET_WINDOWS_PORTABLE):
             self.assertIn(name, workflow)
-        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text())
+        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text(encoding="utf-8"))
 
     def test_installs_what_build_py_makes_for_the_current_user(self):
         self.assertIn(r'Source: "..\dist\iActivator\*"', self.iss)
@@ -305,8 +305,8 @@ class ReleaseNames(unittest.TestCase):
         # v3.0's installer must never find these files (see update.ASSET_* comment).
         self.assertNotIn(update.ASSET_WINDOWS, ("iActivator.exe", "iActivator-mac.zip"))
         self.assertNotIn(update.ASSET_MACOS, ("iActivator.exe", "iActivator-mac.zip"))
-        self.assertIn(update.ASSET_WINDOWS, (ROOT / ".github" / "workflows" / "build.yml").read_text())
-        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text())
+        self.assertIn(update.ASSET_WINDOWS, (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8"))
+        self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text(encoding="utf-8"))
 
 
 @unittest.skipIf(sys.platform == "win32" or not shutil.which("zip") or not shutil.which("unzip"), "needs zip/unzip")
@@ -343,6 +343,70 @@ class ExtractedApp(unittest.TestCase):
     def test_archive_without_app_is_refused(self):
         with self.assertRaises(update.UpdateError):
             update._check_extracted_app(self.dir / "empty-folder-does-not-exist")
+
+
+class IflasherReady(unittest.TestCase):
+    """The iFlasher cross-promo turns on only once iFlasher has a published release."""
+
+    def setUp(self):
+        update._cache.clear()
+        self.addCleanup(update._cache.clear)
+
+    def _status_cm(self, status):
+        r = MagicMock(); r.status = status
+        cm = MagicMock(); cm.__enter__.return_value = r; cm.__exit__.return_value = False
+        return cm
+
+    def _json_cm(self, payload):
+        import json
+        r = MagicMock(); r.read.return_value = json.dumps(payload).encode(); r.status = 200
+        cm = MagicMock(); cm.__enter__.return_value = r; cm.__exit__.return_value = False
+        return cm
+
+    def test_published_release_is_ready(self):
+        from unittest import mock
+        with mock.patch.object(update.urllib.request, "urlopen", return_value=self._status_cm(200)):
+            self.assertTrue(update._iflasher_ready())
+
+    def test_no_release_yet_is_not_ready(self):
+        import urllib.error
+        from unittest import mock
+        err = urllib.error.HTTPError(update._IFLASHER_API, 404, "Not Found", {}, None)
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=err):
+            self.assertFalse(update._iflasher_ready())
+
+    def test_rate_limit_is_inconclusive(self):
+        import urllib.error
+        from unittest import mock
+        err = urllib.error.HTTPError(update._IFLASHER_API, 403, "rate limited", {}, None)
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=err):
+            with self.assertRaises(urllib.error.HTTPError):
+                update._iflasher_ready()
+
+    def test_check_enables_promo_when_ready(self):
+        from unittest import mock
+        payload = {"tag_name": "v0.0.1", "assets": [], "body": "", "html_url": "x", "name": ""}
+        with mock.patch.object(update.urllib.request, "urlopen", return_value=self._json_cm(payload)), \
+             mock.patch.object(update, "_iflasher_ready", return_value=True):
+            info = update.check(force=True)
+        self.assertEqual(info["iflasher"], update.IFLASHER_URL)
+
+    def test_check_hides_promo_when_not_ready(self):
+        from unittest import mock
+        payload = {"tag_name": "v0.0.1", "assets": [], "body": "", "html_url": "x", "name": ""}
+        with mock.patch.object(update.urllib.request, "urlopen", return_value=self._json_cm(payload)), \
+             mock.patch.object(update, "_iflasher_ready", return_value=False):
+            info = update.check(force=True)
+        self.assertEqual(info["iflasher"], "")
+
+    def test_check_keeps_promo_on_when_recheck_is_inconclusive(self):
+        from unittest import mock
+        update._cache.update({"iflasher": update.IFLASHER_URL})
+        payload = {"tag_name": "v0.0.1", "assets": [], "body": "", "html_url": "x", "name": ""}
+        with mock.patch.object(update.urllib.request, "urlopen", return_value=self._json_cm(payload)), \
+             mock.patch.object(update, "_iflasher_ready", side_effect=Exception("boom")):
+            info = update.check(force=True)
+        self.assertEqual(info["iflasher"], update.IFLASHER_URL)
 
 
 if __name__ == "__main__":

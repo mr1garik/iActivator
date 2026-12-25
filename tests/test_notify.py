@@ -45,6 +45,13 @@ class Settings(unittest.TestCase):
         self.assertEqual((ui["notify"], ui["cleanup_days"]), (False, 90))
         self.assertFalse(notify.enabled())
 
+    def test_confirm_run_default_and_toggle(self):
+        self.assertTrue(settings.load()["ui"]["confirm_run"])  # default on
+        settings.save_ui({"confirm_run": False})
+        self.assertFalse(settings.load()["ui"]["confirm_run"])
+        settings.save_ui({"confirm_run": "no"})  # ignored: not a bool
+        self.assertFalse(settings.load()["ui"]["confirm_run"])
+
     def test_off_means_no_notification(self):
         settings.save_ui({"notify": False})
         with mock.patch.object(notify, "_show") as show:

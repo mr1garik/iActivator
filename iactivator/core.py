@@ -76,7 +76,7 @@ def _ensure_backend() -> None:
         if ACTIVATION_DRM_HANDSHAKE_URL is None: ACTIVATION_DRM_HANDSHAKE_URL = _ADRM
         if ACTIVATION_HEADERS is None: ACTIVATION_HEADERS = _AH
 
-from .models import capacity_label, model_name
+from .models import capacity_label, device_art, model_name, region_name
 
 Log = Callable[[str], None]
 
@@ -197,12 +197,33 @@ def short_error(e: Optional[BaseException]) -> str:
     return text[:300]
 
 
+# Count dropped/gone-connection errors shown to the user. _drop_streak counts them in a row (a
+# one-off drop gets the calm "reconnect the cable" hint; a chronic one, a bad cable/port/hub, gets
+# a stronger tip) and resets on a successful connection. _drops_total is the running count this
+# session, surfaced as a USB-connection check in the diagnostics.
+_drop_streak = 0
+_drops_total = 0
+
+
+def _note_connection_ok() -> None:
+    global _drop_streak
+    _drop_streak = 0
+
+
 def device_state_hint(e: BaseException) -> Optional[str]:
     """A calm, actionable message for the *expected* device states that otherwise
     surface as a cryptic response dict or a traceback — the iPhone still booting or
     in restore mode, or not trusted yet. Returns None for a real error, which is
     then reported as usual."""
     text = str(e).lower()
+    if ("device enrollment program" in text or "mccloudconfigerrordomain" in text
+            or "'errorcode': 33004" in text):
+        return t("Этот iPhone зарегистрирован в Программе регистрации устройств Apple (DEP) — он "
+                 "числится за организацией. iOS требует настраивать его через эту программу, поэтому "
+                 "пропустить экраны настройки и применить конфигурацию нельзя. Это ограничение Apple, "
+                 "iActivator его не обходит. Чтобы пользоваться устройством свободно, организация-"
+                 "владелец должна снять его с регистрации в Apple Business/School Manager, после чего "
+                 "iPhone можно стереть и настроить заново.")
     if "configuration profile" in text and "prohibit" in text:
         return t("Этим iPhone управляет организация — профиль конфигурации (MDM или контролируемый "
                  "режим) запрещает сопряжение с новыми компьютерами, поэтому активировать и читать "
@@ -211,13 +232,33 @@ def device_state_hint(e: BaseException) -> Optional[str]:
     if "com.apple.mobile.restored" in text or "incorrect mode returned" in text:
         return t("iPhone в режиме восстановления или ещё загружается. Дождитесь, пока он "
                  "полностью загрузится (экран «Привет» или рабочий стол), и подключите снова.")
-    if _is_device_gone(text):
-        return t("iPhone отключился от компьютера. Переподключите кабель и подождите, пока "
-                 "устройство снова появится в списке.")
+    if "password protected" in text or "please unlock" in text:
+        return t("iPhone заблокирован код-паролем. Разблокируйте экран (введите код-пароль "
+                 "устройства) и повторите.")
+    if _is_device_gone(text) or _is_connection_dropped(text):
+        global _drop_streak, _drops_total
+        _drop_streak += 1
+        _drops_total += 1
+        msg = t("iPhone отключился от компьютера. Переподключите кабель и подождите, пока "
+                "устройство снова появится в списке.")
+        if _drop_streak >= 3:
+            msg += " " + t("Связь обрывается уже несколько раз подряд — обычно дело в USB. "
+                           "Смените кабель (оригинальный или сертифицированный MFi) и порт: "
+                           "лучше задний порт прямо на материнской плате, без USB-хаба, "
+                           "удлинителя или переходника. И разблокируйте iPhone.")
+        return msg
+    if _is_trust_pending(text):
+        return t("Нажмите «Доверять этому компьютеру» на экране iPhone (экран должен быть "
+                 "разблокирован), затем повторите. Если нажали «Не доверять» — переподключите "
+                 "кабель и подтвердите заново.")
     if ("is not paired" in text or "does not allow reading this value" in text
+            or "does not recognize this computer" in text or "pair it again" in text
             or ("pairing" in text and ("denied" in text or "dialog" in text))):
         return t("iPhone не сопряжён с этим компьютером. Разблокируйте экран и при запросе "
                  "нажмите «Доверять этому компьютеру», затем подключите снова.")
+    if "generatorexit" in text or "coroutine ignored" in text:
+        return t("Активация прервалась на полпути (iPhone переподключился или устройство сменили). "
+                 "Подождите пару секунд и нажмите «Запустить» ещё раз.")
     if _is_pair_save_rejection(text):
         return t("Служба Apple отклонила сохранение сопряжения с iPhone. Разблокируйте экран "
                  "и нажмите «Доверять этому компьютеру», затем переподключите кабель. "
@@ -225,6 +266,10 @@ def device_state_hint(e: BaseException) -> Optional[str]:
     if _is_transient_usbmux(text):
         return t("iPhone только что подключён и ещё не готов. Подождите пару секунд или "
                  "переподключите кабель.")
+    if is_service_unavailable(e):
+        return t("iPhone сейчас не отдаёт нужный сервис. Разблокируйте экран и нажмите «Доверять "
+                 "этому компьютеру», затем переподключите кабель. Если iPhone ещё на экране «Привет» "
+                 "(не активирован), часть данных становится доступна только после активации.")
     return None
 
 
@@ -242,6 +287,23 @@ def _is_device_gone(text: str) -> bool:
     An expected state, not a crash — show a calm hint instead of a red error."""
     text = text.lower()
     return "has no device matching udid" in text or "no device matching" in text
+
+
+def _is_connection_dropped(text: str) -> bool:
+    """usbmux drops the live connection mid-operation ("usbmuxd closed the connection",
+    "connection was terminated abruptly"). The phone is simply gone from USB for a moment —
+    an expected state, not a crash, so it gets a calm hint instead of a red traceback."""
+    text = text.lower()
+    return ("usbmuxd closed the connection" in text or "connection was terminated" in text
+            or "connection reset" in text or "connectionterminated" in text)
+
+
+def _is_trust_pending(text: str) -> bool:
+    """The Trust dialog on the iPhone has not been answered yet, or was refused. Expected and
+    actionable (tap "Trust"), so it gets a calm hint rather than a scary error."""
+    text = text.lower()
+    return ("waiting for the user to answer the trust dialog" in text
+            or "refused to trust" in text or "trust this computer" in text)
 
 
 def _is_pair_save_rejection(text: str) -> bool:
@@ -282,19 +344,25 @@ class _Connections:
             if self._now() - since < self.IDLE_SECONDS:
                 try:
                     await lockdown.get_value()  # refreshes all_values (activation state etc.)
+                    _note_connection_ok()
                     return lockdown
                 except Exception:
                     pass  # unplugged, locked or replugged: open a new one below
             await _close_quietly(lockdown)
-        # usbmuxd can reject the very first connection for a moment after the iPhone is plugged
-        # in; it clears quickly, so retry a few times before giving up.
+        # usbmuxd can reject or drop the connection for a moment — right after the iPhone is
+        # plugged in, or while it is busy (many phones plugged/unplugged in a row during batch
+        # work makes the Apple Mobile Device service churn and close connections mid-handshake).
+        # These clear quickly, so retry a few times before giving up.
         last: Optional[BaseException] = None
         for attempt in range(4):
             try:
-                return await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+                lockdown = await create_using_usbmux(serial=serial, autopair=True, pair_timeout=60)
+                _note_connection_ok()
+                return lockdown
             except Exception as e:
                 last = e
-                if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))):
+                if attempt < 3 and (_is_transient_usbmux(str(e)) or _is_pair_save_rejection(str(e))
+                                    or _is_connection_dropped(str(e))):
                     await asyncio.sleep(0.4 * (attempt + 1))
                     continue
                 raise
@@ -437,6 +505,7 @@ async def get_device_details(serial: str) -> dict:
             "name": v.get("DeviceName"),
             "model": v.get("ProductType"),
             "model_name": model_name(v.get("ProductType")),
+            "art": device_art(v.get("ProductType")),     # stylized silhouette id, or None -> generic outline
             "capacity": None,
             "ios": v.get("ProductVersion"),
             "build": v.get("BuildVersion"),
@@ -445,6 +514,9 @@ async def get_device_details(serial: str) -> dict:
             "imei": v.get("InternationalMobileEquipmentIdentity"),
             "imei2": v.get("InternationalMobileEquipmentIdentity2"),
             "activation": v.get("ActivationState"),
+            "region_code": v.get("RegionInfo"),          # e.g. "LL/A" — the market the phone was made for
+            "region_name": region_name(v.get("RegionInfo")),  # e.g. "USA", or None when the code is unknown
+            "sim": sim_kind(v),                           # "single" | "dual" | None — from IMEI/IMEI2, not region
             "battery": None,
         }
         try:
@@ -487,6 +559,17 @@ PANIC_HINTS = [
 def _check(name, status, detail, **kw):
     """detail is a Russian template; values go in as keywords so it can be translated."""
     return {"name": t(name), "status": status, "detail": t(detail, **kw)}
+
+
+def _usb_connection_check() -> dict:
+    """Reaching the diagnostics means the USB link works now, but flag it if the connection kept
+    dropping this session — usually a cable/port/hub problem rather than the phone (issue #18)."""
+    if _drops_total:
+        return _check("USB-подключение", "warn",
+                      "Связь прерывалась {n} раз за эту сессию. Если повторяется — смените "
+                      "USB-кабель и порт (лучше задний порт на материнской плате, без хаба, "
+                      "удлинителя или переходника).", n=_drops_total)
+    return _check("USB-подключение", "ok", "Стабильно, обрывов связи не было")
 
 
 async def _panic_checks(lockdown, days: int = 30) -> list[dict]:
@@ -534,7 +617,8 @@ async def _panic_checks(lockdown, days: int = 30) -> list[dict]:
     detail = t("{n} сбоев за {days} дней (последний {last}). ", n=len(recent), days=days,
                last=f"{recent[0][0]:%d.%m.%Y %H:%M}") + "; ".join(
         f"{t(h)} ×{n}" for h, n in sorted(reasons.items(), key=lambda x: -x[1]))
-    return [_check("Перезагрузки (panic)", status, detail)]
+    # "panic" lets the page offer iOS Panic Reader for a part-by-part breakdown.
+    return [dict(_check("Перезагрузки (panic)", status, detail), panic=True)]
 
 
 # SIM states reported by the iPhone (CoreTelephony kCTSIMSupportSIMStatus…).
@@ -550,6 +634,22 @@ def carrier_name(v: dict) -> Optional[str]:
         if bid and bid.startswith("com.apple.") and bid.split(".")[-1] not in ("Unknown", "Default"):
             return re.sub(r"_[a-z]{2}$", "", bid.split(".")[-1]).replace("_", " ")
     return None
+
+
+def sim_kind(v: dict) -> Optional[str]:
+    """Which SIM lines the iPhone reports — from the device itself, not guessed by region.
+
+    A phone reports a second IMEI (IMEI2) only when it has an eSIM line, so IMEI2 is a
+    reliable, device-backed sign of eSIM. We only state what the values prove:
+      - "dual"   — two cellular lines; the second is eSIM  → "SIM + eSIM"
+      - "single" — one cellular line                       → "SIM"
+      - None     — no cellular at all (Wi-Fi iPad / iPod)  → nothing shown
+    We do not claim whether the first line is a physical tray or an eSIM, because that
+    cannot be read over USB — the same model is sold both ways depending on the market."""
+    imei = v.get("InternationalMobileEquipmentIdentity")
+    if not imei and not v.get("TelephonyCapability"):
+        return None
+    return "dual" if v.get("InternationalMobileEquipmentIdentity2") else "single"
 
 
 def sim_checks(v: dict) -> list[dict]:
@@ -1046,6 +1146,8 @@ async def run_health_check(serial: str, check_activation: bool = True,
             results.extend(await _panic_checks(lockdown))
         except Exception as e:
             results.append(_check("Перезагрузки (panic)", "warn", "Не удалось прочитать журналы: {e}", e=short_error(e)))
+
+        results.append(_usb_connection_check())
 
         results = await lock_checks(lockdown, _own_cert(), check_activation) + results
         return results

@@ -31,6 +31,19 @@ def _js_keys(block: str) -> list:
     return [json.loads(m.group(1)) for m in re.finditer(r'("(?:[^"\\]|\\.)*")\s*:', block)]
 
 
+def _js_values(block: str) -> dict:
+    """Key -> value of a JS object literal written as "key": "value" pairs."""
+    return {json.loads(m.group(1)): json.loads(m.group(2))
+            for m in re.finditer(r'("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")', block)}
+
+
+# Russian sources that BOTH the back end (iactivator/i18n.py) and the page (page.html) translate.
+# A shared string must read the same in both layers, so they never drift — i18n.py is the source of
+# truth; realign page.html to it when this fails. Add a key here only when the two layers genuinely
+# need different output (e.g. a language's own name in the picker vs. its translation in a report).
+SHARED_MAY_DIFFER = {"Русский"}
+
+
 def _js_block(page, name):
     block = page[page.index("const %s = {" % name):]
     return block[:block.index("\n};") + 3]
@@ -98,6 +111,23 @@ class Frontend(unittest.TestCase):
         script = self.page[self.page.index("function T(s)"):]
         used = {json.loads(m.group(1)) for m in re.finditer(r'\bT\(("(?:[^"\\]|\\.)*")\)', script)}
         self.assertEqual(sorted(k for k in used if CYR.search(k) and k not in self.en), [])
+
+
+class Shared(unittest.TestCase):
+    """A Russian source translated in both i18n.py and page.html must read the same in both."""
+
+    def test_shared_strings_match_between_backend_and_page(self):
+        _, _, back = _backend_tables()
+        page = (PKG / "page.html").read_text(encoding="utf-8")
+        problems = []
+        for name in LANGS:
+            front = _js_values(_js_block(page, "T_" + name))
+            for key in sorted(set(back[name]) & set(front)):
+                if key in SHARED_MAY_DIFFER:
+                    continue
+                if back[name][key] != front[key]:
+                    problems.append(f"[{name}] {key!r}: i18n.py={back[name][key]!r} page.html={front[key]!r}")
+        self.assertEqual(problems, [], "shared strings differ between i18n.py and page.html")
 
 
 if __name__ == "__main__":

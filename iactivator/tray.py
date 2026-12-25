@@ -32,17 +32,35 @@ def _show(window):
     window.restore()
 
 
-def start_windows_tray(window):
-    """Run the tray icon in a daemon thread (Windows only)."""
+def _run_bg(fn) -> None:
+    """Run a menu/tray action off the GUI thread — it may read the device list (a few seconds),
+    which must never freeze the tray icon or the macOS menu bar."""
+    if fn is None:
+        return
+    threading.Thread(target=lambda: _safe(fn), daemon=True).start()
+
+
+def _safe(fn) -> None:
+    try:
+        fn()
+    except Exception:
+        pass  # a menu action must never crash the tray / GUI
+
+
+def start_windows_tray(window, on_activate=None):
+    """Run the tray icon in a daemon thread (Windows only).
+
+    `on_activate`, when given, adds an "Activate the connected iPhone" item so a tech can plug a
+    phone in and start activation straight from the tray, without opening the window."""
     import pystray
     global _icon
-    _icon = pystray.Icon(
-        "iActivator", _tray_image(), f"iActivator {__version__}",
-        menu=pystray.Menu(
-            pystray.MenuItem(t("Показать окно"), lambda icon, item: _show(window), default=True),
-            pystray.MenuItem(t("Выход"), lambda icon, item: _quit(window)),
-        ),
-    )
+    items = [pystray.MenuItem(t("Показать окно"), lambda icon, item: _show(window), default=True)]
+    if on_activate is not None:
+        items.append(pystray.MenuItem(t("Активировать подключённый iPhone"),
+                                      lambda icon, item: _run_bg(on_activate)))
+    items.append(pystray.MenuItem(t("Выход"), lambda icon, item: _quit(window)))
+    _icon = pystray.Icon("iActivator", _tray_image(), f"iActivator {__version__}",
+                         menu=pystray.Menu(*items))
     threading.Thread(target=_icon.run, daemon=True).start()
 
 
@@ -62,13 +80,15 @@ def on_closing(window) -> bool:
     return True
 
 
-def mac_menu(window):
-    """Top menu-bar items for macOS; harmless (ignored) on other systems."""
+def mac_menu(window, on_activate=None):
+    """Top menu-bar items for macOS; harmless (ignored) on other systems.
+
+    `on_activate`, when given, adds an "Activate the connected iPhone" item so the tech can just
+    plug a phone in and start activation from the menu bar. (The macOS menu is built once at start,
+    so this is a single action on the connected phone rather than a live per-device list.)"""
     from webview.menu import Menu, MenuAction, MenuSeparator
-    return [
-        Menu("iActivator", [
-            MenuAction(t("Показать окно"), lambda: _show(window)),
-            MenuSeparator(),
-            MenuAction(t("Выход"), window.destroy),
-        ]),
-    ]
+    items = [MenuAction(t("Показать окно"), lambda: _show(window))]
+    if on_activate is not None:
+        items.append(MenuAction(t("Активировать подключённый iPhone"), lambda: _run_bg(on_activate)))
+    items += [MenuSeparator(), MenuAction(t("Выход"), window.destroy)]
+    return [Menu("iActivator", items)]

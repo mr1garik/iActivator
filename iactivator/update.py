@@ -31,6 +31,34 @@ RELEASES_PAGE = f"https://github.com/{REPO}/releases/latest"
 _lock = threading.Lock()
 _cache: dict = {}
 
+# iFlasher — my companion app. Its cross-promo in iActivator turns itself on the moment the
+# iFlasher repo has its first *published* release (checked during the normal update check), so
+# no iActivator rebuild is needed. Until then every iFlasher spot stays hidden. A transient
+# network error never flips a previous "ready" back off.
+IFLASHER_REPO = "mr1garik/iflasher"
+IFLASHER_URL = f"https://github.com/{IFLASHER_REPO}"
+_IFLASHER_API = f"https://api.github.com/repos/{IFLASHER_REPO}/releases/latest"
+
+
+def _iflasher_ready() -> bool:
+    """True once iFlasher has a published (non-draft) GitHub release.
+
+    GitHub's releases/latest returns 200 for a published release and 404 when there is
+    none yet (or the repo is empty/private). Any other failure (offline, rate-limited) is
+    inconclusive, so we keep whatever we already knew instead of hiding a live promo.
+    """
+    import urllib.error
+    try:
+        req = urllib.request.Request(_IFLASHER_API, headers={
+            "User-Agent": "iActivator", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=8, context=_ssl_context()) as r:
+            return r.status == 200
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False          # repo exists but has no published release yet
+        raise                      # 403/429/etc. — inconclusive, handled by the caller
+    # URLError / timeout propagate too, so the caller keeps the last known state.
+
 
 def _ssl_context() -> ssl.SSLContext:
     """Verify HTTPS with the CA bundle shipped inside the app.
@@ -135,7 +163,9 @@ def check(force: bool = False) -> dict:
     with _lock:
         if _cache and not force:
             return dict(_cache)
-    info = {"current": __version__, "available": False, "page": RELEASES_PAGE}
+    with _lock:
+        prev_iflasher = _cache.get("iflasher", "")  # keep a live promo on if a recheck is inconclusive
+    info = {"current": __version__, "available": False, "page": RELEASES_PAGE, "iflasher": prev_iflasher}
     # Retry a couple of times on a transient hiccup (a blip, a slow DNS) before giving up,
     # so a single dropped request doesn't look like "no internet". A rate-limit or a TLS
     # problem won't fix itself in seconds, so those fail fast with the right message.
@@ -158,6 +188,12 @@ def check(force: bool = False) -> dict:
             marks = ((data.get("name") or "") + " " + body).lower()
             info["urgent"] = info["available"] and any(m in marks for m in _URGENT_MARKERS)
             info["notes"] = _clean_notes(body)
+            # Piggyback the iFlasher-readiness check on this same (already-backgrounded) update
+            # check. Inconclusive failures keep the previous value set above.
+            try:
+                info["iflasher"] = IFLASHER_URL if _iflasher_ready() else ""
+            except Exception:
+                info["iflasher"] = prev_iflasher
             info.pop("error", None)
             info.pop("error_kind", None)
             break
