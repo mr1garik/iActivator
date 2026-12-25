@@ -19,6 +19,8 @@
   :root[data-theme=light] { color-scheme:light; }
   /* Extra colour themes, the same family as iOS Panic Reader. */
   :root { --accent-ink:var(--accent); --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  /* Soft status tints, derived from the status tokens (not hardcoded), so they track every theme. */
+  :root { --good-soft:color-mix(in srgb, var(--good) 13%, transparent); --warn-soft:color-mix(in srgb, var(--warn) 14%, transparent); --danger-soft:color-mix(in srgb, var(--danger) 11%, transparent); }
   :root[data-theme=night] { color-scheme:dark; --bg:#0b1220; --side:#0d1526; --card:#111a2e; --text:#e5e7eb; --muted:#94a3b8; --line:#1e2a44;
           --field:#18233b; --accent:#60a5fa; --accent-ink:#7db6fb; --accent-soft:#60a5fa2b; --on-accent:#0b1220; --danger:#f87171; --good:#4ade80; --warn:#fbbf24; --shadow:none; }
   :root[data-theme=mint] { color-scheme:light; --bg:#eef5f3; --side:#e2eeea; --card:#fff; --text:#1f2937; --muted:#5b6b67; --line:#d6e5e0;
@@ -494,6 +496,74 @@
   #p-activate .grid { gap:8px; }
   #p-activate .sw { min-height:27px; }
   #p-activate h2 { margin-bottom:9px; }
+
+  /* ===== Activation state panel — prototype redesign (4-state machine), DS tokens only ===== */
+  /* Two columns: device card (left) + state panel (right); stacks under ~880px. */
+  #p-activate .actrow { display:flex; gap:12px; align-items:stretch; }
+  #p-activate .actrow > .card { width:300px; flex:none; margin:0; }
+  @media (max-width:880px){ #p-activate .actrow { flex-direction:column; } #p-activate .actrow > .card { width:auto; } }
+  #actPanel { flex:1; min-width:0; display:flex; }
+  .actpanel-card { flex:1; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+  .ap-mode { display:none; flex-direction:column; gap:12px; flex:1; min-width:0; }
+  .ap-mode.on { display:flex; }
+  .ap-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .ap-head b { font-size:14px; font-weight:700; letter-spacing:-.01em; }
+  .ap-head .hint { font-size:11px; color:var(--muted); white-space:nowrap; }
+  .ap-link { font-size:12px; font-weight:600; color:var(--accent-ink); background:none; border:0; cursor:pointer;
+    padding:3px 6px; border-radius:7px; font-family:inherit; }
+  .ap-link:hover { background:var(--accent-soft); }
+  .ap-link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* Summary / pre-flight rows */
+  .sumrow { display:flex; align-items:center; gap:11px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .sumrow:last-child { border-bottom:0; }
+  .sumrow .si { width:30px; height:30px; border-radius:8px; background:var(--field); color:var(--muted);
+    display:grid; place-items:center; flex:none; }
+  .sumrow .si svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .sumrow .sk { font-size:12px; color:var(--muted); }
+  .sumrow .sv { font-size:13.5px; font-weight:600; margin-top:1px; }
+  .sumrow .act-link { margin-left:auto; }
+  .sumrow.cau .si { background:var(--warn-soft); color:var(--warn); }
+  .sumrow.cau .sv { color:var(--warn); }
+  .sumrow.hl { box-shadow:0 0 0 2px color-mix(in srgb, var(--warn) 50%, transparent); border-radius:8px; border-bottom-color:transparent; }
+
+  /* Callout: what / why / how to fix */
+  .callout { display:flex; gap:10px; padding:11px 12px; border-radius:10px; background:var(--warn-soft);
+    border:1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+  .callout > svg { width:17px; height:17px; flex:none; stroke:var(--warn); fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; margin-top:1px; }
+  .callout .ct b { font-size:12.5px; font-weight:600; color:var(--warn); display:block; }
+  .callout .ct span { font-size:12px; color:var(--muted); display:block; margin-top:2px; line-height:1.45; }
+  .callout.err { background:var(--danger-soft); border-color:color-mix(in srgb, var(--danger) 35%, transparent); }
+  .callout.err > svg { stroke:var(--danger); } .callout.err .ct b { color:var(--danger); }
+
+  /* Progress: bar + live log (re-uses #steps markup) */
+  .pbar { height:7px; border-radius:999px; background:var(--field); overflow:hidden; }
+  .pbar i { display:block; height:100%; border-radius:999px; background:var(--accent); width:0; transition:width .4s var(--ease-out); }
+  html.noanim .pbar i { transition:none; }
+  @media (prefers-reduced-motion:reduce){ .pbar i { transition:none; } }
+  /* the relocated step log sits inside the panel card — drop its own card chrome */
+  #actPanel #stepsCard { background:none; border:0; box-shadow:none; padding:0; margin:0; }
+
+  /* Warn badge on the flow stepper (step 2), and the step-3 "in progress" spinner */
+  .fl .warnbadge { display:inline-flex; align-items:center; gap:4px; margin-top:3px; font-size:10.5px; font-weight:600;
+    color:var(--warn); background:var(--warn-soft); padding:1px 7px 1px 5px; border-radius:999px; }
+  .fl .warnbadge svg { width:11px; height:11px; stroke:var(--warn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .fstep.doing .fnum { background:var(--accent); border-color:var(--accent); color:var(--on-accent); position:relative; }
+  .fstep.doing .fnum span, .fstep.doing .fnum svg { visibility:hidden; }
+  .fstep.doing .fnum::after { content:""; position:absolute; inset:5px; border-radius:50%;
+    border:2px solid color-mix(in srgb, var(--on-accent) 45%, transparent); border-top-color:var(--on-accent); animation:r .9s linear infinite; }
+  html.noanim .fstep.doing .fnum::after { animation:none; }
+  @media (prefers-reduced-motion:reduce){ .fstep.doing .fnum::after { animation:none; } }
+
+  /* Collapsible config form (revealed by "Изменить") */
+  #actConfig[hidden] { display:none; }
+  #p-activate .actrow + #actConfig { margin-top:8px; }
+  /* In the narrow left column the device toolbar must wrap, or the select collapses and the
+     PDF / Passport buttons run off the card — mirror the phone-width rule at every width here. */
+  #p-activate .actrow .dev { flex-wrap:wrap; row-gap:8px; }
+  #p-activate .actrow .dev select { flex:1 1 120px; min-width:0; }
+  #p-activate .actrow .dev .report-btn, #p-activate .actrow .dev .passport-btn { flex:1 1 calc(50% - 4px); justify-content:center; }
   /* Shown when activation hits Activation Lock: the legitimate owner sign-in, right where the run ended. */
   .lockoffer { border:1px solid color-mix(in srgb, var(--danger) 36%, var(--line)); background:color-mix(in srgb, var(--danger) 8%, var(--card)); }
   .lockoffer .lo-head { display:flex; gap:10px; align-items:flex-start; margin-bottom:11px; }
@@ -858,6 +928,8 @@
   <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/></symbol>
   <symbol id="logo" viewBox="0 0 84 84"><rect x=".5" y=".5" width="83" height="83" rx="20" fill="#F6F6F3" stroke="#E2E2DC"/><rect x="27" y="10" width="30" height="50" rx="8" fill="#2E3035"/><rect x="31" y="15" width="22" height="38" rx="4" fill="#F6F6F3"/><path d="M38 30l4-6v8h4l-4 8v-6z" fill="#2E3035"/><path d="M42 60v14" fill="none" stroke="#9AA3AD" stroke-width="4" stroke-linecap="round"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></symbol>
@@ -912,6 +984,7 @@
         <div class="fl"><b>Запустите</b><small>Активация и настройка</small></div></div>
     </div>
 
+    <div class="actrow">
     <div class="card">
       <div class="dev">
         <div class="phone" id="mascot" title="Помощник активации" aria-hidden="true"><svg class="mascot-svg" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -978,7 +1051,39 @@
       <div id="badges" class="badges"></div>
       <div id="driverHint" class="hint" style="display:none;margin:6px 0 0">iPhone не определяется? <a id="driverHintLink">Проверить драйвер Apple</a></div>
     </div>
+    <div id="actPanel">
+      <div class="actpanel-card">
+        <!-- READY: what will be applied when you press Run -->
+        <div class="ap-mode" id="apSummary">
+          <div class="ap-head"><b>Резюме запуска</b>
+            <button type="button" class="ap-link" id="apEditSummary">Изменить</button></div>
+          <div id="apSummaryRows"></div>
+        </div>
+        <!-- WARN: pre-flight check did not pass -->
+        <div class="ap-mode" id="apPreflight">
+          <div class="ap-head"><b>Проверка перед запуском</b><span class="hint" id="apPreHint"></span></div>
+          <div class="callout" id="apCallout"><svg aria-hidden="true"><use href="#i-alert"/></svg>
+            <div class="ct"><b id="apCalloutTitle"></b><span id="apCalloutText"></span></div></div>
+          <div id="apPreRows"></div>
+          <button type="button" class="ap-link" id="apEditPre" style="align-self:flex-start">Изменить настройки</button>
+        </div>
+        <!-- PROGRESS: progress bar + live sub-step log -->
+        <div class="ap-mode" id="apProgress">
+          <div class="ap-head"><b>Ход активации</b><span class="hint" id="apProgHint"></span></div>
+          <div class="pbar"><i id="apBar"></i></div>
+          <div id="stepsCard" style="display:none"><div id="steps" class="steps" role="log" aria-live="polite" aria-relevant="additions"></div></div>
+        </div>
+        <!-- EMPTY: no device connected -->
+        <div class="ap-mode" id="apEmpty">
+          <div class="ap-head"><b>Нет устройства</b></div>
+          <p class="hint" style="margin:0;line-height:1.5">Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.</p>
+          <button type="button" class="ap-link" id="apHowConnect" style="align-self:flex-start">Как подключить устройство</button>
+        </div>
+      </div>
+    </div>
+    </div>
 
+    <div id="actConfig" hidden>
     <div class="card presets-bar">
       <span class="lbl" style="flex:none">Профиль</span>
       <select id="presetSel" style="max-width:240px"><option value="">— выберите профиль —</option></select>
@@ -1011,11 +1116,8 @@
       <svg><use href="#i-alert"/></svg>
       <span>Wi-Fi задан, но «Контролируемый режим» выключен — сеть потребует подтверждения на самом iPhone.</span>
     </div>
+    </div><!-- /#actConfig -->
 
-    <div class="card" id="stepsCard" style="display:none">
-      <h2>Активация</h2>
-      <div id="steps" class="steps"></div>
-    </div>
     <div class="card lockoffer" id="lockOffer" style="display:none">
       <div class="lo-head"><span class="lo-ic"><svg><use href="#i-alert"/></svg></span>
         <div><b>iPhone привязан к iCloud (Блокировка активации)</b>
@@ -1546,6 +1648,38 @@ function announce(msg) {
   } catch {}
 }
 const T_EN = {
+  "Без активации": "Without activation",
+  "пропустить экраны": "skip screens",
+  "контролируемый": "supervised",
+  "Язык интерфейса": "Interface language",
+  "Регион · часовой пояс": "Region · time zone",
+  "Wi-Fi сеть": "Wi-Fi network",
+  "Не менять": "Leave unchanged",
+  "Всё готово · {n} действий": "All set · {n} actions",
+  "Недоступно": "Unavailable",
+  "{done} из {all} готово": "{done} of {all} ready",
+  "Выбрать": "Choose",
+  "Исправьте перед запуском": "Fix before running",
+  "шаг {n} из {all}": "step {n} of {all}",
+  "Активация…": "Activating…",
+  "Идёт активация…": "Activation in progress…",
+  "Ожидание устройства…": "Waiting for a device…",
+  "Проверьте настройки": "Check the settings",
+  "Привязан к iCloud": "Tied to iCloud",
+  "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже).": "The program does not bypass the lock. Remove it legally — the owner signs in with their Apple ID or passcode (button below).",
+  "Низкий заряд аккумулятора": "Low battery charge",
+  "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.": "Charge {lvl}% — activation may be interrupted. Connect the iPhone to a charger or charge it to about 20 %.",
+  "Выберите Wi-Fi сеть": "Choose a Wi-Fi network",
+  "Не выбрана": "Not selected",
+  "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим».": "Supervised mode sets Wi-Fi without taps — with no network chosen there is nothing to set. Choose a network or turn off “Supervised mode”.",
+  "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Connect the iPhone to the computer with a cable. 2. Unlock the screen and tap “Trust”. 3. The device will appear here by itself — if not, press “Refresh”.",
+  "Резюме запуска": "Run summary",
+  "Проверка перед запуском": "Pre-flight check",
+  "Ход активации": "Activation progress",
+  "Изменить": "Edit",
+  "Изменить настройки": "Edit settings",
+  "Как подключить устройство": "How to connect a device",
+  "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Connect the iPhone with a cable and unlock the screen — the activation options will appear here.",
   "Озвучивание для незрячих": "Voice feedback for blind users",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "A screen reader (NVDA, VoiceOver) reads the opened section aloud. Button labels, status and errors are read even without this — turn it on for spoken cues when navigating.",
   "Озвучивание включено": "Voice feedback on",
@@ -1942,6 +2076,38 @@ const T_EN = {
 
 };
 const T_UK = {
+  "Без активации": "Без активації",
+  "пропустить экраны": "пропустити екрани",
+  "контролируемый": "контрольований",
+  "Язык интерфейса": "Мова інтерфейсу",
+  "Регион · часовой пояс": "Регіон · часовий пояс",
+  "Wi-Fi сеть": "Мережа Wi-Fi",
+  "Не менять": "Не змінювати",
+  "Всё готово · {n} действий": "Усе готово · {n} дій",
+  "Недоступно": "Недоступно",
+  "{done} из {all} готово": "{done} з {all} готово",
+  "Выбрать": "Вибрати",
+  "Исправьте перед запуском": "Виправте перед запуском",
+  "шаг {n} из {all}": "крок {n} з {all}",
+  "Активация…": "Активація…",
+  "Идёт активация…": "Триває активація…",
+  "Ожидание устройства…": "Очікування пристрою…",
+  "Проверьте настройки": "Перевірте налаштування",
+  "Привязан к iCloud": "Прив’язаний до iCloud",
+  "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже).": "Програма не обходить блокування. Зніміть його законно — входом власника за Apple ID або код-паролем (кнопка нижче).",
+  "Низкий заряд аккумулятора": "Низький заряд акумулятора",
+  "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.": "Заряд {lvl}% — активація може перерватися. Під’єднайте iPhone до зарядки або зарядіть приблизно до 20 %.",
+  "Выберите Wi-Fi сеть": "Виберіть мережу Wi-Fi",
+  "Не выбрана": "Не вибрана",
+  "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим».": "Контрольований режим ставить Wi-Fi без натискань — без вибраної мережі ставити нічого. Виберіть мережу або вимкніть «Контрольований режим».",
+  "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Під’єднайте iPhone кабелем до комп’ютера. 2. Розблокуйте екран і натисніть «Довіряти». 3. Пристрій з’явиться тут сам — якщо ні, натисніть «Оновити».",
+  "Резюме запуска": "Підсумок запуску",
+  "Проверка перед запуском": "Перевірка перед запуском",
+  "Ход активации": "Хід активації",
+  "Изменить": "Змінити",
+  "Изменить настройки": "Змінити налаштування",
+  "Как подключить устройство": "Як підключити пристрій",
+  "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Під’єднайте iPhone кабелем і розблокуйте екран — параметри активації з’являться тут.",
   "Озвучивание для незрячих": "Озвучення для незрячих",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Екранний диктор (NVDA, VoiceOver) озвучує відкритий розділ. Підписи кнопок, статус і помилки читаються й без цього — увімкніть для голосових підказок під час переходів.",
   "Озвучивание включено": "Озвучення увімкнено",
@@ -2331,6 +2497,38 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "Без активации": "Bez aktywacji",
+  "пропустить экраны": "pomiń ekrany",
+  "контролируемый": "nadzorowany",
+  "Язык интерфейса": "Język interfejsu",
+  "Регион · часовой пояс": "Region · strefa czasowa",
+  "Wi-Fi сеть": "Sieć Wi-Fi",
+  "Не менять": "Bez zmian",
+  "Всё готово · {n} действий": "Wszystko gotowe · {n} działań",
+  "Недоступно": "Niedostępne",
+  "{done} из {all} готово": "{done} z {all} gotowe",
+  "Выбрать": "Wybierz",
+  "Исправьте перед запуском": "Popraw przed uruchomieniem",
+  "шаг {n} из {all}": "krok {n} z {all}",
+  "Активация…": "Aktywacja…",
+  "Идёт активация…": "Trwa aktywacja…",
+  "Ожидание устройства…": "Oczekiwanie na urządzenie…",
+  "Проверьте настройки": "Sprawdź ustawienia",
+  "Привязан к iCloud": "Powiązany z iCloud",
+  "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже).": "Program nie omija blokady. Usuń ją legalnie — logowaniem właściciela przez Apple ID lub kod (przycisk poniżej).",
+  "Низкий заряд аккумулятора": "Niski poziom baterii",
+  "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.": "Naładowanie {lvl}% — aktywacja może zostać przerwana. Podłącz iPhone’a do ładowarki lub naładuj do około 20 %.",
+  "Выберите Wi-Fi сеть": "Wybierz sieć Wi-Fi",
+  "Не выбрана": "Nie wybrano",
+  "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим».": "Tryb nadzorowany ustawia Wi-Fi bez dotknięć — bez wybranej sieci nie ma czego ustawiać. Wybierz sieć lub wyłącz „Tryb nadzorowany”.",
+  "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Podłącz iPhone’a kablem do komputera. 2. Odblokuj ekran i naciśnij „Ufaj”. 3. Urządzenie pojawi się tutaj samo — jeśli nie, naciśnij „Odśwież”.",
+  "Резюме запуска": "Podsumowanie uruchomienia",
+  "Проверка перед запуском": "Kontrola przed uruchomieniem",
+  "Ход активации": "Postęp aktywacji",
+  "Изменить": "Zmień",
+  "Изменить настройки": "Zmień ustawienia",
+  "Как подключить устройство": "Jak podłączyć urządzenie",
+  "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Podłącz iPhone’a kablem i odblokuj ekran — opcje aktywacji pojawią się tutaj.",
   "Озвучивание для незрячих": "Udźwiękowienie dla niewidomych",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Czytnik ekranu (NVDA, VoiceOver) odczytuje otwartą sekcję na głos. Etykiety przycisków, status i błędy są odczytywane także bez tego — włącz, aby słyszeć podpowiedzi przy przechodzeniu.",
   "Озвучивание включено": "Udźwiękowienie włączone",
@@ -2823,6 +3021,38 @@ const T_PL = {
 
 };
 const T_ES = {
+  "Без активации": "Sin activación",
+  "пропустить экраны": "omitir pantallas",
+  "контролируемый": "supervisado",
+  "Язык интерфейса": "Idioma de la interfaz",
+  "Регион · часовой пояс": "Región · zona horaria",
+  "Wi-Fi сеть": "Red Wi-Fi",
+  "Не менять": "Sin cambios",
+  "Всё готово · {n} действий": "Todo listo · {n} acciones",
+  "Недоступно": "No disponible",
+  "{done} из {all} готово": "{done} de {all} listo",
+  "Выбрать": "Elegir",
+  "Исправьте перед запуском": "Corrige antes de iniciar",
+  "шаг {n} из {all}": "paso {n} de {all}",
+  "Активация…": "Activando…",
+  "Идёт активация…": "Activación en curso…",
+  "Ожидание устройства…": "Esperando un dispositivo…",
+  "Проверьте настройки": "Revisa los ajustes",
+  "Привязан к iCloud": "Vinculado a iCloud",
+  "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже).": "El programa no omite el bloqueo. Quítalo de forma legal: con el inicio de sesión del propietario con su Apple ID o código (botón abajo).",
+  "Низкий заряд аккумулятора": "Carga de batería baja",
+  "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.": "Carga {lvl}% — la activación puede interrumpirse. Conecta el iPhone al cargador o cárgalo hasta cerca del 20 %.",
+  "Выберите Wi-Fi сеть": "Elige una red Wi-Fi",
+  "Не выбрана": "No seleccionada",
+  "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим».": "El modo supervisado configura el Wi-Fi sin toques; sin una red elegida no hay nada que configurar. Elige una red o desactiva el «Modo supervisado».",
+  "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Conecta el iPhone al ordenador con un cable. 2. Desbloquea la pantalla y toca «Confiar». 3. El dispositivo aparecerá aquí solo; si no, pulsa «Actualizar».",
+  "Резюме запуска": "Resumen de ejecución",
+  "Проверка перед запуском": "Comprobación previa",
+  "Ход активации": "Progreso de la activación",
+  "Изменить": "Editar",
+  "Изменить настройки": "Editar ajustes",
+  "Как подключить устройство": "Cómo conectar un dispositivo",
+  "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Conecta el iPhone con un cable y desbloquea la pantalla: las opciones de activación aparecerán aquí.",
   "Озвучивание для незрячих": "Locución para personas ciegas",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Un lector de pantalla (NVDA, VoiceOver) lee en voz alta la sección abierta. Las etiquetas de los botones, el estado y los errores se leen incluso sin esto; actívalo para oír indicaciones al navegar.",
   "Озвучивание включено": "Locución activada",
@@ -3315,6 +3545,38 @@ const T_ES = {
 
 };
 const T_DE = {
+  "Без активации": "Ohne Aktivierung",
+  "пропустить экраны": "Bildschirme überspringen",
+  "контролируемый": "überwacht",
+  "Язык интерфейса": "Oberflächensprache",
+  "Регион · часовой пояс": "Region · Zeitzone",
+  "Wi-Fi сеть": "WLAN-Netzwerk",
+  "Не менять": "Unverändert",
+  "Всё готово · {n} действий": "Alles bereit · {n} Aktionen",
+  "Недоступно": "Nicht verfügbar",
+  "{done} из {all} готово": "{done} von {all} bereit",
+  "Выбрать": "Auswählen",
+  "Исправьте перед запуском": "Vor dem Start beheben",
+  "шаг {n} из {all}": "Schritt {n} von {all}",
+  "Активация…": "Aktivierung…",
+  "Идёт активация…": "Aktivierung läuft…",
+  "Ожидание устройства…": "Warten auf ein Gerät…",
+  "Проверьте настройки": "Einstellungen prüfen",
+  "Привязан к iCloud": "Mit iCloud verknüpft",
+  "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже).": "Das Programm umgeht die Sperre nicht. Heben Sie sie legal auf — mit der Anmeldung des Besitzers per Apple-ID oder Code (Schaltfläche unten).",
+  "Низкий заряд аккумулятора": "Niedriger Akkustand",
+  "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.": "Ladung {lvl}% — die Aktivierung kann abbrechen. Schließen Sie das iPhone an ein Ladegerät an oder laden Sie es auf etwa 20 % auf.",
+  "Выберите Wi-Fi сеть": "WLAN-Netzwerk auswählen",
+  "Не выбрана": "Nicht ausgewählt",
+  "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим».": "Der überwachte Modus richtet WLAN ohne Tippen ein — ohne gewähltes Netzwerk gibt es nichts einzurichten. Wählen Sie ein Netzwerk oder schalten Sie den „Überwachten Modus“ aus.",
+  "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Verbinden Sie das iPhone per Kabel mit dem Computer. 2. Entsperren Sie den Bildschirm und tippen Sie auf „Vertrauen“. 3. Das Gerät erscheint hier von selbst — falls nicht, drücken Sie „Aktualisieren“.",
+  "Резюме запуска": "Zusammenfassung des Starts",
+  "Проверка перед запуском": "Prüfung vor dem Start",
+  "Ход активации": "Aktivierungsfortschritt",
+  "Изменить": "Ändern",
+  "Изменить настройки": "Einstellungen ändern",
+  "Как подключить устройство": "Gerät anschließen",
+  "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Verbinden Sie das iPhone per Kabel und entsperren Sie den Bildschirm — die Aktivierungsoptionen erscheinen hier.",
   "Озвучивание для незрячих": "Sprachausgabe für blinde Nutzer",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Ein Screenreader (NVDA, VoiceOver) liest den geöffneten Bereich vor. Schaltflächen-Beschriftungen, Status und Fehler werden auch ohne dies vorgelesen — zum Vorlesen von Hinweisen beim Wechseln einschalten.",
   "Озвучивание включено": "Sprachausgabe ein",
@@ -3808,6 +4070,8 @@ const T_DE = {
 };
 const T_DICTS = { en: T_EN, uk: T_UK, pl: T_PL, es: T_ES, de: T_DE };
 function T(s) { if (LANG === "ru" || s == null) return s; const d = T_DICTS[LANG]; return (d && d[s] != null ? d[s] : undefined) ?? T_EN[s] ?? s; }
+// T() with {placeholder} substitution (the RU source key keeps the placeholders, so translations do too).
+function TF(s, p) { let o = T(s); if (p) for (const k in p) o = o.split("{" + k + "}").join(p[k]); return o; }
 
 // Translate the static shell. Dynamic containers are rendered through T() in JS, so skip them here.
 const I18N_SKIP = new Set(["log", "logEmpty", "info", "badges", "steps", "histBody", "histEmpty",
@@ -4271,11 +4535,20 @@ let _mascotHadDev = false;
 function setStage() {
   const hasDev = !!$("device").value;
   const busy = $("bar").classList.contains("busy");
-  const stage = busy ? 3 : hasDev ? 2 : 1;
+  // Four-state activation machine: empty → ready ⇄ warn → progress.
+  const probs = (hasDev && !busy) ? actProblems() : [];
+  const state = busy ? "progress" : !hasDev ? "empty" : probs.length ? "warn" : "ready";
+  // Stepper: step done/active/doing per state (step 2 carries a warn badge, step 3 spins on run).
+  const cls = { 1: "", 2: "", 3: "" };  // "", "active", "done", "doing"
+  if (state === "empty")        { cls[1] = "active"; }
+  else if (state === "warn")    { cls[1] = "done"; cls[2] = "active"; }
+  else if (state === "ready")   { cls[1] = "done"; cls[2] = "done"; cls[3] = "active"; }
+  else if (state === "progress"){ cls[1] = "done"; cls[2] = "done"; cls[3] = "doing"; }
   document.querySelectorAll("#flow .fstep").forEach(el => {
-    const n = +el.dataset.s;
-    el.classList.toggle("active", n === stage);
-    el.classList.toggle("done", n < stage);
+    const n = +el.dataset.s, c = cls[n];
+    el.classList.toggle("active", c === "active");
+    el.classList.toggle("done", c === "done");
+    el.classList.toggle("doing", c === "doing");
   });
   const hero = $("connectHero");
   if (hero) hero.style.display = hasDev ? "none" : "";
@@ -4288,6 +4561,132 @@ function setStage() {
     if (hasDev && !_mascotHadDev && !busy) mascotReact("s-found", 900);
     _mascotHadDev = hasDev;
   }
+  setActState(state, probs);
+}
+
+// Pre-flight checks that block a confident run. Honest for this app, which activates over the
+// computer's internet (so Wi-Fi is optional unless supervised mode is on to push it).
+function actProblems() {
+  const probs = [];
+  if ($("lockOffer") && $("lockOffer").style.display !== "none")
+    probs.push({ key: "lock", err: true, icon: "#i-alert", k: "Блокировка активации", v: "Привязан к iCloud",
+      title: "iPhone привязан к iCloud (Блокировка активации)",
+      why: "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже)." });
+  const b = info && info.battery;
+  if (b && b.level != null && b.level < 20)
+    probs.push({ key: "battery", icon: "#i-bolt", k: "Заряд", v: `${b.level}%`,
+      title: "Низкий заряд аккумулятора",
+      why: "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.", whyP: { lvl: b.level } });
+  const ssid = actWifi();
+  if ($("supervise") && $("supervise").checked && !ssid)
+    probs.push({ key: "wifi", icon: "#i-wifi", k: "Wi-Fi сеть", v: "Не выбрана", fix: "quickNet",
+      title: "Выберите Wi-Fi сеть",
+      why: "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим»." });
+  return probs;
+}
+function actWifi() { return (($("ssid") && $("ssid").value) || ($("quickNet") && $("quickNet").value) || "").trim(); }
+
+// Render the right-hand state panel, the run button and the idle status line for the current state.
+let _apSig = "";
+function setActState(state, probs) {
+  for (const [id, st] of [["apEmpty", "empty"], ["apSummary", "ready"], ["apPreflight", "warn"], ["apProgress", "progress"]]) {
+    const el = $(id); if (el) el.classList.toggle("on", st === state);
+  }
+  const start = $("start");
+  if (state === "ready") {
+    const ssid = actWifi();
+    const mode = [$("activate").checked ? T("Активировать") : T("Без активации")]
+      .concat($("skip").checked ? [T("пропустить экраны")] : [])
+      .concat($("supervise").checked ? [T("контролируемый")] : []).join(" · ");
+    const rows = [
+      { icon: "#i-globe", k: "Язык интерфейса", v: selText("language") || "—" },
+      { icon: "#i-pin", k: "Регион · часовой пояс", v: (selText("region") || "—") + ((($("timezone") || {}).value) ? " · " + $("timezone").value : "") },
+      { icon: "#i-wifi", k: "Wi-Fi сеть", v: ssid || T("Не менять") },
+      { icon: "#i-bolt", k: "Режим", v: mode },
+    ];
+    const n = (($("activate").checked ? 1 : 0) + 1 /* language */ + ($("skip").checked ? 1 : 0) + (ssid ? 1 : 0));
+    const sig = "ready|" + JSON.stringify(rows);
+    if (sig !== _apSig) {
+      _apSig = sig;
+      $("apSummaryRows").innerHTML = rows.map(r =>
+        `<div class="sumrow"><span class="si"><svg><use href="${r.icon}"/></svg></span>`
+        + `<div><div class="sk">${T(r.k)}</div><div class="sv">${esc(r.v)}</div></div></div>`).join("");
+    }
+    setFlowSub(3, TF("Всё готово · {n} действий", { n }));
+    setStepWarn(false);
+    start.disabled = false; start.title = ""; setRunLabel("#i-play", T("Запустить активацию"));
+  } else if (state === "warn") {
+    const top = probs[0];
+    const sig = "warn|" + JSON.stringify(probs);
+    if (sig !== _apSig) {
+      _apSig = sig;
+      const co = $("apCallout"); co.classList.toggle("err", !!top.err);
+      $("apCalloutTitle").textContent = T(top.title);
+      $("apCalloutText").textContent = TF(top.why, top.whyP);
+      $("apPreHint").textContent = TF("{done} из {all} готово", { done: 3 - probs.length, all: 3 });
+      $("apPreRows").innerHTML = probs.map(p =>
+        `<div class="sumrow cau hl"><span class="si"><svg><use href="${p.icon}"/></svg></span>`
+        + `<div><div class="sk">${T(p.k)}</div><div class="sv">${esc(T(p.v))}</div></div>`
+        + (p.fix ? `<button type="button" class="ap-link act-link" data-fix="${p.fix}">${T("Выбрать")}</button>` : "")
+        + `</div>`).join("");
+    }
+    setFlowSub(3, T("Недоступно"));
+    setStepWarn(true, T(top.k));
+    start.disabled = true; start.title = T(top.title); setRunLabel("#i-play", T("Запустить активацию"));
+    if (statusIsDefault()) $("status").textContent = T("Исправьте перед запуском");
+  } else if (state === "progress") {
+    setStepWarn(false);
+    const steps = [...document.querySelectorAll("#steps .step")];
+    const total = steps.length;
+    const done = steps.filter(s => /\b(ok|skipped|warn|error)\b/.test(s.className)).length;
+    const run = steps.filter(s => s.classList.contains("run")).length;
+    const pct = total ? Math.round((done + run * 0.5) / total * 100) : 0;
+    const bar = $("apBar"); if (bar) bar.style.width = pct + "%";
+    $("apProgHint").textContent = total ? TF("шаг {n} из {all}", { n: Math.min(done + run, total), all: total }) : "";
+    setFlowSub(3, pct ? pct + "%" : T("Активация…"));
+    setRunLabel("#i-bolt", T("Идёт активация…")); start.disabled = true; start.title = "";
+  } else { // empty
+    setStepWarn(false);
+    setRunLabel("#i-play", T("Запустить активацию")); start.disabled = true; start.title = "";
+    if (statusIsDefault()) $("status").textContent = T("Ожидание устройства…");
+  }
+}
+function statusIsDefault() {
+  const s = $("status").textContent.trim();
+  return s === "" || s === "Готово" || s === "Done" || s === T("Готово") || s === T("Ожидание устройства…") || s === T("Исправьте перед запуском");
+}
+function setRunLabel(icon, label) {
+  const b = $("start"); if (!b) return;
+  b.innerHTML = `<svg><use href="${icon}"/></svg>${esc(label)}`;
+}
+// step 3 sub-caption on the flow stepper
+function setFlowSub(n, text) {
+  const el = document.querySelector(`#flow .fstep[data-s="${n}"] .fl small`);
+  if (el) el.textContent = text;
+}
+// step 2 warn badge: replace its sub-caption with a pill while a pre-flight problem stands
+function setStepWarn(on, label) {
+  const fl = document.querySelector('#flow .fstep[data-s="2"] .fl');
+  if (!fl) return;
+  const small = fl.querySelector("small");
+  let badge = fl.querySelector(".warnbadge");
+  if (on) {
+    if (small) small.style.display = "none";
+    if (!badge) { badge = document.createElement("span"); badge.className = "warnbadge";
+      badge.innerHTML = `<svg aria-hidden="true"><use href="#i-alert"/></svg><span></span>`; fl.appendChild(badge); }
+    badge.lastChild.textContent = label || T("Проверьте настройки");
+    badge.hidden = false;
+  } else {
+    if (small) small.style.display = "";
+    if (badge) badge.hidden = true;
+  }
+}
+// Reveal the (collapsed) configuration form and focus a field, from an "Изменить" / "Выбрать" link.
+function openActConfig(focusId) {
+  const c = $("actConfig"); if (!c) return;
+  c.hidden = false;
+  c.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
+  if (focusId && $(focusId)) setTimeout(() => $(focusId).focus(), reduceMotion() ? 0 : 180);
 }
 // ---- Apple driver (Windows) ----
 const DRIVER_FIX = { install: "Установить Apple Devices", restart: "Перезапустить службу Apple",
@@ -4751,6 +5150,7 @@ function rememberForm() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => api("/api/settings/last", form()), 500);
   updateWifiHint();
+  if (typeof setStage === "function") setStage();  // keep the run summary / pre-flight panel in sync with the form
 }
 
 let lastUpd = null;
@@ -5802,6 +6202,23 @@ $("refresh").onclick = () => pollDevices(true);
 $("device").onchange = () => { setConn($("device").selectedOptions[0]?.textContent); onDevice(false); };
 $("check").onclick = runCheck;
 $("start").onclick = start;
+// Activation state panel: "Изменить" / "Выбрать" reveal the collapsed config form and focus a field.
+$("apEditSummary").onclick = () => openActConfig("language");
+$("apEditPre").onclick = () => openActConfig("quickNet");
+$("apPreRows").addEventListener("click", e => {
+  const b = e.target.closest("[data-fix]"); if (b) openActConfig(b.dataset.fix);
+});
+// "Как подключить устройство": reveal the step-by-step connect help under the button (toggle).
+$("apHowConnect").onclick = () => {
+  let p = $("apHowText");
+  if (!p) {
+    p = document.createElement("p"); p.id = "apHowText"; p.className = "hint";
+    p.style.cssText = "margin:0;line-height:1.5"; p.hidden = true;
+    p.textContent = T("1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».");
+    $("apHowConnect").after(p);
+  }
+  p.hidden = !p.hidden;
+};
 
 // ---------- keyboard shortcuts ----------
 // Work anywhere; while typing in a field only the modifier combos and Escape fire.
