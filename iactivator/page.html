@@ -499,7 +499,7 @@
 
   /* ===== Activation state panel — prototype redesign (4-state machine), DS tokens only ===== */
   /* Two columns: device card (left) + state panel (right); stacks under ~880px. */
-  #p-activate .actrow { display:flex; gap:12px; align-items:stretch; }
+  #p-activate .actrow { display:flex; gap:12px; align-items:flex-start; }
   #p-activate .actrow > .card { width:300px; flex:none; margin:0; }
   @media (max-width:880px){ #p-activate .actrow { flex-direction:column; } #p-activate .actrow > .card { width:auto; } }
   /* Empty state: no device yet — the device card's own "connect" hero is the whole message,
