@@ -1,7 +1,8 @@
 """Saved Wi-Fi networks, last-used form values and program preferences.
 
 Network names and options live in settings.json; passwords go to the OS password
-store (Keychain on macOS, Credential Manager on Windows) via keyring.
+store (Keychain on macOS, Credential Manager on Windows) via keyring, with a local
+file fallback when the keychain refuses an unsigned build (see _kr_set below).
 export_data()/import_data() move all of it to another computer in one JSON file.
 """
 from __future__ import annotations
@@ -56,6 +57,95 @@ def system_lang() -> str:
     return "en"
 
 SERVICE = "iActivator Wi-Fi"
+
+# Wi-Fi password storage.
+# First choice is the OS password store (Keychain / Credential Manager) via keyring. But an
+# unmanaged macOS build is not code-signed, and the Keychain then refuses access with
+# errSecAuthFailed (-67030, "make sure executable is signed") — so set/get/delete all fail and
+# the user cannot save a Wi-Fi password at all. When that happens we fall back to a local file
+# in the data folder (0600, lightly obfuscated — not strong encryption, just not plain text),
+# so the feature keeps working on an unsigned build. The keychain is still preferred whenever
+# it answers; the file is only a backstop.
+_SECRETS_FILE = "wifi_secrets.json"
+_sec_lock = threading.Lock()
+
+
+def _secrets_path():
+    return app_data_dir() / _SECRETS_FILE
+
+
+def _obfus(s: str) -> str:
+    return base64.b64encode((s or "").encode("utf-8")).decode("ascii")
+
+
+def _deobfus(s: str) -> str:
+    try:
+        return base64.b64decode((s or "").encode("ascii")).decode("utf-8")
+    except Exception:
+        return ""
+
+
+def _file_load() -> dict:
+    try:
+        d = json.loads(_secrets_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _file_save(d: dict) -> None:
+    import os
+    p = _secrets_path()
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    for f in (tmp, None):
+        try:
+            os.chmod(tmp if f is tmp else p, 0o600)
+        except Exception:
+            pass
+        if f is tmp:
+            tmp.replace(p)
+
+
+def _kr_set(ssid: str, password: str) -> None:
+    """Store a Wi-Fi password: keychain if it works, otherwise the local fallback file."""
+    try:
+        keyring.set_password(SERVICE, ssid, password)
+        with _sec_lock:  # keychain took it — drop any stale file copy so the two can't disagree
+            d = _file_load()
+            if d.pop(ssid, None) is not None:
+                _file_save(d)
+        return
+    except Exception:
+        pass
+    with _sec_lock:
+        d = _file_load()
+        d[ssid] = _obfus(password)
+        _file_save(d)
+
+
+def _kr_get(ssid: str) -> str:
+    try:
+        v = keyring.get_password(SERVICE, ssid)
+        if v:
+            return v
+    except Exception:
+        pass
+    with _sec_lock:
+        return _deobfus(_file_load().get(ssid, ""))
+
+
+def _kr_del(ssid: str) -> None:
+    try:
+        keyring.delete_password(SERVICE, ssid)
+    except Exception:
+        pass
+    with _sec_lock:
+        d = _file_load()
+        if d.pop(ssid, None) is not None:
+            _file_save(d)
+
+
 THEMES = ("auto", "light", "dark", "night", "mint", "graphite")
 CLEANUP_DAYS = (0, 30, 90, 180, 365)  # 0 = keep everything
 LANGS = ("ru", "en", "uk")
@@ -125,11 +215,11 @@ def save_network(ssid: str, password: str, security: str, hidden: bool, nomac: b
         data["networks"] = nets
         _save(data)
     if password:
-        keyring.set_password(SERVICE, ssid, password)
+        _kr_set(ssid, password)
 
 
 def get_password(ssid: str) -> str:
-    return keyring.get_password(SERVICE, ssid) or ""
+    return _kr_get(ssid) or ""
 
 
 def delete_network(ssid: str) -> None:
@@ -137,10 +227,7 @@ def delete_network(ssid: str) -> None:
         data = load()
         data["networks"] = [n for n in data["networks"] if n["ssid"] != ssid]
         _save(data)
-    try:
-        keyring.delete_password(SERVICE, ssid)
-    except keyring.errors.PasswordDeleteError:
-        pass
+    _kr_del(ssid)
 
 
 PRESET_KEYS = ("language", "region", "timezone", "h24", "activate", "skip_setup", "supervise",
