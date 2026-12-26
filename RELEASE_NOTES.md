@@ -1,4 +1,4 @@
-# iActivator 3.1.5
+# iActivator 3.1.6
 
 A free, open-source desktop app (Windows & macOS) for activating and setting up iPhones over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
 
@@ -8,15 +8,13 @@ A free, open-source desktop app (Windows & macOS) for activating and setting up 
 
 Already on 3.0.4 or later? The in-app update installs itself and keeps your history and settings — on Windows and macOS.
 
-## ✨ New
-- **A redesigned Activation screen.** The main screen now walks you through activation as four clear stages that it switches between on its own: **no device** (plug one in and the options appear), **ready** (a plain "Run summary" of language, region & time zone, Wi-Fi and mode — tap **Change** to edit), **needs a look** (a pre-flight check that spells out any problem — what it is, why it matters and how to fix it, with a one-tap jump to the right setting), and **in progress** (a live step log and progress bar). It's built on the app's own themes, so it looks right in both light and dark.
-- **Screen-reader support for blind and low-vision users.** iActivator now works with VoiceOver (macOS) and NVDA (Windows): every icon-only button is labelled, you can reach everything from the keyboard, and activation progress, success and errors are read aloud as they happen. A new **"Voice guidance for the blind"** switch in Settings turns on spoken announcements of the section you open. (It reads the screen aloud — it does **not** change what activation does, and it still does not bypass iCloud Activation Lock, MDM or supervision.)
-
 ## ✨ Improved
-- **Problems are explained where you are.** If something would block activation — a selected mode that needs a Wi-Fi network, a very low battery, an iCloud lock — the Activation screen now says so right on the screen, in plain words, with the fix one tap away, instead of a pop-up alert.
-- **Honest status while a job runs.** During activation the run button clearly reads **"Activating…"** and stays disabled: it's not safe to interrupt an activation over USB (don't unplug the cable), so the app doesn't pretend it can cancel mid-run.
-- **Respects your motion and economy settings.** The new progress spinner and progress bar stop moving under Economy / Animation-off mode and when your system asks for reduced motion.
-- **Tidier device card in a narrow window.** The device selector and the PDF report / Passport buttons now wrap neatly inside the card instead of running off its edge.
+- **A cleaner, roomier Activation screen.** When no phone is connected you now see a single focused card instead of a duplicated "connect your iPhone" message, so the compact window reads in full without scrolling. With a phone connected, the run-summary panel sizes to its content instead of stretching into a big empty box.
+- **Use the whole window — or don't.** The Activation screen now fills the full window width, and a new **"Широкий экран активации"** switch in Settings lets you turn that off for a narrower, centered layout. Your choice.
+- **Catch a bad Wi-Fi password before you start.** If a selected network's password is the wrong length, the screen now flags it up front with a clear "fix this" hint — instead of letting the run fail partway through. A valid saved password no longer gets a false warning.
+
+## 🐛 Fixed
+- **Low charge no longer blocks activation.** A phone at low battery (even 3%) can be activated again — the app shows the charge but doesn't stop you.
 
 ---
 
