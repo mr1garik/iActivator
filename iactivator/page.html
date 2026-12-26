@@ -1627,6 +1627,7 @@
 <script>
 const $ = id => document.getElementById(id);
 let logNext = 0, regions = [], networks = [], known = new Set(), wasBusy = false, info = null, aboutData = null;
+let LANG_NAMES = {}, deviceLangCodes = null;  // device language codes -> display names, and the "Все" list
 let iflasherURL = "";  // set by the update check once iFlasher has a published release; "" hides the promo
 
 // ---------- language (RU default, EN optional) ----------
@@ -4210,11 +4211,15 @@ async function refreshDynamic() {
   if (st === "Готово" || st === "Done") $("status").textContent = T("Готово");
   try {  // re-fetch so language/region/Wi-Fi-security names in the dropdowns switch language too
     const meta = await api("/api/meta");
+    LANG_NAMES = buildLangNames(meta);
     fill($("language"), meta.languages, $("language").value);
     regions = meta.regions;
     fill($("region"), meta.regions.map(([n, c]) => [n, c]), $("region").value);
     fill($("security"), meta.security, $("security").value);
   } catch {}
+  // If the "Все" list is loaded, its names follow the UI language too (issue #1).
+  if (deviceLangCodes && deviceLangCodes.includes($("language").value))
+    fill($("language"), deviceLangCodes.map(c => [langLabel(c), c]), $("language").value);
   fillNets();
   renderLog();
   if (hist && hist.devices) renderHistory();
@@ -4234,6 +4239,21 @@ function fill(select, items, selected) {
     select.appendChild(o);
   }
   if (items.some(([, v]) => v === selected)) select.value = selected;
+}
+// A device language code ("uk", "es") shown under the UI language: use its endonym/name
+// from the list the server sends, not the raw code (issue #1: the "Все" list showed codes).
+function langLabel(code) { return LANG_NAMES[code] || code; }
+
+// Names for the languages a device can report, including regional variants the base
+// list doesn't carry.
+function buildLangNames(meta) {
+  const m = Object.fromEntries((meta.languages || []).map(([n, c]) => [c, n]));
+  Object.assign(m, {
+    "en-US": "English (US)", "en-AU": "English (AU)", "en-CA": "English (Canada)",
+    "en-IN": "English (India)", "pt": "Português", "zh": "中文", "es-419": "Español",
+    "fr-CA": "Français (Canada)",
+  });
+  return m;
 }
 // Position the single accent indicator next to the active nav item; it glides there via CSS.
 function positionNavInd() {
@@ -6283,6 +6303,7 @@ function renderAbout() {
 
 async function init() {
   const meta = await api("/api/meta");
+  LANG_NAMES = buildLangNames(meta);
   fill($("language"), meta.languages.map(([n, c]) => [n, c]), "uk");
   regions = meta.regions;
   fill($("region"), regions.map(([n, c]) => [n, c]), "UA");
@@ -6465,7 +6486,8 @@ $("loadLangs").onclick = async () => {
   addLog(T("Читаю языки с устройства…"));
   const res = await api("/api/languages", { serial: $("device").value });
   if (res.error) return;
-  fill($("language"), res.map(c => [c, c]), $("language").value);
+  deviceLangCodes = res;
+  fill($("language"), res.map(c => [langLabel(c), c]), $("language").value);
   addLog(`${T("Загружено языков")}: ${res.length}`);
 };
 $("wifiOnly").onclick = () => {
