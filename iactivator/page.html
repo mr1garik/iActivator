@@ -504,12 +504,18 @@
   /* ===== Activation state panel — prototype redesign (4-state machine), DS tokens only ===== */
   /* Two columns: device card (left) + state panel (right); stacks under ~880px. */
   #p-activate .actrow { display:flex; gap:12px; align-items:flex-start; }
-  #p-activate .actrow > .card { width:300px; flex:none; margin:0; }
-  @media (max-width:880px){ #p-activate .actrow { flex-direction:column; } #p-activate .actrow > .card { width:auto; } }
+  #p-activate .actrow > .card { width:var(--actcard-w, 300px); flex:none; margin:0; }
+  /* Draggable divider: the user sets how wide the device card is. */
+  #p-activate .actsplit { flex:none; width:8px; align-self:stretch; min-height:140px; margin:0 -4px; cursor:col-resize; border-radius:8px; position:relative; touch-action:none; z-index:2; }
+  #p-activate .actsplit::before { content:""; position:absolute; top:0; bottom:0; left:3px; width:2px; border-radius:2px; background:var(--line); opacity:0; transition:opacity .15s; }
+  #p-activate .actsplit:hover::before, #p-activate .actsplit:focus-visible::before, #p-activate .actsplit.drag::before { opacity:.9; }
+  #p-activate .actsplit:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  #p-activate .actrow.dragging { user-select:none; cursor:col-resize; }
+  @media (max-width:880px){ #p-activate .actrow { flex-direction:column; } #p-activate .actrow > .card { width:auto; } #p-activate .actsplit { display:none; } }
   /* Empty state: no device yet — the device card's own "connect" hero is the whole message,
      so drop the second panel and center the card instead of leaving an empty column. */
   #p-activate .actrow.solo { justify-content:center; }
-  #p-activate .actrow.solo #actPanel { display:none; }
+  #p-activate .actrow.solo #actPanel, #p-activate .actrow.solo .actsplit { display:none; }
   #p-activate .actrow.solo > .card { width:100%; max-width:440px; }
   #actPanel { flex:1; min-width:0; display:flex; }
   .actpanel-card { flex:1; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:16px;
@@ -1060,6 +1066,7 @@
       <div id="badges" class="badges"></div>
       <div id="driverHint" class="hint" style="display:none;margin:6px 0 0">iPhone не определяется? <a id="driverHintLink">Проверить драйвер Apple</a></div>
     </div>
+    <div id="actSplit" class="actsplit" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину (двойной клик — сброс)" aria-label="Изменить ширину карточки устройства"></div>
     <div id="actPanel">
       <div class="actpanel-card">
         <!-- READY: what will be applied when you press Run -->
@@ -1651,6 +1658,14 @@ let WIDE = true;  // "Широкий экран активации": stretch #p-
 try { if (localStorage.getItem("wide") === "0") WIDE = false; } catch {}
 function applyWide() { document.documentElement.classList.toggle("act-narrow", !WIDE); }
 applyWide();
+let ACTCARDW = 0;  // user-dragged device-card width in px; 0 = default (300px via CSS)
+try { const _w = parseInt(localStorage.getItem("actcardw") || "0", 10); if (_w >= 240 && _w <= 640) ACTCARDW = _w; } catch {}
+function applyActCardW() {
+  const row = document.querySelector("#p-activate .actrow");
+  if (!row) return;
+  if (ACTCARDW) row.style.setProperty("--actcard-w", ACTCARDW + "px");
+  else row.style.removeProperty("--actcard-w");
+}
 // Speak a short message through the screen reader (only when the setting is on). Clearing first
 // forces the live region to re-announce even if the text repeats.
 function announce(msg) {
@@ -1691,6 +1706,9 @@ const T_EN = {
   "Неверная длина": "Wrong length",
   "Проверьте пароль Wi-Fi": "Check the Wi-Fi password",
   "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.": "The password for “{ssid}” must be 8 to 63 characters. Set a valid password in the Wi-Fi section or choose another network.",
+  "Не задан": "Not set",
+  "У сети нет сохранённого пароля": "No saved password for this network",
+  "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "No password is saved for “{ssid}” (or it couldn’t be read from the store). Open the Wi-Fi section, select this network and re-enter the password — it will be saved and filled in at launch.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Connect the iPhone to the computer with a cable. 2. Unlock the screen and tap “Trust”. 3. The device will appear here by itself — if not, press “Refresh”.",
   "Резюме запуска": "Run summary",
   "Проверка перед запуском": "Pre-flight check",
@@ -2125,6 +2143,9 @@ const T_UK = {
   "Неверная длина": "Невірна довжина",
   "Проверьте пароль Wi-Fi": "Перевірте пароль Wi-Fi",
   "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.": "Пароль мережі «{ssid}» має бути від 8 до 63 символів. Задайте правильний пароль у розділі Wi-Fi або виберіть іншу мережу.",
+  "Не задан": "Не задано",
+  "У сети нет сохранённого пароля": "Для мережі немає збереженого пароля",
+  "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Для мережі «{ssid}» не збережено пароль (або його не вдалося прочитати зі сховища). Відкрийте розділ Wi-Fi, виберіть цю мережу та введіть пароль заново — він збережеться й підставиться під час запуску.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Під’єднайте iPhone кабелем до комп’ютера. 2. Розблокуйте екран і натисніть «Довіряти». 3. Пристрій з’явиться тут сам — якщо ні, натисніть «Оновити».",
   "Резюме запуска": "Підсумок запуску",
   "Проверка перед запуском": "Перевірка перед запуском",
@@ -2552,6 +2573,9 @@ const T_PL = {
   "Неверная длина": "Nieprawidłowa długość",
   "Проверьте пароль Wi-Fi": "Sprawdź hasło Wi-Fi",
   "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.": "Hasło sieci „{ssid}” musi mieć od 8 do 63 znaków. Ustaw prawidłowe hasło w sekcji Wi-Fi lub wybierz inną sieć.",
+  "Не задан": "Nie ustawiono",
+  "У сети нет сохранённого пароля": "Brak zapisanego hasła dla tej sieci",
+  "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Dla sieci „{ssid}” nie zapisano hasła (lub nie udało się go odczytać z magazynu). Otwórz sekcję Wi-Fi, wybierz tę sieć i wpisz hasło ponownie — zostanie zapisane i wprowadzone przy uruchomieniu.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Podłącz iPhone’a kablem do komputera. 2. Odblokuj ekran i naciśnij „Ufaj”. 3. Urządzenie pojawi się tutaj samo — jeśli nie, naciśnij „Odśwież”.",
   "Резюме запуска": "Podsumowanie uruchomienia",
   "Проверка перед запуском": "Kontrola przed uruchomieniem",
@@ -3082,6 +3106,9 @@ const T_ES = {
   "Неверная длина": "Longitud incorrecta",
   "Проверьте пароль Wi-Fi": "Revisa la contraseña Wi-Fi",
   "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.": "La contraseña de «{ssid}» debe tener entre 8 y 63 caracteres. Define una contraseña válida en la sección Wi-Fi o elige otra red.",
+  "Не задан": "Sin definir",
+  "У сети нет сохранённого пароля": "La red no tiene contraseña guardada",
+  "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "No hay contraseña guardada para «{ssid}» (o no se pudo leer del almacén). Abre la sección Wi-Fi, selecciona esta red y vuelve a introducir la contraseña: se guardará y se usará al iniciar.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Conecta el iPhone al ordenador con un cable. 2. Desbloquea la pantalla y toca «Confiar». 3. El dispositivo aparecerá aquí solo; si no, pulsa «Actualizar».",
   "Резюме запуска": "Resumen de ejecución",
   "Проверка перед запуском": "Comprobación previa",
@@ -3612,6 +3639,9 @@ const T_DE = {
   "Неверная длина": "Falsche Länge",
   "Проверьте пароль Wi-Fi": "WLAN-Passwort prüfen",
   "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.": "Das Passwort für „{ssid}“ muss 8 bis 63 Zeichen lang sein. Legen Sie im WLAN-Bereich ein gültiges Passwort fest oder wählen Sie ein anderes Netzwerk.",
+  "Не задан": "Nicht festgelegt",
+  "У сети нет сохранённого пароля": "Für dieses Netzwerk ist kein Passwort gespeichert",
+  "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Für „{ssid}“ ist kein Passwort gespeichert (oder es ließ sich nicht aus dem Speicher lesen). Öffnen Sie den WLAN-Bereich, wählen Sie dieses Netzwerk und geben Sie das Passwort erneut ein — es wird gespeichert und beim Start eingesetzt.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Verbinden Sie das iPhone per Kabel mit dem Computer. 2. Entsperren Sie den Bildschirm und tippen Sie auf „Vertrauen“. 3. Das Gerät erscheint hier von selbst — falls nicht, drücken Sie „Aktualisieren“.",
   "Резюме запуска": "Zusammenfassung des Starts",
   "Проверка перед запуском": "Prüfung vor dem Start",
@@ -4622,17 +4652,24 @@ function actProblems() {
     probs.push({ key: "wifi", icon: "#i-wifi", k: "Wi-Fi сеть", v: "Не выбрана", fix: "quickNet",
       title: "Выберите Wi-Fi сеть",
       why: "Контролируемый режим ставит Wi-Fi без нажатий — без выбранной сети ставить нечего. Выберите сеть или выключите «Контролируемый режим»." });
-  // Wi-Fi password length is validated by the backend mid-activation; catch it before launch so the
-  // run doesn't fail with a toast. A WPA/WPA2/WPA3 passphrase must be 8..63 chars (mirror core.py).
+  // Wi-Fi password is validated by the backend mid-activation; catch it before launch so the run
+  // doesn't fail with a toast. The password for a saved network is read from the OS password store
+  // (Keychain / Credential Manager) when the network is picked, into #password — the same value the
+  // run sends. By the time the user can press Run that read has finished, so an empty field for a
+  // selected WPA network is a real problem (no password saved, or it couldn't be read), not a
+  // "not loaded yet" state. A WPA/WPA2/WPA3 passphrase must be 8..63 chars (mirror core.py).
   const sec = ($("security") && $("security").value) || "";
   const pw = ($("password") && $("password").value) || "";
-  // Only flag a password that is actually present but the wrong length. An empty field here usually
-  // means it just hasn't loaded yet (it is fetched on demand), not that the network is open — so
-  // don't nag about length 0, or a valid saved password gets a false warning.
-  if (ssid && pw.length > 0 && ["Any", "WPA", "WPA2", "WPA3"].includes(sec) && (pw.length < 8 || pw.length > 63))
-    probs.push({ key: "wifipw", icon: "#i-wifi", k: "Пароль Wi-Fi", v: "Неверная длина", fix: "quickNet",
-      title: "Проверьте пароль Wi-Fi",
-      why: "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.", whyP: { ssid } });
+  if (ssid && ["Any", "WPA", "WPA2", "WPA3"].includes(sec)) {
+    if (pw.length === 0)
+      probs.push({ key: "wifipw", icon: "#i-wifi", k: "Пароль Wi-Fi", v: "Не задан", fix: "quickNet",
+        title: "У сети нет сохранённого пароля",
+        why: "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.", whyP: { ssid } });
+    else if (pw.length < 8 || pw.length > 63)
+      probs.push({ key: "wifipw", icon: "#i-wifi", k: "Пароль Wi-Fi", v: "Неверная длина", fix: "quickNet",
+        title: "Проверьте пароль Wi-Fi",
+        why: "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.", whyP: { ssid } });
+  }
   return probs;
 }
 function actWifi() { return (($("ssid") && $("ssid").value) || ($("quickNet") && $("quickNet").value) || "").trim(); }
@@ -5121,6 +5158,9 @@ async function loadSettings(applyLast) {
   $("wideOn").checked = WIDE;
   try { localStorage.setItem("wide", WIDE ? "1" : "0"); } catch {}
   applyWide();
+  ACTCARDW = (typeof s.ui.actcard_w === "number" && s.ui.actcard_w >= 240 && s.ui.actcard_w <= 640) ? s.ui.actcard_w : 0;  // dragged card width
+  applyActCardW();
+  try { localStorage.setItem("actcardw", String(ACTCARDW || 0)); } catch {}
   try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
   if (!FESTIVE && window.stopFestive) window.stopFestive();
   $("gpuAccel").checked = s.ui.gpu_accel === true;
@@ -5869,6 +5909,55 @@ $("wideOn").onchange = () => {
   applyWide();
   api("/api/settings/ui", { wide: WIDE });
 };
+// Draggable divider between the device card and the state panel: the user sets the card's width.
+(function setupActSplit() {
+  const split = $("actSplit");
+  if (!split) return;
+  const row = () => document.querySelector("#p-activate .actrow");
+  const card = () => { const r = row(); return r && r.querySelector(":scope > .card"); };
+  const clampW = w => {
+    const r = row(); const max = r ? Math.max(240, Math.min(640, r.getBoundingClientRect().width - 300)) : 560;
+    return Math.round(Math.max(240, Math.min(max, w)));
+  };
+  const persist = () => { try { localStorage.setItem("actcardw", String(ACTCARDW || 0)); } catch {} api("/api/settings/ui", { actcard_w: ACTCARDW || 0 }); };
+  let startX = 0, startW = 0, dragging = false;
+  const onMove = e => {
+    if (!dragging) return;
+    ACTCARDW = clampW(startW + (e.clientX - startX));
+    const r = row(); if (r) r.style.setProperty("--actcard-w", ACTCARDW + "px");
+    e.preventDefault();
+  };
+  const onUp = () => {
+    if (!dragging) return;
+    dragging = false; split.classList.remove("drag");
+    const r = row(); if (r) r.classList.remove("dragging");
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    persist();
+  };
+  split.addEventListener("pointerdown", e => {
+    const c = card(); if (!c) return;
+    dragging = true; startX = e.clientX; startW = c.getBoundingClientRect().width;
+    split.classList.add("drag");
+    const r = row(); if (r) r.classList.add("dragging");
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    e.preventDefault();
+  });
+  split.addEventListener("dblclick", () => {  // reset to the default width
+    ACTCARDW = 0;
+    const r = row(); if (r) r.style.removeProperty("--actcard-w");
+    try { localStorage.removeItem("actcardw"); } catch {}
+    api("/api/settings/ui", { actcard_w: 0 });
+  });
+  split.addEventListener("keydown", e => {  // arrow keys nudge width by 20px
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const c = card(); if (!c) return;
+    ACTCARDW = clampW((ACTCARDW || c.getBoundingClientRect().width) + (e.key === "ArrowRight" ? 20 : -20));
+    const r = row(); if (r) r.style.setProperty("--actcard-w", ACTCARDW + "px");
+    persist(); e.preventDefault();
+  });
+})();
 function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
 $("confirmRun").onchange = () => { api("/api/settings/ui", { confirm_run: $("confirmRun").checked }); };

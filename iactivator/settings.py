@@ -204,6 +204,9 @@ def save_ui(values: dict) -> None:
             data["ui"]["a11y"] = values["a11y"]
         if isinstance(values.get("wide"), bool):
             data["ui"]["wide"] = values["wide"]
+        if isinstance(values.get("actcard_w"), (int, float)) and not isinstance(values.get("actcard_w"), bool):
+            w = int(values["actcard_w"])
+            data["ui"]["actcard_w"] = w if 240 <= w <= 640 else 0
         if isinstance(values.get("gpu_accel"), bool):
             data["ui"]["gpu_accel"] = values["gpu_accel"]
         if isinstance(values.get("start_top"), bool):
