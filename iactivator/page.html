@@ -488,6 +488,8 @@
   .chero-art svg { width:100%; height:100%; }
   .chero b { font-size:15px; }
   .chero p { color:var(--muted); font-size:12.5px; max-width:380px; margin:2px 0 0; line-height:1.4; }
+  /* The Activation screen uses the full window width (other pages stay capped at 980px). */
+  #p-activate { max-width:none; }
   /* Compact spacing on the main (Activation) page so it fits without scrolling. */
   #p-activate .card { padding:13px 16px; }
   #p-activate .card + .card, #p-activate .grid + .card, #p-activate .card + .grid { margin-top:8px; }
@@ -4606,7 +4608,10 @@ function actProblems() {
   // run doesn't fail with a toast. A WPA/WPA2/WPA3 passphrase must be 8..63 chars (mirror core.py).
   const sec = ($("security") && $("security").value) || "";
   const pw = ($("password") && $("password").value) || "";
-  if (ssid && ["Any", "WPA", "WPA2", "WPA3"].includes(sec) && (pw.length < 8 || pw.length > 63))
+  // Only flag a password that is actually present but the wrong length. An empty field here usually
+  // means it just hasn't loaded yet (it is fetched on demand), not that the network is open — so
+  // don't nag about length 0, or a valid saved password gets a false warning.
+  if (ssid && pw.length > 0 && ["Any", "WPA", "WPA2", "WPA3"].includes(sec) && (pw.length < 8 || pw.length > 63))
     probs.push({ key: "wifipw", icon: "#i-wifi", k: "Пароль Wi-Fi", v: "Неверная длина", fix: "quickNet",
       title: "Проверьте пароль Wi-Fi",
       why: "Пароль сети «{ssid}» должен быть от 8 до 63 символов. Задайте правильный пароль в разделе Wi-Fi или выберите другую сеть.", whyP: { ssid } });
