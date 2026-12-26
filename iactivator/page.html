@@ -488,8 +488,10 @@
   .chero-art svg { width:100%; height:100%; }
   .chero b { font-size:15px; }
   .chero p { color:var(--muted); font-size:12.5px; max-width:380px; margin:2px 0 0; line-height:1.4; }
-  /* The Activation screen uses the full window width (other pages stay capped at 980px). */
+  /* The Activation screen uses the full window width by default (other pages stay capped at 980px);
+     the "Широкий экран активации" setting can cap it back to a centered column. */
   #p-activate { max-width:none; }
+  html.act-narrow #p-activate { max-width:1040px; }
   /* Compact spacing on the main (Activation) page so it fits without scrolling. */
   #p-activate .card { padding:13px 16px; }
   #p-activate .card + .card, #p-activate .grid + .card, #p-activate .card + .grid { margin-top:8px; }
@@ -1293,6 +1295,8 @@
         <small>Лёгкие праздничные эффекты по датам (снег на Новый год, сердечки, тыквы и т.п.) и короткое поздравление. Выключите, если не нужны. Их также можно включать и выключать кликом по логотипу.</small></span></label>
       <label class="sw"><input type="checkbox" id="a11yOn"><span class="t">Озвучивание для незрячих
         <small>Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.</small></span></label>
+      <label class="sw"><input type="checkbox" id="wideOn" checked><span class="t">Широкий экран активации
+        <small>Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.</small></span></label>
       <label class="sw" id="gpuRow" style="display:none"><input type="checkbox" id="gpuAccel"><span class="t">Аппаратное ускорение графики
         <small>По умолчанию интерфейс рисует процессор — это надёжно на старых видеокартах. Если изображение дёргается, включите: рисование возьмёт на себя видеочип и разгрузит процессор. Если появятся артефакты — выключите.</small></span></label>
       <p class="hint" id="gpuNote" style="display:none;margin:-4px 0 0 52px">Перезапустите программу, чтобы применить.</p>
@@ -1643,6 +1647,10 @@ let FESTIVE = true;  // holiday graphics (snow, hearts…); off via Settings or 
 try { if (localStorage.getItem("festive") === "0") FESTIVE = false; } catch {}
 let A11Y = false;  // "Озвучивание для незрячих": announce section changes via the SR-only live region
 try { if (localStorage.getItem("a11y") === "1") A11Y = true; } catch {}
+let WIDE = true;  // "Широкий экран активации": stretch #p-activate to the full window width
+try { if (localStorage.getItem("wide") === "0") WIDE = false; } catch {}
+function applyWide() { document.documentElement.classList.toggle("act-narrow", !WIDE); }
+applyWide();
 // Speak a short message through the screen reader (only when the setting is on). Clearing first
 // forces the live region to re-announce even if the text repeats.
 function announce(msg) {
@@ -1692,6 +1700,8 @@ const T_EN = {
   "Как подключить устройство": "How to connect a device",
   "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Connect the iPhone with a cable and unlock the screen — the activation options will appear here.",
   "Озвучивание для незрячих": "Voice feedback for blind users",
+  "Широкий экран активации": "Full-width Activation screen",
+  "Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.": "Stretch the Activation screen to the full window width. Turn it off for a narrower, centered layout.",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "A screen reader (NVDA, VoiceOver) reads the opened section aloud. Button labels, status and errors are read even without this — turn it on for spoken cues when navigating.",
   "Озвучивание включено": "Voice feedback on",
   "Закреплённый активатор: поверх окон и компактно": "Pinned activator: on top and compact",
@@ -2124,6 +2134,8 @@ const T_UK = {
   "Как подключить устройство": "Як підключити пристрій",
   "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Під’єднайте iPhone кабелем і розблокуйте екран — параметри активації з’являться тут.",
   "Озвучивание для незрячих": "Озвучення для незрячих",
+  "Широкий экран активации": "Широкий екран активації",
+  "Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.": "Розтягувати екран «Активація» на всю ширину вікна. Вимкніть — вміст стане вужчим і по центру.",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Екранний диктор (NVDA, VoiceOver) озвучує відкритий розділ. Підписи кнопок, статус і помилки читаються й без цього — увімкніть для голосових підказок під час переходів.",
   "Озвучивание включено": "Озвучення увімкнено",
   "Закреплённый активатор: поверх окон и компактно": "Закріплений активатор: поверх вікон і компактно",
@@ -2549,6 +2561,8 @@ const T_PL = {
   "Как подключить устройство": "Jak podłączyć urządzenie",
   "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Podłącz iPhone’a kablem i odblokuj ekran — opcje aktywacji pojawią się tutaj.",
   "Озвучивание для незрячих": "Udźwiękowienie dla niewidomych",
+  "Широкий экран активации": "Pełnoszerokościowy ekran aktywacji",
+  "Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.": "Rozciągaj ekran „Aktywacja” na całą szerokość okna. Wyłącz, aby zawartość była węższa i wyśrodkowana.",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Czytnik ekranu (NVDA, VoiceOver) odczytuje otwartą sekcję na głos. Etykiety przycisków, status i błędy są odczytywane także bez tego — włącz, aby słyszeć podpowiedzi przy przechodzeniu.",
   "Озвучивание включено": "Udźwiękowienie włączone",
   "Закреплённый активатор: поверх окон и компактно": "Przypięty aktywator: na wierzchu i kompaktowo",
@@ -3077,6 +3091,8 @@ const T_ES = {
   "Как подключить устройство": "Cómo conectar un dispositivo",
   "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Conecta el iPhone con un cable y desbloquea la pantalla: las opciones de activación aparecerán aquí.",
   "Озвучивание для незрячих": "Locución para personas ciegas",
+  "Широкий экран активации": "Pantalla de activación a todo el ancho",
+  "Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.": "Estira la pantalla «Activación» a todo el ancho de la ventana. Desactívalo para un diseño más estrecho y centrado.",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Un lector de pantalla (NVDA, VoiceOver) lee en voz alta la sección abierta. Las etiquetas de los botones, el estado y los errores se leen incluso sin esto; actívalo para oír indicaciones al navegar.",
   "Озвучивание включено": "Locución activada",
   "Закреплённый активатор: поверх окон и компактно": "Activador fijado: encima y compacto",
@@ -3605,6 +3621,8 @@ const T_DE = {
   "Как подключить устройство": "Gerät anschließen",
   "Подключите iPhone кабелем и разблокируйте экран — параметры активации появятся здесь.": "Verbinden Sie das iPhone per Kabel und entsperren Sie den Bildschirm — die Aktivierungsoptionen erscheinen hier.",
   "Озвучивание для незрячих": "Sprachausgabe für blinde Nutzer",
+  "Широкий экран активации": "Aktivierungsbildschirm in voller Breite",
+  "Растягивать экран «Активация» на всю ширину окна. Выключите — контент станет уже и по центру.": "Den Aktivierungsbildschirm auf die volle Fensterbreite strecken. Ausschalten für ein schmaleres, zentriertes Layout.",
   "Экранный диктор (NVDA, VoiceOver) проговаривает открытый раздел вслух. Подписи кнопок, статус и ошибки читаются и без этого — включите для голосовых подсказок при переходах.": "Ein Screenreader (NVDA, VoiceOver) liest den geöffneten Bereich vor. Schaltflächen-Beschriftungen, Status und Fehler werden auch ohne dies vorgelesen — zum Vorlesen von Hinweisen beim Wechseln einschalten.",
   "Озвучивание включено": "Sprachausgabe ein",
   "Закреплённый активатор: поверх окон и компактно": "Angeheftetes Fenster: im Vordergrund und kompakt",
@@ -5099,6 +5117,10 @@ async function loadSettings(applyLast) {
   A11Y = s.ui.a11y === true;  // screen-reader announcements, default off
   $("a11yOn").checked = A11Y;
   try { localStorage.setItem("a11y", A11Y ? "1" : "0"); } catch {}
+  WIDE = s.ui.wide !== false;  // full-width Activation screen, default on
+  $("wideOn").checked = WIDE;
+  try { localStorage.setItem("wide", WIDE ? "1" : "0"); } catch {}
+  applyWide();
   try { localStorage.setItem("festive", FESTIVE ? "1" : "0"); } catch {}
   if (!FESTIVE && window.stopFestive) window.stopFestive();
   $("gpuAccel").checked = s.ui.gpu_accel === true;
@@ -5840,6 +5862,12 @@ $("a11yOn").onchange = () => {
   try { localStorage.setItem("a11y", A11Y ? "1" : "0"); } catch {}
   api("/api/settings/ui", { a11y: A11Y });
   if (A11Y) announce(T("Озвучивание включено"));  // confirm aloud that it is now on
+};
+$("wideOn").onchange = () => {
+  WIDE = $("wideOn").checked;
+  try { localStorage.setItem("wide", WIDE ? "1" : "0"); } catch {}
+  applyWide();
+  api("/api/settings/ui", { wide: WIDE });
 };
 function applyStartTop(on) { document.documentElement.classList.toggle("start-top", !!on); }
 $("startTop").onchange = () => { applyStartTop($("startTop").checked); api("/api/settings/ui", { start_top: $("startTop").checked }); };
