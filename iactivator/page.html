@@ -571,9 +571,13 @@
   html.noanim .fstep.doing .fnum::after { animation:none; }
   @media (prefers-reduced-motion:reduce){ .fstep.doing .fnum::after { animation:none; } }
 
-  /* Collapsible config form (revealed by "Изменить") */
+  /* Config form (revealed by "Изменить"): it lives in the right column of the activation row,
+     taking the empty space beside the device card instead of dropping below. */
   #actConfig[hidden] { display:none; }
-  #p-activate .actrow + #actConfig { margin-top:8px; }
+  #p-activate .actrow > #actConfig { flex:1; min-width:0; align-self:stretch; }
+  #p-activate #actPanel.hid { display:none; }
+  /* When it stacks (narrow), it is a full-width block under the card again. */
+  @media (max-width:880px){ #p-activate .actrow > #actConfig { width:auto; } }
   /* In the narrow left column the device toolbar must wrap, or the select collapses and the
      PDF / Passport buttons run off the card — mirror the phone-width rule at every width here. */
   #p-activate .actrow .dev { flex-wrap:wrap; row-gap:8px; }
@@ -1097,9 +1101,10 @@
         </div>
       </div>
     </div>
-    </div>
 
     <div id="actConfig" hidden>
+    <div class="ap-head" style="margin:2px 2px 8px"><b>Режим активации</b>
+      <button type="button" class="ap-link" id="actConfigDone">Готово</button></div>
     <div class="card presets-bar">
       <span class="lbl" style="flex:none">Профиль</span>
       <select id="presetSel" style="max-width:240px"><option value="">— выберите профиль —</option></select>
@@ -1133,6 +1138,7 @@
       <span>Wi-Fi задан, но «Контролируемый режим» выключен — сеть потребует подтверждения на самом iPhone.</span>
     </div>
     </div><!-- /#actConfig -->
+    </div><!-- /.actrow -->
 
     <div class="card lockoffer" id="lockOffer" style="display:none">
       <div class="lo-head"><span class="lo-ic"><svg><use href="#i-alert"/></svg></span>
@@ -1711,6 +1717,7 @@ const T_EN = {
   "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "No password is saved for “{ssid}” (or it couldn’t be read from the store). Open the Wi-Fi section, select this network and re-enter the password — it will be saved and filled in at launch.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Connect the iPhone to the computer with a cable. 2. Unlock the screen and tap “Trust”. 3. The device will appear here by itself — if not, press “Refresh”.",
   "Резюме запуска": "Run summary",
+  "Режим активации": "Activation mode",
   "Проверка перед запуском": "Pre-flight check",
   "Ход активации": "Activation progress",
   "Изменить": "Edit",
@@ -2148,6 +2155,7 @@ const T_UK = {
   "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Для мережі «{ssid}» не збережено пароль (або його не вдалося прочитати зі сховища). Відкрийте розділ Wi-Fi, виберіть цю мережу та введіть пароль заново — він збережеться й підставиться під час запуску.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Під’єднайте iPhone кабелем до комп’ютера. 2. Розблокуйте екран і натисніть «Довіряти». 3. Пристрій з’явиться тут сам — якщо ні, натисніть «Оновити».",
   "Резюме запуска": "Підсумок запуску",
+  "Режим активации": "Режим активації",
   "Проверка перед запуском": "Перевірка перед запуском",
   "Ход активации": "Хід активації",
   "Изменить": "Змінити",
@@ -2578,6 +2586,7 @@ const T_PL = {
   "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Dla sieci „{ssid}” nie zapisano hasła (lub nie udało się go odczytać z magazynu). Otwórz sekcję Wi-Fi, wybierz tę sieć i wpisz hasło ponownie — zostanie zapisane i wprowadzone przy uruchomieniu.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Podłącz iPhone’a kablem do komputera. 2. Odblokuj ekran i naciśnij „Ufaj”. 3. Urządzenie pojawi się tutaj samo — jeśli nie, naciśnij „Odśwież”.",
   "Резюме запуска": "Podsumowanie uruchomienia",
+  "Режим активации": "Tryb aktywacji",
   "Проверка перед запуском": "Kontrola przed uruchomieniem",
   "Ход активации": "Postęp aktywacji",
   "Изменить": "Zmień",
@@ -3111,6 +3120,7 @@ const T_ES = {
   "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "No hay contraseña guardada para «{ssid}» (o no se pudo leer del almacén). Abre la sección Wi-Fi, selecciona esta red y vuelve a introducir la contraseña: se guardará y se usará al iniciar.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Conecta el iPhone al ordenador con un cable. 2. Desbloquea la pantalla y toca «Confiar». 3. El dispositivo aparecerá aquí solo; si no, pulsa «Actualizar».",
   "Резюме запуска": "Resumen de ejecución",
+  "Режим активации": "Modo de activación",
   "Проверка перед запуском": "Comprobación previa",
   "Ход активации": "Progreso de la activación",
   "Изменить": "Editar",
@@ -3644,6 +3654,7 @@ const T_DE = {
   "Для сети «{ssid}» не сохранён пароль (или его не удалось прочитать из хранилища). Откройте раздел Wi-Fi, выберите эту сеть и введите пароль заново — он сохранится и подставится при запуске.": "Für „{ssid}“ ist kein Passwort gespeichert (oder es ließ sich nicht aus dem Speicher lesen). Öffnen Sie den WLAN-Bereich, wählen Sie dieses Netzwerk und geben Sie das Passwort erneut ein — es wird gespeichert und beim Start eingesetzt.",
   "1. Подключите iPhone кабелем к компьютеру. 2. Разблокируйте экран и нажмите «Доверять». 3. Устройство появится здесь само — если нет, нажмите «Обновить».": "1. Verbinden Sie das iPhone per Kabel mit dem Computer. 2. Entsperren Sie den Bildschirm und tippen Sie auf „Vertrauen“. 3. Das Gerät erscheint hier von selbst — falls nicht, drücken Sie „Aktualisieren“.",
   "Резюме запуска": "Zusammenfassung des Starts",
+  "Режим активации": "Aktivierungsmodus",
   "Проверка перед запуском": "Prüfung vor dem Start",
   "Ход активации": "Aktivierungsfortschritt",
   "Изменить": "Ändern",
@@ -4610,6 +4621,11 @@ let _mascotHadDev = false;
 function setStage() {
   const hasDev = !!$("device").value;
   const busy = $("bar").classList.contains("busy");
+  // While a run is in progress (or no device), the config form must not cover the panel —
+  // the progress/empty view lives in #actPanel. Collapse it without recursing back here.
+  if ((busy || !hasDev) && $("actConfig") && !$("actConfig").hidden) {
+    $("actConfig").hidden = true; const _p = $("actPanel"); if (_p) _p.classList.remove("hid");
+  }
   // Four-state activation machine: empty → ready ⇄ warn → progress.
   const probs = (hasDev && !busy) ? actProblems() : [];
   const state = busy ? "progress" : !hasDev ? "empty" : probs.length ? "warn" : "ready";
@@ -4771,12 +4787,20 @@ function setStepWarn(on, label) {
     if (badge) badge.hidden = true;
   }
 }
-// Reveal the (collapsed) configuration form and focus a field, from an "Изменить" / "Выбрать" link.
+// Reveal the configuration form (right column, in place of the state panel) and focus a field,
+// from an "Изменить" / "Выбрать" link. On narrow screens it stacks below the device card.
 function openActConfig(focusId) {
   const c = $("actConfig"); if (!c) return;
   c.hidden = false;
+  const p = $("actPanel"); if (p) p.classList.add("hid");
   c.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "nearest" });
   if (focusId && $(focusId)) setTimeout(() => $(focusId).focus(), reduceMotion() ? 0 : 180);
+}
+// Collapse the config form and bring the state panel (summary / pre-flight) back.
+function closeActConfig() {
+  const c = $("actConfig"); if (c) c.hidden = true;
+  const p = $("actPanel"); if (p) p.classList.remove("hid");
+  setStage();
 }
 // ---- Apple driver (Windows) ----
 const DRIVER_FIX = { install: "Установить Apple Devices", restart: "Перезапустить службу Apple",
@@ -6357,6 +6381,7 @@ $("start").onclick = start;
 // Activation state panel: "Изменить" / "Выбрать" reveal the collapsed config form and focus a field.
 $("apEditSummary").onclick = () => openActConfig("language");
 $("apEditPre").onclick = () => openActConfig("quickNet");
+$("actConfigDone").onclick = () => closeActConfig();
 $("apPreRows").addEventListener("click", e => {
   const b = e.target.closest("[data-fix]"); if (b) openActConfig(b.dataset.fix);
 });
