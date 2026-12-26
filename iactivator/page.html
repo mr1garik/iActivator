@@ -4597,11 +4597,6 @@ function actProblems() {
     probs.push({ key: "lock", err: true, icon: "#i-alert", k: "Блокировка активации", v: "Привязан к iCloud",
       title: "iPhone привязан к iCloud (Блокировка активации)",
       why: "Программа не обходит блокировку. Снимите её законно — входом владельца по Apple ID или код-паролю (кнопка ниже)." });
-  const b = info && info.battery;
-  if (b && b.level != null && b.level < 20)
-    probs.push({ key: "battery", icon: "#i-bolt", k: "Заряд", v: `${b.level}%`,
-      title: "Низкий заряд аккумулятора",
-      why: "Заряд {lvl}% — активация может прерваться. Подключите iPhone к зарядке или зарядите примерно до 20 %.", whyP: { lvl: b.level } });
   const ssid = actWifi();
   if ($("supervise") && $("supervise").checked && !ssid)
     probs.push({ key: "wifi", icon: "#i-wifi", k: "Wi-Fi сеть", v: "Не выбрана", fix: "quickNet",
