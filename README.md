@@ -134,6 +134,14 @@ The app will not activate an iPhone with Activation Lock (iCloud) enabled: the o
 - **Mac:** `dist/iActivator.app` — move it to Applications. Built locally with `./build_mac.sh`.
 - **Windows:** double-click `build_windows.bat` on a Windows machine (needs Python 3.12 from python.org; [Inno Setup 6](https://jrsoftware.org/isdl.php) for the installer). It makes `dist\iActivator-windows-setup.exe` and `dist\iActivator-windows-portable.zip`. You'll also need "Apple Devices" from the Microsoft Store or iTunes to talk to the iPhone.
 - **Build both from GitHub:** upload the folder and run the **build** workflow on the Actions tab — GitHub builds the `.exe` and the Mac version and publishes a release.
+- **Linux (run from source):** there's no packaged Linux download yet, but the app runs from source on any distro (GNOME, KDE, …) — the core uses [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), which is Linux-native. You need `usbmuxd` running (so the iPhone is seen over USB), Python 3.10+, and a WebView backend — either the system **WebKitGTK** (`python3-gi` + `gir1.2-webkit2-4.1`) or **Qt** (`pip install pyqt6 pyqt6-webengine`). Quick start:
+  ```bash
+  # Debian/Ubuntu example (package names vary by distro)
+  sudo apt install usbmuxd python3-gi gir1.2-webkit2-4.1 python3-venv git
+  git clone https://github.com/mr1garik/iActivator.git && cd iActivator
+  ./run-linux.sh          # creates a venv, installs deps, and launches
+  ```
+  `run-linux.sh` makes a `--system-site-packages` venv so the system WebKitGTK is visible. On Linux, Wi-Fi passwords use the Secret Service (or a local fallback file if it's unavailable).
 
 The interface opens in its own window (WebKit on Mac, Edge WebView2 on Windows). On Windows the built-in browser runs more economically (lower RAM), the close button minimizes to the tray, and Settings → Startup has a "Launch with Windows" option. On macOS there are "Show window" and "Quit" items in the menu bar. The window fits the screen (no overflow at 125–150% scaling) and remembers its size and position.
 

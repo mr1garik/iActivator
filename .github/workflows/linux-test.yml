@@ -1,0 +1,24 @@
+# Keeps Linux support working: runs the test suite on Ubuntu for every push and PR.
+# There is no packaged Linux download — the app runs from source on Linux (see run-linux.sh /
+# README). This job proves the core (pymobiledevice3-based) and the tests stay green on Linux.
+name: linux-test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -c constraints.txt
+      - name: Run tests
+        run: python -m unittest discover tests
