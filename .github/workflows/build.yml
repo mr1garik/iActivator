@@ -84,9 +84,17 @@ jobs:
   # The regular build above is Apple Silicon (arm64). This is a separate download; the app's updater
   # picks the right one by CPU. The pinned cryptography (50.x) ships arm64-only macOS wheels, so this
   # job overrides it to 44.0.0 (still >=43, which pymobiledevice3 needs), whose wheels include x86_64.
+  # Runs AFTER the draft release is created, then uploads its asset to that draft itself. Intel
+  # (macos-13) runners are often scarce and can sit queued for a long time; decoupling it this way
+  # means that scarcity never blocks the Windows + Apple-Silicon release — the Intel download simply
+  # attaches to the draft whenever its runner frees up (re-run this job alone if it was unavailable).
   build-macos-intel:
+    needs: [release]
+    if: ${{ always() && needs.release.result == 'success' }}
     runs-on: macos-13
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -114,11 +122,18 @@ jobs:
         with:
           name: iActivator-macOS-intel
           path: dist/iActivator-macos-intel.zip
+      - name: Attach to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
+          gh release upload "v${ver}" dist/iActivator-macos-intel.zip --clobber --repo "${GITHUB_REPOSITORY}"
 
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   release:
-    needs: [build-windows, build-macos, build-macos-intel]
+    needs: [build-windows, build-macos]
     # Ship as soon as Windows is built. macOS is still awaited (so its asset attaches when it
     # builds), but a cancelled or unavailable macOS runner no longer discards the whole release:
     # the draft gets the fresh Windows build and is flagged "macOS pending" (see the notes step).
@@ -154,6 +169,9 @@ jobs:
             printf '\n> ⚠️ Pending build(s):%s — the asset for this version was not attached (a CI runner was unavailable). Re-run the missing build job; do not publish until the asset appears.\n' "$missing" >> RELEASE_BODY.md
             echo "Flagged pending:$missing"
           fi
+          # The Intel (x86_64) macOS build runs after this job and uploads itself, so it may not be
+          # attached yet when you open the draft — wait for the build-macos-intel job to finish.
+          printf '\n> ℹ️ The Intel Mac build (`iActivator-macos-intel.zip`, beta) attaches separately once its runner is free — wait for the build-macos-intel job before publishing if you want it included.\n' >> RELEASE_BODY.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
@@ -167,5 +185,4 @@ jobs:
             artifacts/**/iActivator-windows-setup.exe
             artifacts/**/iActivator-windows-portable.zip
             artifacts/**/iActivator-macos.zip
-            artifacts/**/iActivator-macos-intel.zip
             SHA256SUMS.txt
