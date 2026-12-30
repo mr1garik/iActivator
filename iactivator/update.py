@@ -133,11 +133,17 @@ def _clean_notes(body: str, max_lines: int = 12, max_chars: int = 900) -> str:
 # no administrator rights); the portable variant is a zipped folder and is updated by hand.
 ASSET_WINDOWS = "iActivator-windows-setup.exe"
 ASSET_WINDOWS_PORTABLE = "iActivator-windows-portable.zip"
-ASSET_MACOS = "iActivator-macos.zip"
+ASSET_MACOS = "iActivator-macos.zip"            # Apple Silicon (arm64)
+ASSET_MACOS_INTEL = "iActivator-macos-intel.zip"  # Intel (x86_64) Macs
 
 
 def _asset_name() -> str:
-    return ASSET_WINDOWS if sys.platform == "win32" else ASSET_MACOS
+    if sys.platform == "win32":
+        return ASSET_WINDOWS
+    # macOS: Intel Macs need the x86_64 build; Apple Silicon takes the arm64 one. (Under Rosetta
+    # machine() reports x86_64, which is correct — such a process is the Intel build anyway.)
+    import platform
+    return ASSET_MACOS_INTEL if platform.machine() == "x86_64" else ASSET_MACOS
 
 
 def _error_kind(e: BaseException) -> str:
