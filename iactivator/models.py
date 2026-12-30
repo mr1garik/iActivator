@@ -65,31 +65,50 @@ def model_name(product_type: Optional[str]) -> str:
     return IPHONES.get(product_type or "") or IPADS.get(product_type or "", product_type or "iPhone")
 
 
-# Which stylized silhouette (iFlasher catalog id) best fits a model's body. Coarse on purpose:
-# one line drawing per body generation. The exact model name is shown as text; the silhouette
-# is only decoration, so an unmapped / newer model (and every iPad) falls back to a generic
-# outline in the UI rather than a wrong-looking guess.
+# Which stylized front-view render best fits a model's body. Coarse on purpose: one drawing per
+# body generation (iPhone families; iPads split only into home-button "classic" vs bezel-less
+# "modern"). The exact model name is shown as text, so the render is only decoration — an
+# unmapped / newer model falls back to a generic outline in the UI rather than a wrong-looking guess.
 DEVICE_ART = {}
 for _ids, _art in (
-    ("3,1 3,2 3,3 4,1 5,1 5,2 5,3 5,4 6,1 6,2 8,4", "iphone-5"),
-    ("7,1 7,2 8,1 8,2 9,1 9,2 9,3 9,4 10,1 10,2 10,4 10,5 12,8 14,6", "iphone-6-7-8"),
-    ("10,3 10,6 11,2 11,4 11,6 11,8", "iphone-x-xs"),
-    ("12,1 12,3 12,5", "iphone-11-pro"),
-    ("13,1 13,2 14,4 14,5 14,7 14,8 15,4 15,5 17,5", "iphone-12-13-14"),
-    ("13,3 13,4 14,2 14,3 15,2 15,3 16,1 16,2", "iphone-14-pro-15-pro"),
-    ("17,3 17,4", "iphone-16"),
-    ("17,1 17,2", "iphone-16-pro"),
-    ("18,3 18,4 18,5", "iphone-17"),
-    ("18,1 18,2", "iphone-17-pro"),
-    ("19,2 19,3 19,7", "iphone-18-pro"),
+    ("3,1 3,2 3,3 4,1 5,1 5,2 5,3 5,4 6,1 6,2 8,4", "iphone-5-5s-se1"),
+    ("7,1 7,2 8,1 8,2", "iphone-6-6s"),
+    ("9,1 9,2 9,3 9,4", "iphone-7-7plus"),
+    ("10,1 10,2 10,4 10,5 12,8 14,6", "iphone-8-se2-se3"),
+    ("10,3 10,6 11,2 11,4 11,6", "iphone-x-xs"),
+    ("11,8", "iphone-xr"),
+    ("12,1", "iphone-11"),
+    ("12,3 12,5", "iphone-11-pro"),
+    ("13,1 13,2", "iphone-12"),
+    ("13,3 13,4", "iphone-12-pro"),
+    ("14,4 14,5 14,7 14,8", "iphone-13-14"),
+    ("14,2 14,3", "iphone-13-pro"),
+    ("15,2 15,3", "iphone-14-pro"),
+    ("15,4 15,5", "iphone-15"),
+    ("16,1 16,2", "iphone-15-pro"),
+    # iPhone 17/18 have no dedicated render yet — their fronts match 16/16 Pro closely.
+    ("17,3 17,4 17,5 18,3 18,4 18,5", "iphone-16"),
+    ("17,1 17,2 18,1 18,2 19,2 19,3 19,7", "iphone-16-pro"),
 ):
     for _id in _ids.split():
         DEVICE_ART["iPhone" + _id] = _art
+for _ids, _art in (
+    ("2,1 2,2 2,3 2,4 3,1 3,2 3,3 3,4 3,5 3,6 6,11 6,12 7,5 7,6 7,11 7,12 11,6 11,7 12,1 12,2", "ipad-base-classic"),
+    ("13,18 13,19 15,7 15,8", "ipad-base-modern"),
+    ("2,5 2,6 2,7 4,4 4,5 4,6 4,7 4,8 4,9 5,1 5,2 11,1 11,2", "ipad-mini-classic"),
+    ("14,1 14,2 16,1 16,2", "ipad-mini-modern"),
+    ("4,1 4,2 4,3 5,3 5,4 11,3 11,4", "ipad-air-classic"),
+    ("13,1 13,2 13,16 13,17 14,8 14,9 14,10 14,11 15,3 15,4 15,5 15,6", "ipad-air-modern"),
+    ("6,3 6,4 6,7 6,8 7,1 7,2 7,3 7,4", "ipad-pro-classic"),
+    ("8,1 8,2 8,3 8,4 8,5 8,6 8,7 8,8 8,9 8,10 8,11 8,12 13,4 13,5 13,6 13,7 13,8 13,9 13,10 13,11 14,3 14,4 14,5 14,6 16,3 16,4 16,5 16,6", "ipad-pro-modern"),
+):
+    for _id in _ids.split():
+        DEVICE_ART["iPad" + _id] = _art
 
 
 def device_art(product_type: Optional[str]) -> Optional[str]:
-    """Silhouette id for a model's body (decoration only); None for iPads and unmapped/newer
-    models, which fall back to a generic phone outline in the UI."""
+    """Render id for a model's body (iPhone or iPad; decoration only). None for an unmapped/newer
+    model, which falls back to a generic outline in the UI."""
     return DEVICE_ART.get(product_type or "")
 
 

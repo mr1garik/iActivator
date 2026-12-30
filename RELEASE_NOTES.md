@@ -11,6 +11,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 
 ## ✨ New
 - **iPad support.** When you connect an iPad (or iPod touch), the whole screen now says "iPad" instead of "iPhone" — the steps, buttons, status and messages all follow the connected device. With nothing connected the wording is simply "iPhone or iPad". Activation itself works the same way through Apple's servers.
+- **New device artwork.** The device card now shows a cleaner front-view render that matches the connected model — every iPhone generation, plus iPads (home-button and modern bezel-less bodies).
 - **Intel Mac support (beta).** A separate `iActivator-macos-intel.zip` build runs on Intel Macs (e.g. a 2015 MacBook Pro), in addition to the Apple Silicon build. The in-app updater downloads the right one for your Mac automatically.
 
 ## ✨ Improved

@@ -47,15 +47,21 @@ class Region(unittest.TestCase):
 
 
 class DeviceArt(unittest.TestCase):
-    def test_known_models_map_to_a_silhouette(self):
-        self.assertEqual(models.device_art("iPhone16,1"), "iphone-14-pro-15-pro")  # 15 Pro
+    def test_known_models_map_to_a_render(self):
+        self.assertEqual(models.device_art("iPhone16,1"), "iphone-15-pro")  # 15 Pro
         self.assertEqual(models.device_art("iPhone17,3"), "iphone-16")
-        self.assertEqual(models.device_art("iPhone18,1"), "iphone-17-pro")
-        self.assertEqual(models.device_art("iPhone8,4"), "iphone-5")  # SE 1st gen
+        self.assertEqual(models.device_art("iPhone18,1"), "iphone-16-pro")  # 17 Pro → nearest render
+        self.assertEqual(models.device_art("iPhone8,4"), "iphone-5-5s-se1")  # SE 1st gen
 
-    def test_unknown_or_ipad_is_none(self):
+    def test_ipads_map_to_a_render(self):
+        self.assertEqual(models.device_art("iPad13,1"), "ipad-air-modern")   # iPad Air (2020)
+        self.assertEqual(models.device_art("iPad13,18"), "ipad-base-modern")  # iPad (2022)
+        self.assertEqual(models.device_art("iPad7,5"), "ipad-base-classic")   # iPad (2018), home button
+        self.assertEqual(models.device_art("iPad16,3"), "ipad-pro-modern")    # iPad Pro 11″ (M4)
+
+    def test_unknown_is_none(self):
         self.assertIsNone(models.device_art("iPhone99,9"))  # UI falls back to a generic outline
-        self.assertIsNone(models.device_art("iPad13,1"))
+        self.assertIsNone(models.device_art("iPad99,9"))
         self.assertIsNone(models.device_art(None))
         self.assertIsNone(models.device_art(""))
 
