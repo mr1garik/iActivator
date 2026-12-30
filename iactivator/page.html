@@ -1634,6 +1634,10 @@ let iflasherURL = "";  // set by the update check once iFlasher has a published 
 // Strings the server sends (step names, check names, journal text, device labels) are also
 // looked up here, so the backend keeps emitting Russian and the page translates for display.
 let LANG = "ru";
+// The word for the connected device, substituted into UI text so an iPad shows "iPad", an iPod
+// "iPod", and an iPhone "iPhone". When nothing is connected it's the neutral "iPhone или iPad"
+// (localized). UI strings are authored with the literal "iPhone"; T()/_dev() swap it to this.
+let DEV_NOUN = "iPhone";
 let LABELS = { enabled: false };  // sticker settings, filled by loadSettings
 try {
   const sl = localStorage.getItem("lang");
@@ -1684,6 +1688,7 @@ function announce(msg) {
   } catch {}
 }
 const T_EN = {
+  "iPhone или iPad": "iPhone or iPad",
   "Без активации": "Without activation",
   "пропустить экраны": "skip screens",
   "контролируемый": "supervised",
@@ -2125,6 +2130,7 @@ const T_EN = {
 
 };
 const T_UK = {
+  "iPhone или iPad": "iPhone або iPad",
   "Без активации": "Без активації",
   "пропустить экраны": "пропустити екрани",
   "контролируемый": "контрольований",
@@ -2559,6 +2565,7 @@ function cap(s) { return (LANG === "en" || LANG === "pl") && s ? String(s).repla
 // Any language falls back to English for strings it has not translated yet.
 // Core UI in more languages; anything missing falls back to English.
 const T_PL = {
+  "iPhone или iPad": "iPhone lub iPad",
   "Без активации": "Bez aktywacji",
   "пропустить экраны": "pomiń ekrany",
   "контролируемый": "nadzorowany",
@@ -3096,6 +3103,7 @@ const T_PL = {
 
 };
 const T_ES = {
+  "iPhone или iPad": "iPhone o iPad",
   "Без активации": "Sin activación",
   "пропустить экраны": "omitir pantallas",
   "контролируемый": "supervisado",
@@ -3633,6 +3641,7 @@ const T_ES = {
 
 };
 const T_DE = {
+  "iPhone или iPad": "iPhone oder iPad",
   "Без активации": "Ohne Aktivierung",
   "пропустить экраны": "Bildschirme überspringen",
   "контролируемый": "überwacht",
@@ -4170,7 +4179,12 @@ const T_DE = {
 
 };
 const T_DICTS = { en: T_EN, uk: T_UK, pl: T_PL, es: T_ES, de: T_DE };
-function T(s) { if (LANG === "ru" || s == null) return s; const d = T_DICTS[LANG]; return (d && d[s] != null ? d[s] : undefined) ?? T_EN[s] ?? s; }
+// Swap the authored "iPhone" for the connected device's word (iPad/iPod), or the neutral phrase
+// when nothing is connected. A no-op when the device is an iPhone or DEV_NOUN isn't set yet.
+function _dev(s) { return (s && DEV_NOUN && DEV_NOUN !== "iPhone" && s.indexOf("iPhone") >= 0) ? s.split("iPhone").join(DEV_NOUN) : s; }
+// Raw translation lookup, WITHOUT the device-word swap (used to build the neutral phrase itself).
+function _lookup(s) { return (LANG === "ru") ? s : (((T_DICTS[LANG] && T_DICTS[LANG][s] != null) ? T_DICTS[LANG][s] : undefined) ?? T_EN[s] ?? s); }
+function T(s) { return s == null ? s : _dev(_lookup(s)); }
 // T() with {placeholder} substitution (the RU source key keeps the placeholders, so translations do too).
 function TF(s, p) { let o = T(s); if (p) for (const k in p) o = o.split("{" + k + "}").join(p[k]); return o; }
 
@@ -4201,12 +4215,31 @@ function translateStatic() {
     const norm = key.replace(/\s+/g, " ");
     const hit = T_EN[key] !== undefined ? key : (T_EN[norm] !== undefined ? norm : null);
     if (hit) n.nodeValue = o.replace(key, T(hit));
+    else { const d = _dev(o); if (d !== o) n.nodeValue = d; }  // still swap iPhone→iPad etc. in untranslated static text
   }
+}
+// The word for the connected device: "iPad"/"iPod" by its ProductType, else "iPhone"; the neutral
+// "iPhone или iPad" when nothing is connected. info holds the current device (see loadInfo).
+function curDevNoun() {
+  const d = info, pt = String((d && d.model) || ""), nm = String((d && d.model_name) || "");
+  if (!d || !$("device").value) return _lookup("iPhone или iPad");  // neutral phrase, no device-word swap
+  if (pt.startsWith("iPad") || nm.startsWith("iPad")) return "iPad";
+  if (pt.startsWith("iPod") || nm.startsWith("iPod")) return "iPod";
+  return "iPhone";
+}
+// Recompute DEV_NOUN; if it changed, re-apply the static shell so its text follows (dynamic
+// containers re-render through T() on their own paths). Call after the device info loads/clears.
+function applyDevNoun() {
+  const n = curDevNoun();
+  if (n === DEV_NOUN) return;
+  DEV_NOUN = n;
+  translateStatic();
 }
 function applyLang(lang) {
   LANG = (lang === "ru" || T_DICTS[lang]) ? lang : "ru";
   try { localStorage.setItem("lang", LANG); } catch {}
   document.documentElement.lang = LANG;
+  DEV_NOUN = curDevNoun();  // keep the device word, but refresh the neutral phrase in the new language
   translateStatic();
   if (typeof labelNav === "function") labelNav();  // keep sidebar aria-labels in the chosen language
   refreshDynamic();
@@ -4908,6 +4941,7 @@ async function _pollDevices(full) {
     }
   }
   if (!res.length) {
+    info = null; applyDevNoun();  // back to the neutral "iPhone или iPad" wording
     fill($("device"), [[T("Подключите iPhone кабелем…"), ""]]);
     setConn("");
     if (cur) {
@@ -4970,8 +5004,9 @@ async function loadInfo(record) {
   const box = $("info");
   box.innerHTML = `<div class="empty">${T("Читаю данные…")}</div>`;
   const d = await api("/api/info", { serial: $("device").value, record: !!record });
-  if (d.error) { box.innerHTML = `<div class="empty">${T("Не удалось прочитать")}: ${esc(d.error)}</div>`; info = null; hideDevArt(); return; }
+  if (d.error) { box.innerHTML = `<div class="empty">${T("Не удалось прочитать")}: ${esc(d.error)}</div>`; info = null; hideDevArt(); applyDevNoun(); return; }
   info = d;
+  applyDevNoun();  // set the device word (iPhone/iPad/iPod) before the labels below render through T()
   const act = d.activation === "Activated" ? `<span class="good">${T("Активирован")}</span>`
             : d.activation === "Unactivated" ? `<span class="warn">${T("Не активирован")}</span>` : esc(d.activation);
   // third element (when present) is the raw text copied on click
@@ -5529,7 +5564,7 @@ function renderSteps(steps) {
     const [icon, color] = STEP_ICONS[s.status] || STEP_ICONS.pending;
     const cls = "step " + s.status + (s.status === "run" ? " spinning" : "");
     return `<div class="${cls}"><svg style="color:${color}"><use href="#${icon}"/></svg>`
-      + `<span>${esc(s.name)}${s.detail ? ` — <small>${esc(s.detail)}</small>` : ""}</span></div>`;
+      + `<span>${esc(_dev(s.name))}${s.detail ? ` — <small>${esc(_dev(s.detail))}</small>` : ""}</span></div>`;
   }).join("");
 }
 
@@ -5889,9 +5924,9 @@ async function pollLog() {
       if (logEntries.length > 5000) { logEntries = logEntries.slice(-4000); renderLog(); }
       else renderLog(res.entries);
       const last = res.entries.filter(e => e.level !== "debug").pop();
-      if (last) $("status").textContent = last.text;
+      if (last) $("status").textContent = _dev(last.text);
       const err = res.entries.filter(e => e.level === "error").pop();
-      if (err) showErrorToast(err.text);
+      if (err) showErrorToast(_dev(err.text));
     }
     logNext = res.next;
     renderSteps(res.steps);
@@ -6304,8 +6339,8 @@ function renderAbout() {
   if (!aboutData) return;
   const a = aboutData;
   $("ver").textContent = T("версия") + " " + a.version;
-  $("aboutVer").textContent = LANG === "en" ? "Version " + a.version + " · iPhone activation & setup"
-                                            : "Версия " + a.version + " · активация и настройка iPhone";
+  $("aboutVer").textContent = LANG === "en" ? "Version " + a.version + " · iPhone & iPad activation & setup"
+                                            : "Версия " + a.version + " · активация и настройка iPhone и iPad";
   $("aboutInfo").innerHTML = [["Версия", a.version], ["Система", a.system], ["Python", a.python],
     ["pymobiledevice3", a.pymobiledevice3], ["Папка данных", a.data_dir]]
     .map(([k, v]) => `<dt>${T(k)}</dt><dd>${esc(v)}</dd>`).join("");
@@ -6366,7 +6401,9 @@ async function init() {
   };
   $("uiLang").onchange = async () => { const v = $("uiLang").value; await api("/api/settings/ui", { lang: v }); applyLang(v); };
   document.documentElement.lang = LANG;
-  if (LANG !== "ru") { translateStatic(); $("status").textContent = T("Готово"); }
+  DEV_NOUN = _lookup("iPhone или iPad");   // neutral wording until a device connects
+  translateStatic();                 // run for every language so the device word applies (incl. RU)
+  if (LANG !== "ru") $("status").textContent = T("Готово");
   translateShell();
   renderAbout();              // re-render with the final language (settings may differ from the cached one)
   showSupport(aboutData);

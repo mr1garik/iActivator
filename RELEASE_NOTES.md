@@ -1,6 +1,6 @@
 # iActivator 3.1.7
 
-A free, open-source desktop app (Windows & macOS) for activating and setting up iPhones over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
+A free, open-source desktop app (Windows & macOS) for activating and setting up iPhones and iPads over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
 
 **Download**
 - **Windows:** `iActivator-windows-setup.exe` (installer, recommended) or `iActivator-windows-portable.zip` (no install)
@@ -10,6 +10,7 @@ A free, open-source desktop app (Windows & macOS) for activating and setting up 
 Already on 3.0.4 or later? The in-app update installs itself and keeps your history and settings — on Windows and macOS (it now picks the right Mac build for your chip automatically).
 
 ## ✨ New
+- **iPad support.** When you connect an iPad (or iPod touch), the whole screen now says "iPad" instead of "iPhone" — the steps, buttons, status and messages all follow the connected device. With nothing connected the wording is simply "iPhone or iPad". Activation itself works the same way through Apple's servers.
 - **Intel Mac support (beta).** A separate `iActivator-macos-intel.zip` build runs on Intel Macs (e.g. a 2015 MacBook Pro), in addition to the Apple Silicon build. The in-app updater downloads the right one for your Mac automatically.
 
 ## ✨ Improved
