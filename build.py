@@ -54,7 +54,11 @@ def pyinstaller_args(entry: str = "main.py", name: str = "iActivator", excludes:
     elif platform == "darwin":
         args += ["--icon", "assets/icon.icns"]
     else:
-        args += ["--onefile"]  # only for trying the build on Linux
+        # Linux: a folder build (packaged into an AppImage by the workflow). Ship pywebview's
+        # Qt WebEngine backend — the GTK/WebKit backend needs system libraries PyInstaller can't
+        # bundle. PyInstaller's PyQt6 hooks pull in the Qt runtime and QtWebEngineProcess.
+        args += ["--hidden-import", "PyQt6.QtWebEngineWidgets",
+                 "--collect-all", "PyQt6", "--collect-all", "qtpy"]
     if excludes:
         for module in EXCLUDES:
             args += ["--exclude-module", module]

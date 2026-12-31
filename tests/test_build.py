@@ -49,15 +49,22 @@ class Exclusions(unittest.TestCase):
 
 class Options(unittest.TestCase):
     def test_every_platform_gets_the_exclusions_and_the_page(self):
-        for platform in ("win32", "darwin"):
+        for platform in ("win32", "darwin", "linux"):
             with self.subTest(platform):
                 args = build.pyinstaller_args(platform=platform)
                 self.assertEqual(args.count("--exclude-module"), len(build.EXCLUDES))
                 self.assertTrue(any(a.startswith("iactivator/page.html") for a in args))
                 self.assertEqual(args[-1], "main.py")
-        # A folder on Windows (no unpacking at every start; the installer is made from it)
-        self.assertNotIn("--onefile", build.pyinstaller_args(platform="win32"))
-        self.assertNotIn("--onefile", build.pyinstaller_args(platform="darwin"))  # .app bundle
+        # A folder (not --onefile) everywhere: Windows installs from it, macOS is a .app bundle,
+        # Linux is packaged into an AppImage.
+        for platform in ("win32", "darwin", "linux"):
+            self.assertNotIn("--onefile", build.pyinstaller_args(platform=platform))
+
+    def test_linux_bundles_the_qt_webengine_backend(self):
+        # The GTK/WebKit backend can't be bundled, so the Linux build ships Qt WebEngine.
+        args = build.pyinstaller_args(platform="linux")
+        self.assertIn("PyQt6.QtWebEngineWidgets", args)
+        self.assertIn("PyQt6", args)
 
     def test_needed_packages_are_never_excluded(self):
         needed = {"pymobiledevice3", "cryptography", "requests", "keyring", "fpdf", "fontTools", "certifi",

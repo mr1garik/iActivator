@@ -1,11 +1,12 @@
 # iActivator 3.1.7
 
-A free, open-source desktop app (Windows & macOS) for activating and setting up iPhones and iPads over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
+A free, open-source desktop app (Windows, macOS & Linux) for activating and setting up iPhones and iPads over USB. It works through Apple's own servers — it does **not** bypass iCloud Activation Lock, MDM or supervision.
 
 **Download**
 - **Windows:** `iActivator-windows-setup.exe` (installer, recommended) or `iActivator-windows-portable.zip` (no install)
 - **macOS (Apple Silicon):** `iActivator-macos.zip`
 - **macOS (Intel):** `iActivator-macos-intel.zip`
+- **Linux (beta):** `iActivator-linux-x86_64.AppImage` — `chmod +x` it and run; needs `usbmuxd` installed
 
 Already on 3.0.4 or later? The in-app update installs itself and keeps your history and settings — on Windows and macOS (it now picks the right Mac build for your chip automatically).
 
@@ -13,6 +14,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 - **iPad support.** When you connect an iPad (or iPod touch), the whole screen now says "iPad" instead of "iPhone" — the steps, buttons, status and messages all follow the connected device. With nothing connected the wording is simply "iPhone or iPad". Activation itself works the same way through Apple's servers.
 - **New device artwork.** The device card now shows a cleaner front-view render that matches the connected model — every iPhone generation, plus iPads (home-button and modern bezel-less bodies).
 - **Intel Mac support (beta).** A separate `iActivator-macos-intel.zip` build runs on Intel Macs (e.g. a 2015 MacBook Pro), in addition to the Apple Silicon build. The in-app updater downloads the right one for your Mac automatically.
+- **Linux support (beta).** A packaged `iActivator-linux-x86_64.AppImage` now runs on Linux (x86_64) — download, make it executable, and run, no install needed. Make sure `usbmuxd` is installed so the device is detected. (Running from source is still supported too; see the README.)
 
 ## ✨ Improved
 - **A cleaner, roomier Activation screen.** When no phone is connected you now see a single focused card instead of a duplicated "connect your iPhone" message, so the compact window reads in full without scrolling. With a phone connected, the run-summary panel sizes to its content instead of stretching into a big empty box.
@@ -22,6 +24,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 ## 🐛 Fixed
 - **Wi-Fi passwords save again on macOS.** On some Macs the system keychain refused to store the password ("Can't store password on keychain… -67030"), so activation then failed with "password must be 8 to 63 characters" even when your password was correct. The app now keeps the password in a protected local file when the keychain won't take it, so your saved network works.
 - **Low charge no longer blocks activation.** A phone at low battery (even 3%) can be activated again — the app shows the charge but doesn't stop you.
+- **Language switching is more reliable.** Changing the interface language now takes effect immediately instead of waiting on a background save — fixing a case (reported on Linux) where the UI could stay on the previous language.
 
 ---
 

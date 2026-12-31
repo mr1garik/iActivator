@@ -308,6 +308,18 @@ class ReleaseNames(unittest.TestCase):
         self.assertIn(update.ASSET_WINDOWS, (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8"))
         self.assertIn(update.ASSET_MACOS, (ROOT / "build_mac.sh").read_text(encoding="utf-8"))
 
+    def test_asset_name_picks_the_linux_appimage(self):
+        orig = update.sys.platform
+        try:
+            update.sys.platform = "linux"
+            self.assertEqual(update._asset_name(), update.ASSET_LINUX)
+            update.sys.platform = "win32"
+            self.assertEqual(update._asset_name(), update.ASSET_WINDOWS)
+        finally:
+            update.sys.platform = orig
+        # CI builds and attaches this asset, so the updater's name must match what's published.
+        self.assertIn(update.ASSET_LINUX, (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8"))
+
 
 @unittest.skipIf(sys.platform == "win32" or not shutil.which("zip") or not shutil.which("unzip"), "needs zip/unzip")
 class ExtractedApp(unittest.TestCase):

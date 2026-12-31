@@ -135,11 +135,14 @@ ASSET_WINDOWS = "iActivator-windows-setup.exe"
 ASSET_WINDOWS_PORTABLE = "iActivator-windows-portable.zip"
 ASSET_MACOS = "iActivator-macos.zip"            # Apple Silicon (arm64)
 ASSET_MACOS_INTEL = "iActivator-macos-intel.zip"  # Intel (x86_64) Macs
+ASSET_LINUX = "iActivator-linux-x86_64.AppImage"  # Linux (x86_64), AppImage
 
 
 def _asset_name() -> str:
     if sys.platform == "win32":
         return ASSET_WINDOWS
+    if sys.platform.startswith("linux"):
+        return ASSET_LINUX
     # macOS: Intel Macs need the x86_64 build; Apple Silicon takes the arm64 one. (Under Rosetta
     # machine() reports x86_64, which is correct — such a process is the Intel build anyway.)
     import platform

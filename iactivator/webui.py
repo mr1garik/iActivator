@@ -1345,8 +1345,21 @@ def main():
         if sys.platform == "win32":
             tray.start_windows_tray(WINDOW, on_activate=activate_connected)
             webview.start()
-        else:
+        elif sys.platform == "darwin":
             webview.start(menu=tray.mac_menu(WINDOW, on_activate=activate_connected))  # macOS menu bar
+        else:
+            # Linux. No native menu bar / tray here. The packaged (PyInstaller) build ships the
+            # Qt WebEngine backend, since the GTK/WebKit backend relies on system libraries that
+            # can't be bundled; running from source keeps pywebview's own auto-detection (GTK if
+            # the system has it, else Qt).
+            if getattr(sys, "frozen", False):
+                import os
+                # A bundled QtWebEngine can't use Chromium's user-namespace sandbox; without this
+                # the renderer process fails to start and the window stays blank.
+                os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+                webview.start(gui="qt")
+            else:
+                webview.start()
     except Exception as e:
         # Creating or starting the native window failed. On Windows this is almost always a
         # missing or too-old Edge WebView2 Runtime (seen on older Windows 10 installs). Don't

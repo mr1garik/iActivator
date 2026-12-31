@@ -130,6 +130,71 @@ jobs:
           ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
           gh release upload "v${ver}" dist/iActivator-macos-intel.zip --clobber --repo "${GITHUB_REPOSITORY}"
 
+  # Linux build (x86_64), packaged as an AppImage. Beta: it ships pywebview's Qt WebEngine backend
+  # (the GTK/WebKit one needs system libraries that can't be bundled). Built on an older Ubuntu for
+  # a lower glibc floor, so the AppImage also runs on newer distros. Like the Intel Mac job it runs
+  # AFTER the draft release and attaches its own asset, so a Linux hiccup never blocks the release.
+  build-linux:
+    needs: [release]
+    if: ${{ always() && needs.release.result == 'success' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies (+ Qt WebEngine backend)
+        run: |
+          set -e
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -c constraints.txt
+          # Linux-only GUI backend for pywebview (not in requirements.txt, which targets Win/mac).
+          python -m pip install qtpy PyQt6 PyQt6-WebEngine
+      - name: Tests and build
+        run: |
+          set -e
+          python -m unittest discover tests
+          python build.py            # -> dist/iActivator/ (a folder: executable + _internal)
+      - name: Package AppImage
+        run: |
+          set -e
+          mkdir -p AppDir/usr/bin
+          cp -r dist/iActivator/. AppDir/usr/bin/
+          cp assets/icon.png AppDir/iactivator.png
+          cat > AppDir/iActivator.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=iActivator
+          Exec=iActivator
+          Icon=iactivator
+          Categories=Utility;
+          Terminal=false
+          EOF
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/iActivator" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+          curl -fsSLo appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          # FUSE isn't available on the runner, so extract-and-run instead of mounting.
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir dist/iActivator-linux-x86_64.AppImage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iActivator-Linux
+          path: dist/iActivator-linux-x86_64.AppImage
+      - name: Attach to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
+          gh release upload "v${ver}" dist/iActivator-linux-x86_64.AppImage --clobber --repo "${GITHUB_REPOSITORY}"
+
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   release:
@@ -172,6 +237,7 @@ jobs:
           # The Intel (x86_64) macOS build runs after this job and uploads itself, so it may not be
           # attached yet when you open the draft — wait for the build-macos-intel job to finish.
           printf '\n> ℹ️ The Intel Mac build (`iActivator-macos-intel.zip`, beta) attaches separately once its runner is free — wait for the build-macos-intel job before publishing if you want it included.\n' >> RELEASE_BODY.md
+          printf '\n> ℹ️ The Linux build (`iActivator-linux-x86_64.AppImage`, beta) also attaches separately — wait for the build-linux job before publishing if you want it included.\n' >> RELEASE_BODY.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}

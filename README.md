@@ -4,7 +4,7 @@
 
 <img src="assets/social-preview-en.png" alt="iActivator" width="820">
 
-### One-click iPhone activation & setup · Windows and macOS
+### One-click iPhone activation & setup · Windows, macOS and Linux
 
 [![Download for Windows and macOS](https://img.shields.io/badge/⬇%20Download-Windows%20%7C%20macOS-0297DE?style=for-the-badge)](https://github.com/mr1garik/iActivator/releases/latest)
 
@@ -21,7 +21,7 @@
 
 </div>
 
-Activate and set up an iPhone over USB in one click — activation, language, region, Wi-Fi and skipping the Setup Assistant — with a health check and PDF report. Free, open-source, runs on **Windows and macOS**, with the interface in **English, Ukrainian, Russian, Polish, Spanish and German** (Settings → App language).
+Activate and set up an iPhone over USB in one click — activation, language, region, Wi-Fi and skipping the Setup Assistant — with a health check and PDF report. Free, open-source, runs on **Windows, macOS and Linux**, with the interface in **English, Ukrainian, Russian, Polish, Spanish and German** (Settings → App language).
 
 <details>
 <summary><b>Contents</b></summary>
@@ -52,7 +52,7 @@ Activate and set up an iPhone over USB in one click — activation, language, re
 - 📦 **Several iPhones in a row** — with "Auto on connect", every newly connected iPhone is queued and handled in turn; activated or locked phones are skipped
 - 🔄 **Built-in auto-update** — one-click "Download & install", no manual reinstall
 - 🌍 **Interface in 6 languages** — English, Ukrainian, Russian, Polish, Spanish, German
-- 🖥️ **Windows & macOS** — free and open-source
+- 🖥️ **Windows, macOS & Linux** — free and open-source
 
 **💬 Feedback:** found a problem or have an idea? Open an [Issue](https://github.com/mr1garik/iActivator/issues) — the app is improved based on your feedback.
 
@@ -134,7 +134,8 @@ The app will not activate an iPhone with Activation Lock (iCloud) enabled: the o
 - **Mac:** `dist/iActivator.app` — move it to Applications. Built locally with `./build_mac.sh`.
 - **Windows:** double-click `build_windows.bat` on a Windows machine (needs Python 3.12 from python.org; [Inno Setup 6](https://jrsoftware.org/isdl.php) for the installer). It makes `dist\iActivator-windows-setup.exe` and `dist\iActivator-windows-portable.zip`. You'll also need "Apple Devices" from the Microsoft Store or iTunes to talk to the iPhone.
 - **Build both from GitHub:** upload the folder and run the **build** workflow on the Actions tab — GitHub builds the `.exe` and the Mac version and publishes a release.
-- **Linux (run from source):** there's no packaged Linux download yet, but the app runs from source on any distro (GNOME, KDE, …) — the core uses [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), which is Linux-native. You need `usbmuxd` running (so the iPhone is seen over USB), Python 3.10+, and a WebView backend — either the system **WebKitGTK** (`python3-gi` + `gir1.2-webkit2-4.1`) or **Qt** (`pip install pyqt6 pyqt6-webengine`). Quick start:
+- **Linux — AppImage (beta):** from the [Releases page](https://github.com/mr1garik/iActivator/releases/latest), download `iActivator-linux-x86_64.AppImage`, then `chmod +x iActivator-linux-x86_64.AppImage` and run it — no install, it bundles Python and the Qt WebView. You still need `usbmuxd` installed and running so the iPhone is seen over USB (`sudo apt install usbmuxd`). This build is new and not yet widely tested; if it doesn't start on your distro, use the run-from-source route below and please open an issue.
+- **Linux (run from source):** the app also runs straight from source on any distro (GNOME, KDE, …) — the core uses [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), which is Linux-native. You need `usbmuxd` running (so the iPhone is seen over USB), Python 3.10+, and a WebView backend — either the system **WebKitGTK** (`python3-gi` + `gir1.2-webkit2-4.1`) or **Qt** (`pip install pyqt6 pyqt6-webengine`). Quick start:
   ```bash
   # Debian/Ubuntu example (package names vary by distro)
   sudo apt install usbmuxd python3-gi gir1.2-webkit2-4.1 python3-venv git
