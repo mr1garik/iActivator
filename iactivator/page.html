@@ -991,6 +991,7 @@
   <section class="page on" id="p-activate">
     <div id="updateBanner" class="updbar" style="display:none"></div>
     <div id="starBanner" class="updbar star" style="display:none"></div>
+    <div id="projectsBanner" class="updbar star" style="display:none"></div>
 
     <div class="flow" id="flow">
       <div class="fstep" data-s="1"><i class="fnum"><span>1</span><svg><use href="#i-check"/></svg></i>
@@ -2127,6 +2128,7 @@ const T_EN = {
 
   "Сообщить": "Report",
   "Закрыть": "Close",
+  "Обновлено до {v} — загляните и в другие мои программы:": "Updated to {v} — take a look at my other apps too:",
 
 };
 const T_UK = {
@@ -2558,6 +2560,7 @@ const T_UK = {
 
   "Сообщить": "Повідомити",
   "Закрыть": "Закрити",
+  "Обновлено до {v} — загляните и в другие мои программы:": "Оновлено до {v} — загляньте і в інші мої програми:",
 
 };
 // Sizes stored by an earlier (Russian) run: show them in the current language.
@@ -2684,6 +2687,7 @@ const T_PL = {
   "Отсканируйте код кошельком или скопируйте адрес.": "Zeskanuj kod portfelem lub skopiuj adres.",
   "Сообщить": "Zgłoś",
   "Закрыть": "Zamknij",
+  "Обновлено до {v} — загляните и в другие мои программы:": "Zaktualizowano do {v} — zajrzyj też do moich innych programów:",
   "Активация": "Aktywacja",
   "Диагностика": "Diagnostyka",
   "История": "Historia",
@@ -3222,6 +3226,7 @@ const T_ES = {
   "Отсканируйте код кошельком или скопируйте адрес.": "Escanea el código con tu monedero o copia la dirección.",
   "Сообщить": "Informar",
   "Закрыть": "Cerrar",
+  "Обновлено до {v} — загляните и в другие мои программы:": "Actualizado a {v} — echa un vistazo también a mis otras apps:",
   "Активация": "Activación",
   "Диагностика": "Diagnóstico",
   "История": "Historial",
@@ -3760,6 +3765,7 @@ const T_DE = {
   "Отсканируйте код кошельком или скопируйте адрес.": "Scanne den Code mit deiner Wallet oder kopiere die Adresse.",
   "Сообщить": "Melden",
   "Закрыть": "Schließen",
+  "Обновлено до {v} — загляните и в другие мои программы:": "Aktualisiert auf {v} — wirf auch einen Blick auf meine anderen Programme:",
   "Активация": "Aktivierung",
   "Диагностика": "Diagnose",
   "История": "Verlauf",
@@ -4190,7 +4196,7 @@ function TF(s, p) { let o = T(s); if (p) for (const k in p) o = o.split("{" + k 
 
 // Translate the static shell. Dynamic containers are rendered through T() in JS, so skip them here.
 const I18N_SKIP = new Set(["log", "logEmpty", "info", "badges", "steps", "histBody", "histEmpty",
-  "checkResults", "aboutInfo", "wallets", "previewList", "updateBanner", "transferResult", "updResult", "appleLoginForm",
+  "checkResults", "aboutInfo", "wallets", "previewList", "updateBanner", "starBanner", "projectsBanner", "transferResult", "updResult", "appleLoginForm",
   "status", "connText", "ver", "aboutVer", "netCount", "histCount", "device", "language", "region",
   "security", "saved", "quickNet", "driverStatus", "driverActions", "driverResult", "queueInfo", "filesUsage", "histShown", "lblPreview", "lblEditPreview", "lblEditLines", "statAct", "statCheck", "statChart", "presetSel"]);
 const _i18nText = new WeakMap(), _i18nAttr = new WeakMap();
@@ -5505,9 +5511,34 @@ function setupFoldable() {
   });
 }
 
+// After updating to a new version, show a small banner with my other projects — once per
+// update, so people who already use iActivator discover the rest. Reuses the cross-promo list,
+// so adding a project to companionProjects() makes it appear here too.
+async function checkProjects() {
+  try {
+    const s = await api("/api/projects");
+    if (!s || !s.due) return;
+    const l = companionRotated();
+    if (!l.length) return;
+    const b = $("projectsBanner");
+    b.style.display = "";
+    const btns = l.map(p => companionBtn(p)).join("");
+    b.innerHTML = `<svg><use href="#i-star"/></svg>`
+      + `<span>${TF("Обновлено до {v} — загляните и в другие мои программы:", { v: s.version })}</span>`
+      + btns
+      + `<button id="projClose" class="ghost" title="${T("Закрыть")}" aria-label="${T("Закрыть")}">✕</button>`;
+    const done = () => { b.style.display = "none"; api("/api/projects/seen", {}).catch(() => {}); };
+    b.querySelectorAll(".companion-get").forEach(btn => btn.onclick = () => { api("/api/open-url", { url: btn.dataset.url }); done(); });
+    $("projClose").onclick = done;
+  } catch (e) {}
+}
+
 // After updating to a new version, invite the user to star the project on GitHub — once.
 async function checkStar() {
   try {
+    // One gold banner per launch: if the "other projects" banner is up, let the star invite
+    // wait for the next launch (it stays due until it's actually shown).
+    if ($("projectsBanner") && $("projectsBanner").style.display !== "none") return;
     const s = await api("/api/star");
     if (!s || !s.due) return;
     const b = $("starBanner");
@@ -6438,6 +6469,7 @@ async function init() {
   $("checkResults").textContent = T(CHECK_DEFAULT);
   setupFoldable();
   checkUpdate(false);
+  checkProjects();
   checkStar();
   pollLog();
   loadHistory();

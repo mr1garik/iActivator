@@ -516,6 +516,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, update.status(force="force" in self.path))
         if self.path == "/api/star":
             return self._send(200, {**settings.star_status(), "url": REPO})
+        if self.path == "/api/projects":
+            return self._send(200, settings.projects_status())
         if self.path.startswith("/api/log"):
             if "focus=1" in self.path:  # the window is open and focused: the UI plays its own chime
                 STATE.web_focus_ts = time.monotonic()
@@ -666,6 +668,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if self.path == "/api/star/dismiss":
             settings.mark_star(starred=False)
+            return self._send(200, {"ok": True})
+        if self.path == "/api/projects/seen":
+            settings.mark_projects()
             return self._send(200, {"ok": True})
         if self.path == "/api/report/save":
             text = _report_text(str(d.get("note") or ""))

@@ -177,7 +177,32 @@ def load() -> dict:
     data["ui"].setdefault("shop", {"name": "", "phone": "", "address": "", "warranty_months": 0})
     data.setdefault("presets", {})
     data.setdefault("star", {})
+    data.setdefault("projects", {})
     return data
+
+
+def projects_status() -> dict:
+    """Whether to show the 'my other projects' banner — once after the app is updated to a new
+    version (never on a first install). On the very first run it just records the current version
+    as a baseline and shows nothing; it reappears after each later version change."""
+    from . import __version__
+    data = load()
+    s = data.setdefault("projects", {})
+    prev = s.get("shown_version")
+    if prev is None:  # first run on this install: remember the version, show nothing yet
+        s["shown_version"] = __version__
+        _save(data)
+        return {"due": False, "version": __version__}
+    return {"due": prev != __version__, "version": __version__}
+
+
+def mark_projects() -> None:
+    """Remember the projects banner was shown for this version, so it doesn't repeat until the
+    next update."""
+    from . import __version__
+    data = load()
+    data.setdefault("projects", {})["shown_version"] = __version__
+    _save(data)
 
 
 def star_status() -> dict:
