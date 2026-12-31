@@ -43,9 +43,17 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
+  # Apple Silicon (arm64) macOS build. Decoupled like the Intel and Linux jobs: it runs AFTER the
+  # draft release and attaches its own asset, so a scarce/slow macOS runner never holds up the
+  # Windows release (and the Linux build that follows it). A missing macOS runner just means the
+  # arm64 download attaches late; re-run this job alone if it was unavailable.
   build-macos:
+    needs: [release]
+    if: ${{ always() && needs.release.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       # Belt-and-suspenders: anything compiled during the build targets this floor too.
       MACOSX_DEPLOYMENT_TARGET: "11.0"
@@ -79,6 +87,13 @@ jobs:
         with:
           name: iActivator-macOS
           path: dist/iActivator-macos.zip
+      - name: Attach to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
+          gh release upload "v${ver}" dist/iActivator-macos.zip --clobber --repo "${GITHUB_REPOSITORY}"
 
   # Intel (x86_64) macOS build on the Intel runner, for older Intel Macs (e.g. 2015 MacBook Pro).
   # The regular build above is Apple Silicon (arm64). This is a separate download; the app's updater
@@ -198,10 +213,10 @@ jobs:
   # Create the GitHub Release as a DRAFT: neither users nor the app's update check see it
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   release:
-    needs: [build-windows, build-macos]
-    # Ship as soon as Windows is built. macOS is still awaited (so its asset attaches when it
-    # builds), but a cancelled or unavailable macOS runner no longer discards the whole release:
-    # the draft gets the fresh Windows build and is flagged "macOS pending" (see the notes step).
+    needs: [build-windows]
+    # Ship as soon as Windows is built. The macOS (Apple Silicon + Intel) and Linux builds run
+    # AFTER this job and attach their own assets, so a scarce/slow Mac or Linux runner never holds
+    # up the release — those downloads simply appear on the draft as each job finishes.
     if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -229,15 +244,13 @@ jobs:
           cp RELEASE_NOTES.md RELEASE_BODY.md
           missing=""
           [ -z "$(find artifacts -name 'iActivator-windows-setup.exe' | head -1)" ] && missing="$missing Windows"
-          [ -z "$(find artifacts -name 'iActivator-macos.zip' | head -1)" ] && missing="$missing macOS"
           if [ -n "$missing" ]; then
             printf '\n> ⚠️ Pending build(s):%s — the asset for this version was not attached (a CI runner was unavailable). Re-run the missing build job; do not publish until the asset appears.\n' "$missing" >> RELEASE_BODY.md
             echo "Flagged pending:$missing"
           fi
-          # The Intel (x86_64) macOS build runs after this job and uploads itself, so it may not be
-          # attached yet when you open the draft — wait for the build-macos-intel job to finish.
-          printf '\n> ℹ️ The Intel Mac build (`iActivator-macos-intel.zip`, beta) attaches separately once its runner is free — wait for the build-macos-intel job before publishing if you want it included.\n' >> RELEASE_BODY.md
-          printf '\n> ℹ️ The Linux build (`iActivator-linux-x86_64.AppImage`, beta) also attaches separately — wait for the build-linux job before publishing if you want it included.\n' >> RELEASE_BODY.md
+          # macOS (Apple Silicon + Intel) and Linux build after this job and upload themselves, so
+          # they may not be attached yet when you open the draft — wait for those jobs to finish.
+          printf '\n> ℹ️ The macOS builds (`iActivator-macos.zip` Apple Silicon, `iActivator-macos-intel.zip` Intel beta) and the Linux build (`iActivator-linux-x86_64.AppImage`, beta) attach separately once their runners are free — wait for the build-macos / build-macos-intel / build-linux jobs before publishing if you want them included.\n' >> RELEASE_BODY.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
@@ -250,5 +263,4 @@ jobs:
           files: |
             artifacts/**/iActivator-windows-setup.exe
             artifacts/**/iActivator-windows-portable.zip
-            artifacts/**/iActivator-macos.zip
             SHA256SUMS.txt
