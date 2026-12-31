@@ -43,7 +43,7 @@ jobs:
             dist/iActivator-windows-setup.exe
             dist/iActivator-windows-portable.zip
 
-  # Apple Silicon (arm64) macOS build. Decoupled like the Intel and Linux jobs: it runs AFTER the
+  # Apple Silicon (arm64) macOS build. Decoupled like the Linux job: it runs AFTER the
   # draft release and attaches its own asset, so a scarce/slow macOS runner never holds up the
   # Windows release (and the Linux build that follows it). A missing macOS runner just means the
   # arm64 download attaches late; re-run this job alone if it was unavailable.
@@ -95,59 +95,9 @@ jobs:
           ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
           gh release upload "v${ver}" dist/iActivator-macos.zip --clobber --repo "${GITHUB_REPOSITORY}"
 
-  # Intel (x86_64) macOS build on the Intel runner, for older Intel Macs (e.g. 2015 MacBook Pro).
-  # The regular build above is Apple Silicon (arm64). This is a separate download; the app's updater
-  # picks the right one by CPU. The pinned cryptography (50.x) ships arm64-only macOS wheels, so this
-  # job overrides it to 44.0.0 (still >=43, which pymobiledevice3 needs), whose wheels include x86_64.
-  # Runs AFTER the draft release is created, then uploads its asset to that draft itself. Intel
-  # (macos-13) runners are often scarce and can sit queued for a long time; decoupling it this way
-  # means that scarcity never blocks the Windows + Apple-Silicon release — the Intel download simply
-  # attaches to the draft whenever its runner frees up (re-run this job alone if it was unavailable).
-  build-macos-intel:
-    needs: [release]
-    if: ${{ always() && needs.release.result == 'success' }}
-    runs-on: macos-13
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    env:
-      MACOSX_DEPLOYMENT_TARGET: "11.0"
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install python.org universal2 Python
-        run: |
-          set -e
-          PYPKG=python-3.12.8-macos11.pkg
-          curl -fsSLo "/tmp/$PYPKG" "https://www.python.org/ftp/python/3.12.8/$PYPKG"
-          sudo installer -pkg "/tmp/$PYPKG" -target /
-      - name: Tests and build (x86_64)
-        run: |
-          set -e
-          PY=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
-          "$PY" -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          # Intel needs a cryptography that ships x86_64 macOS wheels (the pinned 50.x is arm64-only).
-          grep -v '^cryptography==' constraints.txt > constraints-intel.txt
-          echo 'cryptography==44.0.0' >> constraints-intel.txt
-          .venv/bin/python -m pip install -r requirements.txt -c constraints-intel.txt
-          .venv/bin/python -m unittest discover tests
-          .venv/bin/python build.py
-          cd dist && ditto -c -k --keepParent iActivator.app iActivator-macos-intel.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iActivator-macOS-intel
-          path: dist/iActivator-macos-intel.zip
-      - name: Attach to the draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
-          gh release upload "v${ver}" dist/iActivator-macos-intel.zip --clobber --repo "${GITHUB_REPOSITORY}"
-
   # Linux build (x86_64), packaged as an AppImage. Beta: it ships pywebview's Qt WebEngine backend
   # (the GTK/WebKit one needs system libraries that can't be bundled). Built on an older Ubuntu for
-  # a lower glibc floor, so the AppImage also runs on newer distros. Like the Intel Mac job it runs
+  # a lower glibc floor, so the AppImage also runs on newer distros. Like the macOS job it runs
   # AFTER the draft release and attaches its own asset, so a Linux hiccup never blocks the release.
   build-linux:
     needs: [release]
@@ -214,9 +164,9 @@ jobs:
   # until "Publish release" is pressed on GitHub, so the files can be tried first.
   release:
     needs: [build-windows]
-    # Ship as soon as Windows is built. The macOS (Apple Silicon + Intel) and Linux builds run
-    # AFTER this job and attach their own assets, so a scarce/slow Mac or Linux runner never holds
-    # up the release — those downloads simply appear on the draft as each job finishes.
+    # Ship as soon as Windows is built. The macOS (Apple Silicon) and Linux builds run AFTER this
+    # job and attach their own assets, so a scarce/slow Mac or Linux runner never holds up the
+    # release — those downloads simply appear on the draft as each job finishes.
     if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -248,9 +198,9 @@ jobs:
             printf '\n> ⚠️ Pending build(s):%s — the asset for this version was not attached (a CI runner was unavailable). Re-run the missing build job; do not publish until the asset appears.\n' "$missing" >> RELEASE_BODY.md
             echo "Flagged pending:$missing"
           fi
-          # macOS (Apple Silicon + Intel) and Linux build after this job and upload themselves, so
-          # they may not be attached yet when you open the draft — wait for those jobs to finish.
-          printf '\n> ℹ️ The macOS builds (`iActivator-macos.zip` Apple Silicon, `iActivator-macos-intel.zip` Intel beta) and the Linux build (`iActivator-linux-x86_64.AppImage`, beta) attach separately once their runners are free — wait for the build-macos / build-macos-intel / build-linux jobs before publishing if you want them included.\n' >> RELEASE_BODY.md
+          # macOS and Linux build after this job and upload themselves, so they may not be attached
+          # yet when you open the draft — wait for those jobs to finish.
+          printf '\n> ℹ️ The macOS build (`iActivator-macos.zip`) and the Linux build (`iActivator-linux-x86_64.AppImage`, beta) attach separately once their runners are free — wait for the build-macos / build-linux jobs before publishing if you want them included.\n' >> RELEASE_BODY.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
