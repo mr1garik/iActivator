@@ -5384,11 +5384,12 @@ function wireUpdActions(root) {
   root.querySelectorAll(".upd-get").forEach(b => b.onclick = () => api("/api/update/open", {}));
   root.querySelectorAll(".companion-get").forEach(b => b.onclick = () => api("/api/open-url", { url: b.dataset.url }));
 }
-// My other projects, quietly cross-promoted. iFlasher joins the rotation only once it has a
-// published release (iflasherUrl() is then non-empty).
+// My other projects, quietly cross-promoted. Each links to its GitHub repo; iFlasher uses the
+// release URL from the update check once it has one, otherwise its repo.
 const PANIC_URL = "https://github.com/mr1garik/ios-panic-reader";
+const IFLASHER_REPO_URL = "https://github.com/mr1garik/iflasher";
 function companionProjects() {
-  const list = [{
+  return [{
     id: "panic", name: "iOS Panic Reader", icon: "#i-pulse", url: PANIC_URL,
     blurb: "iOS Panic Reader — моя вторая программа: читает логи паников iPhone по USB и простыми словами говорит, какая деталь виновата и что делать.",
     offer: "Пока обновляетесь — загляните в iOS Panic Reader, мою программу: читает логи паников iPhone и подсказывает, какая деталь виновата.",
@@ -5398,14 +5399,12 @@ function companionProjects() {
     blurb: "Vault — моя программа для резервного копирования iPhone (как iTunes/Finder): полный бэкап, шифрование, восстановление и просмотр копий, плюс мост Android → iPhone.",
     offer: "Пока обновляетесь — загляните в Vault, мою программу для резервного копирования iPhone.",
     title: "Открыть Vault на GitHub",
-  }];
-  if (iflasherUrl()) list.push({
-    id: "iflasher", name: "iFlasher", icon: "#i-bolt", url: iflasherUrl(),
+  }, {
+    id: "iflasher", name: "iFlasher", icon: "#i-bolt", url: iflasherUrl() || IFLASHER_REPO_URL,
     blurb: "iFlasher — ещё одна моя программа: удобная перепрошивка iPhone по USB. Пригодится, если нужно восстановить или обновить прошивку.",
     offer: "Пока обновляетесь — попробуйте iFlasher, мою программу для удобной перепрошивки iPhone по USB.",
     title: "Открыть iFlasher на GitHub",
-  });
-  return list;
+  }];
 }
 // Random order (Fisher–Yates), so a banner featuring several projects shows them in a
 // different order each time instead of always leading with the same one.

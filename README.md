@@ -170,5 +170,7 @@ If "AI slop" means a tool that promises magic and quietly phones home, this is t
 
 🗄️ **[Vault](https://github.com/mr1garik/vault)** — back up an iPhone over USB like iTunes/Finder: full backups, encryption, dated copies, restore and browsing a backup with selective export of photos, contacts, notes and calendar, plus an Android → iPhone bridge (Windows & macOS, free).
 
+⚡ **[iFlasher](https://github.com/mr1garik/iflasher)** — restore or update iPhone firmware over USB from a simple interface (free).
+
 ## License
 MIT — free to use, modify and distribute. See [LICENSE](LICENSE).
