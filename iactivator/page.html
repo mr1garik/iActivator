@@ -5387,6 +5387,16 @@ function companionProjects() {
   });
   return list;
 }
+// Random order (Fisher–Yates), so a banner featuring several projects shows them in a
+// different order each time instead of always leading with the same one.
+function _shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 // Rotate which project leads, advancing once per app launch so it alternates between runs
 // instead of always showing the same one.
 let _promoTick = (() => {
@@ -5518,7 +5528,9 @@ async function checkProjects() {
   try {
     const s = await api("/api/projects");
     if (!s || !s.due) return;
-    const l = companionRotated();
+    // Random order, and at most a few, so when there are many projects the banner shows a
+    // changing selection each time instead of always the same ones.
+    const l = _shuffled(companionProjects()).slice(0, 3);
     if (!l.length) return;
     const b = $("projectsBanner");
     b.style.display = "";
