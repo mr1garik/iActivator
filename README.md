@@ -168,5 +168,7 @@ If "AI slop" means a tool that promises magic and quietly phones home, this is t
 
 🩺 **[iOS Panic Reader](https://github.com/mr1garik/ios-panic-reader)** — connect an iPhone over USB and it reads the panic/crash logs and tells you in plain words which part is faulty and what to do. A natural companion to iActivator (Windows & macOS, free).
 
+🗄️ **[Vault](https://github.com/mr1garik/vault)** — back up an iPhone over USB like iTunes/Finder: full backups, encryption, dated copies, restore and browsing a backup with selective export of photos, contacts, notes and calendar, plus an Android → iPhone bridge (Windows & macOS, free).
+
 ## License
 MIT — free to use, modify and distribute. See [LICENSE](LICENSE).
