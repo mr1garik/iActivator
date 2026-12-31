@@ -6425,7 +6425,9 @@ async function init() {
     await api("/api/settings/ui", { cleanup_days: days });
     setTimeout(loadHistory, 1500);
   };
-  $("uiLang").onchange = async () => { const v = $("uiLang").value; await api("/api/settings/ui", { lang: v }); applyLang(v); };
+  // Switch the UI language first (so it always changes, even if saving to the backend hiccups),
+  // then persist the choice in the background.
+  $("uiLang").onchange = () => { const v = $("uiLang").value; applyLang(v); api("/api/settings/ui", { lang: v }).catch(() => {}); };
   document.documentElement.lang = LANG;
   DEV_NOUN = _lookup("iPhone или iPad");   // neutral wording until a device connects
   translateStatic();                 // run for every language so the device word applies (incl. RU)
