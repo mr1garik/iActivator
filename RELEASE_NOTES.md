@@ -10,7 +10,7 @@ A free, open-source desktop app (Windows, macOS & Linux) for activating and sett
 Already on 3.0.4 or later? The in-app update installs itself and keeps your history and settings — on Windows and macOS.
 
 ## ✨ New
-- **A frosted-glass look.** The sidebar, cards and the bottom action bar are now translucent with a soft blur, over a gentle accent glow that follows your theme — a cleaner, more modern feel. It adapts to every colour theme and to light/dark, and the **Lite** mode (Settings → performance) turns the blur off for older machines.
+- **A new "Glass look" (optional).** Turn it on in **Settings → Appearance** for translucent panels with a soft blur over a gentle accent glow that follows your theme. On Windows and macOS the window itself becomes transparent, so your desktop shows softly through it (blurred on macOS) — the window-transparency part applies after a restart. It's **off by default** (the classic solid look stays), adapts to every colour theme and to light/dark, and **Lite** mode keeps the blur off for older machines.
 
 ## ✨ Also in this release (from 3.1.7)
 - **iPad support** — the whole screen follows the connected device (iPad / iPod touch), not just "iPhone".
