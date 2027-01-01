@@ -904,6 +904,10 @@
     .card, .bar, .stat, .actpanel-card, .modal .box { background:var(--card); }
     nav .grp, .conn { background:var(--card); }
   }
+  /* Native transparent window (macOS vibrancy / Windows): the page background is see-through so
+     the desktop (blurred behind the glass on macOS) shows through; the translucent panels stay. */
+  html.transparent, html.transparent body { background:transparent !important; }
+  html.transparent body::before { display:none; }
 
   /* "Анимация" off (Settings → Appearance): stop all motion but keep shadows and the rest of the
      look — a lighter switch than economy mode, for people who just want a still interface. */
@@ -6487,6 +6491,8 @@ async function init() {
   fill($("security"), meta.security, "Any");
   aboutData = meta.about;
   const a = aboutData;
+  // Native transparent window (macOS vibrancy / Windows): let the desktop show behind the glass.
+  if (a && a.transparent) document.documentElement.classList.add("transparent");
   renderAlso();  // "See also" projects (Panic Reader always; iFlasher once the update check confirms it)
   renderAbout();
   showSupport(aboutData);

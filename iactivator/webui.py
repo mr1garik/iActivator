@@ -106,6 +106,9 @@ def _about() -> dict:
         "driver_supported": driver.supported(),
         "autostart": autostart.is_enabled(),
         "windows": sys.platform == "win32",
+        # The native window is transparent on macOS (vibrancy) and Windows, so the page makes its
+        # background see-through there. Not on packaged Linux (it runs in the browser — no window).
+        "transparent": sys.platform in ("win32", "darwin"),
     }
 
 
@@ -1335,8 +1338,16 @@ def main():
     try:
         w, h, x, y, min_size = _window_geometry(webview)
         _win_t = time.monotonic()
-        WINDOW = webview.create_window(f"iActivator {__version__}", url, width=w, height=h,
-                                       x=x, y=y, min_size=min_size)
+        # Transparent window so the frosted UI floats over the desktop. On macOS also turn on
+        # vibrancy, which renders a native blurred-desktop material behind the page. On Windows
+        # transparency works but there's no OS blur (and it can be finicky with WebView2). The
+        # page makes its <body> see-through on these platforms (meta.transparent).
+        win_kw = dict(width=w, height=h, x=x, y=y, min_size=min_size)
+        if sys.platform == "darwin":
+            win_kw.update(transparent=True, vibrancy=True)
+        elif sys.platform == "win32":
+            win_kw.update(transparent=True)
+        WINDOW = webview.create_window(f"iActivator {__version__}", url, **win_kw)
         STATE.log(t("Старт: окно создано за {sec} с", sec=f"{time.monotonic() - _win_t:.1f}"), level="debug")
         # Remember where the user left the window; write once on close, not on every drag.
         geom: dict = {}
