@@ -23,6 +23,7 @@ Already on 3.0.4 or later? The in-app update installs itself and keeps your hist
 - **Wi-Fi passwords save again on macOS.** On some Macs the system keychain refused to store the password ("Can't store password on keychain… -67030"), so activation then failed with "password must be 8 to 63 characters" even when your password was correct. The app now keeps the password in a protected local file when the keychain won't take it, so your saved network works.
 - **Low charge no longer blocks activation.** A phone at low battery (even 3%) can be activated again — the app shows the charge but doesn't stop you.
 - **Language switching is more reliable.** Changing the interface language now takes effect immediately instead of waiting on a background save — fixing a case (reported on Linux) where the UI could stay on the previous language.
+- **Device languages show by name.** When you read all languages from a device, the list now shows readable names (e.g. "Українська", "Español") instead of raw codes like `uk` or `es`, and they follow the interface language.
 
 ---
 
