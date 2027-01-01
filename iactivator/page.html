@@ -904,9 +904,12 @@
     .card, .bar, .stat, .actpanel-card, .modal .box { background:var(--card); }
     nav .grp, .conn { background:var(--card); }
   }
-  /* Native transparent window (macOS vibrancy / Windows): the page background is see-through so
-     the desktop (blurred behind the glass on macOS) shows through; the translucent panels stay. */
-  html.transparent, html.transparent body { background:transparent !important; }
+  /* Native transparent window (macOS vibrancy / Windows): the desktop shows through a thin veil —
+     a mostly-opaque tint of the theme background, so the UI stays readable and there are no fully
+     see-through "holes", while the desktop (blurred on macOS) still shows softly. The translucent
+     panels sit on top. html stays transparent so there's a single veil layer on body. */
+  html.transparent { background:transparent !important; }
+  html.transparent body { background:color-mix(in srgb, var(--bg) 80%, transparent) !important; }
   html.transparent body::before { display:none; }
 
   /* "Анимация" off (Settings → Appearance): stop all motion but keep shadows and the rest of the
