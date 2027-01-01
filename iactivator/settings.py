@@ -170,6 +170,7 @@ def load() -> dict:
     data["ui"].setdefault("notify", True)
     data["ui"].setdefault("lite", False)
     data["ui"].setdefault("anim", True)
+    data["ui"].setdefault("glass", False)
     data["ui"].setdefault("gpu_accel", False)
     data["ui"].setdefault("start_top", False)
     data["ui"].setdefault("confirm_run", True)
@@ -308,6 +309,8 @@ def save_ui(values: dict) -> None:
             data["ui"]["lite"] = values["lite"]
         if isinstance(values.get("anim"), bool):
             data["ui"]["anim"] = values["anim"]
+        if isinstance(values.get("glass"), bool):
+            data["ui"]["glass"] = values["glass"]
         if isinstance(values.get("festive"), bool):
             data["ui"]["festive"] = values["festive"]
         if isinstance(values.get("pinned"), bool):
