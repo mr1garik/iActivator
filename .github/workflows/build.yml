@@ -95,10 +95,11 @@ jobs:
           ver=$(grep -oE '[0-9]+(\.[0-9]+){1,3}' iactivator/__init__.py | head -1)
           gh release upload "v${ver}" dist/iActivator-macos.zip --clobber --repo "${GITHUB_REPOSITORY}"
 
-  # Linux build (x86_64), packaged as an AppImage. Beta: it ships pywebview's Qt WebEngine backend
-  # (the GTK/WebKit one needs system libraries that can't be bundled). Built on an older Ubuntu for
-  # a lower glibc floor, so the AppImage also runs on newer distros. Like the macOS job it runs
-  # AFTER the draft release and attaches its own asset, so a Linux hiccup never blocks the release.
+  # Linux build (x86_64), packaged as an AppImage. Beta: the packaged app opens its UI in the
+  # user's default browser (an embedded QtWebEngine can't get a GL context reliably across Linux
+  # setups and aborts; GTK/WebKit needs system libraries that can't be bundled). Built on an older
+  # Ubuntu for a lower glibc floor, so the AppImage also runs on newer distros. Like the macOS job
+  # it runs AFTER the draft release and attaches its own asset, so a Linux hiccup never blocks it.
   build-linux:
     needs: [release]
     if: ${{ always() && needs.release.result == 'success' }}
@@ -111,13 +112,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install dependencies (+ Qt WebEngine backend)
+      - name: Install dependencies
         run: |
           set -e
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -c constraints.txt
-          # Linux-only GUI backend for pywebview (not in requirements.txt, which targets Win/mac).
-          python -m pip install qtpy PyQt6 PyQt6-WebEngine
       - name: Tests and build
         run: |
           set -e
@@ -136,7 +135,7 @@ jobs:
           Exec=iActivator
           Icon=iactivator
           Categories=Utility;
-          Terminal=false
+          Terminal=true
           EOF
           cat > AppDir/AppRun <<'EOF'
           #!/bin/sh

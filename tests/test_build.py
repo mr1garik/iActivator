@@ -60,11 +60,16 @@ class Options(unittest.TestCase):
         for platform in ("win32", "darwin", "linux"):
             self.assertNotIn("--onefile", build.pyinstaller_args(platform=platform))
 
-    def test_linux_bundles_the_qt_webengine_backend(self):
-        # The GTK/WebKit backend can't be bundled, so the Linux build ships Qt WebEngine.
+    def test_linux_does_not_bundle_a_qt_webengine_backend(self):
+        # The packaged Linux build opens the UI in the browser — no embedded webview — so Qt must
+        # not be bundled (it can't get a GL context reliably and QtWebEngine is ~200 MB).
         args = build.pyinstaller_args(platform="linux")
-        self.assertIn("PyQt6.QtWebEngineWidgets", args)
-        self.assertIn("PyQt6", args)
+        # Qt is never pulled in: no QtWebEngine hidden-import, and no --collect-all for a Qt package.
+        self.assertNotIn("PyQt6.QtWebEngineWidgets", args)
+        collected = [args[i + 1] for i, a in enumerate(args[:-1]) if a == "--collect-all"]
+        for qt in ("PyQt6", "PyQt5", "PySide6", "PySide2", "qtpy"):
+            self.assertNotIn(qt, collected)
+            self.assertIn(qt, build.EXCLUDES)  # and kept out of every bundle
 
     def test_needed_packages_are_never_excluded(self):
         needed = {"pymobiledevice3", "cryptography", "requests", "keyring", "fpdf", "fontTools", "certifi",

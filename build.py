@@ -36,6 +36,10 @@ EXCLUDES = [
     "Crypto",
     # GUI toolkit we don't use
     "tkinter",
+    # Qt: not used as a webview backend (Windows uses Edge WebView2, macOS WebKit, Linux
+    # from source GTK/WebKit, and the packaged Linux build opens the default browser). Keep
+    # these out so they're never dragged into a bundle (QtWebEngine alone is ~200 MB).
+    "PyQt6", "PyQt5", "PySide6", "PySide2", "qtpy",
 ]
 
 
@@ -54,11 +58,11 @@ def pyinstaller_args(entry: str = "main.py", name: str = "iActivator", excludes:
     elif platform == "darwin":
         args += ["--icon", "assets/icon.icns"]
     else:
-        # Linux: a folder build (packaged into an AppImage by the workflow). Ship pywebview's
-        # Qt WebEngine backend — the GTK/WebKit backend needs system libraries PyInstaller can't
-        # bundle. PyInstaller's PyQt6 hooks pull in the Qt runtime and QtWebEngineProcess.
-        args += ["--hidden-import", "PyQt6.QtWebEngineWidgets",
-                 "--collect-all", "PyQt6", "--collect-all", "qtpy"]
+        # Linux: a folder build (packaged into an AppImage by the workflow). No webview backend
+        # is bundled — an embedded QtWebEngine can't get a GL context reliably across Linux setups
+        # (Wayland/EGL, VMs, headless) and aborts, and GTK/WebKit needs system libraries that can't
+        # be bundled. The packaged app serves its UI in the user's default browser instead.
+        pass
     if excludes:
         for module in EXCLUDES:
             args += ["--exclude-module", module]

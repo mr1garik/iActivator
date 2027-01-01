@@ -1323,7 +1323,12 @@ def main():
         except KeyboardInterrupt:
             pass
 
-    if webview is None:
+    # Packaged Linux: the bundled QtWebEngine can't reliably create a GL context across the
+    # range of Linux setups (Wayland/EGL, VMs, headless, old drivers) and aborts the whole
+    # process in a way Python can't catch — so don't embed it. Serve the UI in the user's
+    # default browser instead, which always works. (Running from source still opens the native
+    # GTK/WebKit window via pywebview's auto-detection.)
+    if webview is None or (sys.platform.startswith("linux") and getattr(sys, "frozen", False)):
         return _run_in_browser()
 
     global WINDOW
@@ -1353,18 +1358,10 @@ def main():
         elif sys.platform == "darwin":
             webview.start(menu=tray.mac_menu(WINDOW, on_activate=activate_connected))  # macOS menu bar
         else:
-            # Linux. No native menu bar / tray here. The packaged (PyInstaller) build ships the
-            # Qt WebEngine backend, since the GTK/WebKit backend relies on system libraries that
-            # can't be bundled; running from source keeps pywebview's own auto-detection (GTK if
-            # the system has it, else Qt).
-            if getattr(sys, "frozen", False):
-                import os
-                # A bundled QtWebEngine can't use Chromium's user-namespace sandbox; without this
-                # the renderer process fails to start and the window stays blank.
-                os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
-                webview.start(gui="qt")
-            else:
-                webview.start()
+            # Linux, running from source: pywebview auto-detects the GTK/WebKit backend from the
+            # system. (The packaged build never reaches here — it serves the UI in the browser,
+            # see the frozen-Linux branch above — because QtWebEngine can't be bundled reliably.)
+            webview.start()
     except Exception as e:
         # Creating or starting the native window failed. On Windows this is almost always a
         # missing or too-old Edge WebView2 Runtime (seen on older Windows 10 installs). Don't
